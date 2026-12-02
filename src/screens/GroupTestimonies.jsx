@@ -15,6 +15,8 @@ import { fmtDate } from '../i18n/dates.js'
 // Testimonios del grupo (Fase 2, F2-C): oraciones respondidas que el autor
 // eligió compartir. Solo lectura, ordenadas de la más reciente a la más vieja.
 
+const PAGE = 30
+
 export default function GroupTestimonies() {
   const { id } = useParams()
   const { t, locale } = usePreferences()
@@ -22,14 +24,19 @@ export default function GroupTestimonies() {
   const fmtD = (iso) => (iso ? fmtDate(iso, locale, { day: 'numeric', month: 'short' }) : '')
   const [group, setGroup] = useState(null)
   const [items, setItems] = useState(null)
+  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState(null)
 
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [g, list] = await Promise.all([getGroup(Number(id)), getGroupTestimonies(Number(id), user?.id)])
+      const [g, list] = await Promise.all([
+        getGroup(Number(id)),
+        getGroupTestimonies(Number(id), user?.id, { limit: PAGE }),
+      ])
       setGroup(g)
       setItems(list)
+      setHasMore(list.length === PAGE)
     } catch {
       setError(t('groupTestimonies.loadError'))
     }
@@ -38,6 +45,18 @@ export default function GroupTestimonies() {
   useEffect(() => {
     load()
   }, [load])
+
+  async function loadMore() {
+    if (!items?.length) return
+    try {
+      const before = items[items.length - 1].answered_at
+      const more = await getGroupTestimonies(Number(id), user?.id, { limit: PAGE, before })
+      setItems((prev) => [...prev, ...more])
+      setHasMore(more.length === PAGE)
+    } catch {
+      /* dejamos lo ya cargado */
+    }
+  }
 
   return (
     <div className="pt-2">
@@ -71,6 +90,17 @@ export default function GroupTestimonies() {
           </li>
         ))}
       </ul>
+
+      {hasMore && (
+        <button
+          type="button"
+          onClick={loadMore}
+          className="mt-3 min-h-11 w-full text-center text-[0.875rem] font-semibold"
+          style={{ color: 'var(--accent-ink)' }}
+        >
+          {t('common.loadMore')}
+        </button>
+      )}
     </div>
   )
 }

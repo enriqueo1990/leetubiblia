@@ -42,3 +42,13 @@ export function displayBox(w, h, V, zoom, x, y) {
 }
 
 export const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z))
+
+// Iniciales de hasta 2 palabras para las burbujas de avatar sin foto.
+export function initials(name) {
+  return (name || '?')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('')
+}

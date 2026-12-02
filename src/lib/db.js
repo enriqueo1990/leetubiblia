@@ -254,7 +254,7 @@ export async function getCompletedPlans(userId) {
 // progreso, pero el logro conserva sus días: el acumulado nunca baja). Racha más
 // larga = máx entre la actual y la guardada en logros.
 export async function getYearStats(userId) {
-  const [prog, comps, answered] = await Promise.all([
+  let [prog, comps, answered] = await Promise.all([
     supabase.from('reading_progress').select('plan_id, completed_on').eq('user_id', userId),
     supabase.from('plan_completions').select('plan_id, days_read, longest_streak, completed_on').eq('user_id', userId),
     supabase
@@ -263,11 +263,16 @@ export async function getYearStats(userId) {
       .eq('user_id', userId)
       .eq('status', 'answered'),
   ])
-  if (prog.error) throw prog.error
-  if (comps.error) throw comps.error
-  if (answered.error) throw answered.error
+  if (missingCompletedOn(prog.error)) {
+    prog = await supabase.from('reading_progress').select('plan_id, completed_at').eq('user_id', userId)
+  }
+  if (prog.error) throw dbError(prog.error)
+  if (comps.error) throw dbError(comps.error)
+  if (answered.error) throw dbError(answered.error)
 
-  const rows = (prog.data ?? []).filter((r) => r.completed_on)
+  const rows = (prog.data ?? [])
+    .map((r) => ({ ...r, completed_on: r.completed_on ?? (r.completed_at ? localDateISO(r.completed_at) : null) }))
+    .filter((r) => r.completed_on)
   const dates = new Set(rows.map((r) => r.completed_on))
   const curStreak = longestStreak([...dates])
   const compStreak = Math.max(0, ...(comps.data ?? []).map((c) => c.longest_streak ?? 0))
@@ -403,12 +408,13 @@ export async function deleteGroup(groupId) {
 
 // "Míos": todos los pedidos del usuario (privados y compartidos).
 // Para los compartidos añade intercessor_count con una query batch (no N+1).
-export async function getMyPrayers(userId) {
+export async function getMyPrayers(userId, { limit = 200 } = {}) {
   const { data, error } = await supabase
     .from('prayer_requests')
     .select('*, group:groups(name)')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
+    .limit(limit)
   if (error) throw dbError(error)
 
   const sharedIds = data.filter((p) => p.visibility === 'shared').map((p) => p.id)
@@ -425,7 +431,7 @@ export async function getMyPrayers(userId) {
 
 // "De mis grupos": pedidos compartidos por OTROS a grupos a los que pertenezco.
 // Adjunta nombre del autor e intercessor_count (batch, no N+1).
-export async function getGroupPrayers(userId) {
+export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   const { data, error } = await supabase
     .from('prayer_requests')
     .select('*, group:groups(name)')
@@ -433,6 +439,7 @@ export async function getGroupPrayers(userId) {
     .eq('status', 'active')
     .neq('user_id', userId)
     .order('created_at', { ascending: false })
+    .limit(limit)
   if (error) throw dbError(error)
   // RLS ya limita a pedidos de grupos donde soy miembro. Solo activos: los
   // respondidos viven en Testimonios, no se acumulan en "De mis grupos".
@@ -754,8 +761,8 @@ export async function setTestimonyReaction(prayerId, userId, kind) {
   if (error) throw dbError(error)
 }
 
-export async function getGroupTestimonies(groupId, userId) {
-  const { data, error } = await supabase
+export async function getGroupTestimonies(groupId, userId, { limit = 50, before = null } = {}) {
+  let q = supabase
     .from('prayer_requests')
     .select('*')
     .eq('shared_group_id', groupId)
@@ -763,6 +770,9 @@ export async function getGroupTestimonies(groupId, userId) {
     .eq('status', 'answered')
     .eq('testimony_shared', true)
     .order('answered_at', { ascending: false })
+    .limit(limit)
+  if (before) q = q.lt('answered_at', before)
+  const { data, error } = await q
   if (error) throw dbError(error)
   const names = await namesFor(data.map((p) => p.user_id))
   const rx = await getTestimonyReactions(data.map((p) => p.id), userId)
@@ -926,13 +936,14 @@ export async function getGroupReadingDay(groupId, userId) {
 
 // Pedidos compartidos del grupo con sus intercesores (para la vista pastoral del owner).
 // Hace 3 queries en lugar de N+1.
-export async function getGroupPrayersWithIntercessors(groupId) {
+export async function getGroupPrayersWithIntercessors(groupId, { limit = 200 } = {}) {
   const { data: prayers, error } = await supabase
     .from('prayer_requests')
     .select('id, title, status, user_id, created_at')
     .eq('shared_group_id', groupId)
     .eq('visibility', 'shared')
     .order('created_at', { ascending: false })
+    .limit(limit)
   if (error) throw dbError(error)
   if (!prayers.length) return []
 
@@ -1133,7 +1144,7 @@ export async function getGroupReadingWeek(groupId) {
 // Pedidos activos compartidos de UN grupo (la "sala", visible a todos los
 // miembros; la RLS permite ver los shared del grupo). Incluye los propios. Con
 // nombre del autor e intercessor_count (batch, no N+1).
-export async function getGroupActivePrayers(groupId) {
+export async function getGroupActivePrayers(groupId, { limit = 200 } = {}) {
   const { data, error } = await supabase
     .from('prayer_requests')
     .select('*, group:groups(name)')
@@ -1141,6 +1152,7 @@ export async function getGroupActivePrayers(groupId) {
     .eq('visibility', 'shared')
     .eq('status', 'active')
     .order('created_at', { ascending: false })
+    .limit(limit)
   if (error) throw dbError(error)
 
   const authorIds = [...new Set(data.map((p) => p.user_id))]

@@ -5766,3 +5766,227 @@ $$;
 revoke all on function public.set_group_meeting(bigint, smallint, text) from public, anon;
 grant execute on function public.set_group_meeting(bigint, smallint, text) to authenticated;
 
+-- ===== 0043_diag_render_error.sql =====
+-- ============================================================================
+-- Lee Tu Biblia — Aceptar 'render_error' en boot_diagnostics.
+-- Migración 0043. Aplicar DESPUÉS de 0039 (conserva todos los eventos previos).
+-- Idempotente.
+--
+-- ErrorBoundary.jsx registra 'render_error' cuando un render de React falla.
+-- Hasta ahora la constraint y las políticas RLS de boot_diagnostics lo
+-- rechazaban y quedaba atascado en la cola local del dispositivo.
+-- ============================================================================
+
+alter table public.boot_diagnostics
+  drop constraint if exists boot_diagnostics_event_allowed;
+
+alter table public.boot_diagnostics
+  add constraint boot_diagnostics_event_allowed
+    check (event in (
+      'app_open', 'boot_reload', 'profile_retry', 'getsession_slow', 'render_error',
+      'ob_welcome', 'ob_install_step', 'ob_install_skip', 'ob_explore',
+      'ob_plan_chosen', 'ob_code_sent', 'ob_code_verified', 'ob_name_saved',
+      'ob_extras_done', 'ob_first_mark',
+      'goal_shown', 'goal_open', 'goal_link',
+      'landing_view', 'landing_cta'
+    )) not valid;
+
+drop policy if exists "anonymous boot diagnostics" on public.boot_diagnostics;
+drop policy if exists "authenticated boot diagnostics" on public.boot_diagnostics;
+
+create policy "anonymous boot diagnostics" on public.boot_diagnostics
+  for insert to anon with check (
+    user_id is null
+    and event in (
+      'app_open', 'boot_reload', 'profile_retry', 'getsession_slow', 'render_error',
+      'ob_welcome', 'ob_install_step', 'ob_install_skip', 'ob_explore',
+      'ob_plan_chosen', 'ob_code_sent', 'ob_code_verified', 'ob_name_saved',
+      'ob_extras_done', 'ob_first_mark',
+      'goal_shown', 'goal_open', 'goal_link',
+      'landing_view', 'landing_cta'
+    )
+    and (user_agent is null or char_length(user_agent) <= 512)
+    and (detail is null or pg_column_size(detail) <= 4096)
+  );
+
+create policy "authenticated boot diagnostics" on public.boot_diagnostics
+  for insert to authenticated with check (
+    (user_id is null or user_id = auth.uid())
+    and event in (
+      'app_open', 'boot_reload', 'profile_retry', 'getsession_slow', 'render_error',
+      'ob_welcome', 'ob_install_step', 'ob_install_skip', 'ob_explore',
+      'ob_plan_chosen', 'ob_code_sent', 'ob_code_verified', 'ob_name_saved',
+      'ob_extras_done', 'ob_first_mark',
+      'goal_shown', 'goal_open', 'goal_link',
+      'landing_view', 'landing_cta'
+    )
+    and (user_agent is null or char_length(user_agent) <= 512)
+    and (detail is null or pg_column_size(detail) <= 4096)
+  );
+
+-- ===== 0044_admin_overview_completed_on.sql =====
+-- ============================================================================
+-- Lee Tu Biblia — admin_overview() usando fecha local de lectura (completed_on).
+-- Migración 0044. Aplicar DESPUÉS de 0022 y 0030. Idempotente.
+--
+-- Desde la migración 0030 cada lectura guarda `completed_on` (fecha local del
+-- usuario). Usar `completed_on` en lugar de `completed_at` evita desfasar los
+-- contadores de actividad (d7/d30), dormidos (14d) y constancia cuando alguien
+-- sincroniza lecturas offline al día siguiente o lee cerca de medianoche UTC.
+-- ============================================================================
+
+create or replace function public.admin_overview()
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare result jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'no autorizado';
+  end if;
+
+  with
+  per_user_plan as (
+    select user_id, plan_id, max(day_number) as maxday
+    from reading_progress
+    group by user_id, plan_id
+  ),
+  stall as (
+    select p.plan_id, round(avg(p.maxday))::int as stall_day
+    from per_user_plan p
+    where not exists (
+      select 1 from plan_completions pc
+      where pc.plan_id = p.plan_id and pc.user_id = p.user_id
+    )
+    group by p.plan_id
+  ),
+  started as (
+    select plan_id, count(*)::int as started
+    from (
+      select distinct user_id, plan_id from reading_progress
+      union
+      select id, active_plan_id from profiles where active_plan_id is not null
+    ) s
+    group by plan_id
+  ),
+  comps as (
+    select plan_id, count(*)::int as completions
+    from plan_completions group by plan_id
+  ),
+  actives as (
+    select active_plan_id as plan_id, count(*)::int as active_now
+    from profiles where active_plan_id is not null
+    group by active_plan_id
+  ),
+  ph as (
+    select rp.name, rp.slug,
+      coalesce(a.active_now, 0)   as active_now,
+      coalesce(st.started, 0)     as started,
+      coalesce(c.completions, 0)  as completions,
+      stl.stall_day
+    from reading_plans rp
+    left join actives a  on a.plan_id  = rp.id
+    left join started st on st.plan_id = rp.id
+    left join comps   c  on c.plan_id  = rp.id
+    left join stall   stl on stl.plan_id = rp.id
+    where rp.is_active
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+
+    'users', jsonb_build_object(
+      'total',         (select count(*) from profiles),
+      'with_plan',     (select count(*) from profiles where active_plan_id is not null),
+      'activated',     (select count(distinct user_id) from reading_progress),
+      'with_reminder', (select count(*) from profiles where reminder_enabled),
+      'new_7d',        (select count(*) from profiles where created_at >= now() - interval '7 days'),
+      'new_30d',       (select count(*) from profiles where created_at >= now() - interval '30 days')
+    ),
+
+    'installs', jsonb_build_object(
+      'standalone_users', (select count(*) from profiles where standalone_seen),
+      'browser_only',     (select count(*) from profiles
+                             where standalone_seen is not true and last_seen_at is not null),
+      'total_opens',      (select count(*) from boot_diagnostics where event = 'app_open'),
+      'push_devices',     (select count(*) from push_subscriptions)
+    ),
+
+    'platform', (
+      select coalesce(jsonb_object_agg(k, c), '{}'::jsonb) from (
+        select coalesce(nullif(platform, ''), '—') as k, count(*)::int as c
+        from profiles group by 1
+      ) t
+    ),
+
+    'active', jsonb_build_object(
+      'd7',  (select count(distinct u) from (
+                select user_id u from reading_progress where completed_on >= current_date - 7
+                union
+                select id       u from profiles         where last_seen_at >= now() - interval '7 days'
+              ) a),
+      'd30', (select count(distinct u) from (
+                select user_id u from reading_progress where completed_on >= current_date - 30
+                union
+                select id       u from profiles         where last_seen_at >= now() - interval '30 days'
+              ) a)
+    ),
+
+    'dormant_14d', (
+      select count(*) from profiles p
+      where (p.last_seen_at is not null
+             or exists (select 1 from reading_progress rp where rp.user_id = p.id))
+        and coalesce(p.last_seen_at, '-infinity'::timestamptz) < now() - interval '14 days'
+        and not exists (select 1 from reading_progress rp
+                        where rp.user_id = p.id and rp.completed_on >= current_date - 14)
+    ),
+
+    'constancy', jsonb_build_object(
+      'd0',    (select count(*) from profiles)
+                 - (select count(distinct user_id) from reading_progress),
+      'd1_6',  (select count(*) from (
+                  select count(distinct completed_on) c
+                  from reading_progress group by user_id) t where c between 1 and 6),
+      'd7_29', (select count(*) from (
+                  select count(distinct completed_on) c
+                  from reading_progress group by user_id) t where c between 7 and 29),
+      'd30p',  (select count(*) from (
+                  select count(distinct completed_on) c
+                  from reading_progress group by user_id) t where c >= 30)
+    ),
+
+    'diary', jsonb_build_object(
+      'users',   (select count(distinct user_id) from reading_reflections),
+      'enabled', (select count(*) from profiles where reflections_enabled)
+    ),
+
+    'engagement', jsonb_build_object(
+      'groups',           (select count(*) from groups),
+      'group_members',    (select count(*) from group_members),
+      'prayers',          (select count(*) from prayer_requests),
+      'prayers_answered', (select count(*) from prayer_requests where status = 'answered'),
+      'reflections',      (select count(*) from reading_reflections),
+      'plans_completed',  (select count(*) from plan_completions)
+    ),
+
+    'plans_health', (
+      select coalesce(jsonb_agg(row_to_json(t) order by t.started desc, t.name), '[]'::jsonb)
+      from ph t
+    ),
+
+    'countries', (
+      select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb) from (
+        select coalesce(nullif(country, ''), '—') as country, count(*)::int as users
+        from profiles group by 1 order by users desc, 1
+      ) t
+    ),
+
+    'timezones', (
+      select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb) from (
+        select coalesce(nullif(timezone, ''), '—') as tz, count(*)::int as users
+        from profiles group by 1 order by users desc, 1 limit 20
+      ) t
+    )
+  ) into result;
+
+  return result;
+end $$;
+

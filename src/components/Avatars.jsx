@@ -1,17 +1,9 @@
 import { usePreferences } from '../lib/preferences.jsx'
+import { initials } from '../lib/avatarMath.js'
 
 // Pila de avatares con iniciales (intercesores de un pedido, miembros de grupo…).
 // Muestra hasta 4 burbujas; si hay más, las primeras 3 + "+N". El borde se funde
 // con la superficie donde se monta (prop `surface`).
-export function initials(name) {
-  return (name || '?')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('')
-}
-
 export default function Avatars({ people = [], count, size = 30, surface = 'var(--surface)' }) {
   const { t } = usePreferences()
   const total = count ?? people.length

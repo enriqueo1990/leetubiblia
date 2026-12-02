@@ -129,6 +129,15 @@ export function flushDiag() {
 // El cliente de Supabase (≈53 KB gz) se carga recién al volcar la cola, no al
 // importar este módulo: diag.js lo importa el entry vía ErrorBoundary y las
 // landings públicas, que no necesitan Supabase para leerse.
+// Errores permanentes (4xx de PostgREST/RLS o CHECK constraint): reintentar no
+// va a arreglarlos, así que se descartan para no trabar la cola local. Los fallos
+// de red o 5xx sí quedan para el próximo arranque.
+export function isPermanentDiagError(error, status) {
+  if (typeof status === 'number' && status >= 400 && status < 500) return true
+  const code = String(error?.code || '')
+  return code === '23514' || code === '42501' || /^PGRST/.test(code)
+}
+
 const loadSupabase = () => import('./supabase.js').then((m) => m.supabase)
 
 async function doFlush() {
@@ -166,21 +175,22 @@ async function doFlush() {
   }
   const batches = [...byFamily.values()]
 
-  const sent = new Set()
+  const removeFromQueue = new Set()
   for (const batch of batches) {
     try {
-      const { error } = await supabase.from('boot_diagnostics').insert(batch.map(toRow))
-      if (error) throw error
-      batch.forEach((e) => sent.add(entryKey(e)))
+      const { error, status } = await supabase.from('boot_diagnostics').insert(batch.map(toRow))
+      if (!error || isPermanentDiagError(error, status)) {
+        batch.forEach((e) => removeFromQueue.add(entryKey(e)))
+      }
     } catch {
-      /* este lote queda en la cola para reintentar en el próximo arranque */
+      /* error de red: este lote queda en la cola para reintentar */
     }
   }
-  if (!sent.size) return
+  if (!removeFromQueue.size) return
 
   // Releer: lo que se encoló durante el envío no se pierde.
   try {
-    const rest = readQueue().filter((e) => !sent.has(entryKey(e)))
+    const rest = readQueue().filter((e) => !removeFromQueue.has(entryKey(e)))
     if (rest.length) localStorage.setItem(QUEUE_KEY, JSON.stringify(rest))
     else localStorage.removeItem(QUEUE_KEY)
   } catch {

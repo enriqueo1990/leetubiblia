@@ -18,12 +18,10 @@ import { BIBLIOTECA_META, BIBLIOTECA_URL, bibliotecaFaqJsonLd } from './src/scre
 // marcadores SEO:start/SEO:end.
 //
 // IMPORTANTE: cada landing se emite como ÍNDICE DE CARPETA (info/index.html), no
-// como info.html. Netlify sirve /info desde info/index.html directamente, sin
-// redirección. Un archivo plano /info.html entraría en bucle con las "Pretty
-// URLs" de Netlify (que redirigen /info.html → /info mientras un rewrite manda
-// /info → /info.html). Por eso NO hay regla de reescritura en _redirects: basta
-// el índice de carpeta + el fallback SPA. Para sumar una landing: entrada acá +
-// su og-*.png (scripts/og-*.mjs). No toca _redirects.
+// como info.html. Cloudflare Pages sirve /info desde info/index.html directo,
+// sin redirección ni colisión con reglas de SPA fallback. Por eso NO hay regla
+// de reescritura en _redirects: basta el índice de carpeta + el fallback SPA.
+// Para sumar una landing: entrada acá + su og-*.png (scripts/og-*.mjs).
 // Arquitectura hub-y-radios: /info es la puerta; /lideres, /ayuda y /privacidad
 // son hermanas planas conectadas por el footer global. Las rutas antiguas
 // (/grupos-de-discipulado, /guia-lideres, /guia) ya NO se emiten: se redirigen
@@ -157,6 +155,32 @@ const SPLASH_DIV_START = '<div id="ltb-splash">'
 const ROOT_DIV = '<div id="root"></div>'
 const SPLASH_CSS_START = '      #ltb-splash {'
 
+let latestClientBundle = null
+
+// Cierre transitivo de imports estáticos desde el entry, PrivateRoot y Hoy:
+// garantiza que el arranque offline tras actualizar incluya cada chunk crítico
+// sin mantener listas manuales ni precachear chunks pesados (heic, Admin, etc.).
+function criticalPrecacheFiles(bundle) {
+  const files = new Set()
+  if (!bundle) return files
+  const roots = Object.values(bundle).filter(
+    (chunk) =>
+      chunk.type === 'chunk' &&
+      (chunk.isEntry ||
+        chunk.facadeModuleId?.endsWith('/src/PrivateRoot.jsx') ||
+        chunk.facadeModuleId?.endsWith('/src/screens/Hoy.jsx'))
+  )
+  const visit = (fileName) => {
+    if (files.has(fileName)) return
+    const chunk = bundle[fileName]
+    if (!chunk || chunk.type !== 'chunk') return
+    files.add(fileName)
+    chunk.imports.forEach(visit)
+  }
+  roots.forEach((r) => visit(r.fileName))
+  return files
+}
+
 function landingHtmlPlugin() {
   let resolved
   let clientBundle = null
@@ -168,6 +192,7 @@ function landingHtmlPlugin() {
     },
     generateBundle(_options, bundle) {
       clientBundle = bundle
+      latestClientBundle = bundle
     },
     closeBundle: {
       sequential: true,
@@ -375,20 +400,31 @@ export default defineConfig({
         // privada de arranque). Sin esto, tras una actualización el primer arranque
         // sin red pedía chunks con hash nuevo que no estaban en ninguna caché, el
         // `lazy()` fallaba y la app quedaba en una pantalla de error en bucle.
-        // El resto (otras pantallas, materiales, capturas) se guarda al usarse, en
-        // vez de descargar ~2 MB al instalar.
+        // El resto (otras pantallas, materiales, capturas, heic) se guarda al usarse
+        // vía runtimeCaching, en vez de descargar ~2 MB al instalar.
         //
-        // La lista de chunks sale del cierre de imports estáticos de PrivateRoot +
-        // Hoy (el build los nombra por prefijo, el hash cambia). Si agregás un import
-        // estático nuevo a Hoy y aparece un chunk nuevo, sumalo acá.
+        // `manifestTransforms` filtra `assets/*.js` usando el grafo real de Rollup
+        // (`criticalPrecacheFiles`), evitando desincronizaciones al sumar módulos a Hoy.
         globPatterns: [
           '**/*.{html,css,svg}',
           'registerSW.js',
           'manifest.webmanifest',
           'icons/*.png',
-          'assets/index-*.js',
-          'assets/vendor-*.js',
-          'assets/{PrivateRoot,Hoy,BookCover,ConfirmDialog,DonateSheet,EmptyState,InlineError,PassageList,ReflectionSheet,Segmented,ShareImageSheet,Sheet,Skeleton,TodayExtraRows,bible,books,dates,icons,materialTheme,materials,planCycle,planLabels,useInstallPrompt,useMyTime,useReading}-*.js',
+          'assets/*.js',
+        ],
+        globIgnores: ['assets/heic-*.js'],
+        manifestTransforms: [
+          (entries) => {
+            const critical = criticalPrecacheFiles(latestClientBundle)
+            if (!critical.size) {
+              throw new Error('[pwa-precache] No se pudo resolver el camino crítico de PrivateRoot + Hoy.')
+            }
+            return {
+              manifest: entries.filter(
+                (entry) => !entry.url.startsWith('assets/') || !entry.url.endsWith('.js') || critical.has(entry.url)
+              ),
+            }
+          },
         ],
         runtimeCaching: [
           {

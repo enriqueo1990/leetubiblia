@@ -1,7 +1,6 @@
 # Las páginas públicas (/info, /lideres, /ayuda, /privacidad) NO necesitan regla:
-# se emiten como índice de carpeta (info/index.html…) y Netlify las sirve
-# directo, sin .html que las "Pretty URLs" recorten (eso causaba un bucle 308).
-# Ver vite.config.js.
+# se emiten como índice de carpeta (info/index.html…) y Cloudflare Pages las sirve
+# directo, sin .html ni redirecciones extra. Ver vite.config.js.
 
 # Rutas antiguas → nuevas (reorganización a hub-y-radios). 301 para conservar los
 # links ya compartidos por WhatsApp/redes. Van ANTES del fallback SPA (la primera

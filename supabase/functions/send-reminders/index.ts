@@ -82,26 +82,29 @@ Deno.serve(async (req) => {
   })
 
   // Quien ya marcó algo hoy (en su fecha local) no necesita el recordatorio: una
-  // sola consulta en lote a reading_progress. Se mira las últimas ~40 h para cubrir
-  // cualquier zona horaria. Igual se sella reminder_last_sent a quienes se saltean.
+  // sola consulta en lote a reading_progress por `completed_on` (migración 0030,
+  // fecha local del usuario). Igual se sella reminder_last_sent a quienes se saltean.
+  const todayById = new Map<string, string>()
+  let minDate = ''
+  for (const p of dueByTime) {
+    try {
+      const d = localNow(p.timezone as string, now).date
+      todayById.set(p.id as string, d)
+      if (!minDate || d < minDate) minDate = d
+    } catch {
+      /* timezone inválida: ya fue filtrada en dueByTime */
+    }
+  }
   const alreadyRead = new Set<string>()
-  if (dueByTime.length) {
-    const since = new Date(now.getTime() - 40 * 3600 * 1000).toISOString()
+  if (todayById.size && minDate) {
     const { data: marks } = await supabase
       .from('reading_progress')
-      .select('user_id, completed_at')
-      .in('user_id', dueByTime.map((p) => p.id as string))
-      .gte('completed_at', since)
-    const tzById = new Map(dueByTime.map((p) => [p.id as string, p.timezone as string]))
+      .select('user_id, completed_on')
+      .in('user_id', [...todayById.keys()])
+      .gte('completed_on', minDate)
     for (const m of marks ?? []) {
-      const tz = tzById.get(m.user_id as string)
-      if (!tz) continue
-      try {
-        const today = localNow(tz, now).date
-        if (localNow(tz, new Date(m.completed_at as string)).date === today) alreadyRead.add(m.user_id as string)
-      } catch {
-        /* timezone inválida: se trata como que no leyó */
-      }
+      const uid = m.user_id as string
+      if (m.completed_on && m.completed_on === todayById.get(uid)) alreadyRead.add(uid)
     }
   }
   const due = dueByTime.filter((p) => !alreadyRead.has(p.id as string))

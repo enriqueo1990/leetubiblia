@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { initials } from './Avatars.jsx'
+import { initials } from '../lib/avatarMath.js'
 
 // Un avatar: la foto de perfil si hay (y carga), si no la inicial sobre el
 // acento. `tone`: 'solid' (acento pleno, para tu propio perfil) o 'tint'

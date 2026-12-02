@@ -42,3 +42,19 @@ test('las fechas locales de lectura se conservan en la base', async () => {
   assert.match(db, /completed_on: completedOn/)
   assert.match(db, /PGRST204/)
 })
+
+test('render_error está permitido en boot_diagnostics', async () => {
+  const migration = await source('supabase/migrations/0043_diag_render_error.sql')
+  assert.match(migration, /'render_error'/)
+  assert.match(migration, /create policy "anonymous boot diagnostics"/i)
+  assert.match(migration, /create policy "authenticated boot diagnostics"/i)
+})
+
+test('send-reminders y admin_overview usan completed_on para fechas locales', async () => {
+  const fn = await source('supabase/functions/send-reminders/index.ts')
+  const migration = await source('supabase/migrations/0044_admin_overview_completed_on.sql')
+  assert.match(fn, /select\('user_id, completed_on'\)/)
+  assert.doesNotMatch(fn, /completed_at/)
+  assert.match(migration, /completed_on >= current_date - 7/i)
+  assert.match(migration, /count\(distinct completed_on\)/i)
+})

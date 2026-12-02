@@ -118,7 +118,7 @@ export default function GroupDetail() {
       const [readRes, prayRes, testRes, statsRes, weekRes, planRes] = await Promise.allSettled([
         getGroupReadingToday(Number(id)),
         getGroupActivePrayers(Number(id)),
-        getGroupTestimonies(Number(id)),
+        getGroupTestimonies(Number(id), user?.id, { limit: 1 }),
         owner ? getGroupStats(Number(id)) : Promise.resolve(null),
         owner ? getGroupReadingWeek(Number(id)) : Promise.resolve([]),
         d.group.plan_id ? getPlan(d.group.plan_id) : Promise.resolve(null),
