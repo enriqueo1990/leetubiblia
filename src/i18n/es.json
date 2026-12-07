@@ -308,8 +308,6 @@
   "oracion.visibilityPrivate": "Privado",
   "oracion.visibilityShared": "Compartido con tu grupo",
   "oracion.loadError": "No se pudieron cargar los pedidos.",
-  "oracion.toReview": "Para volver a orar",
-  "oracion.toReviewHelp": "Vuelven para que los tengas presentes. Si hay novedades, tocá uno y contalas; si no, seguí orando.",
   "oracion.reviewReason.day": "Se cumplió el día",
   "oracion.reviewReason.week": "Se cumplió la semana",
   "oracion.reviewReason.month": "Se cumplió el mes",
@@ -325,20 +323,38 @@
   "oracion.stillSame": "Seguir orando",
   "oracion.empty.mine": "Todavía no tenés pedidos. Puede quedar privado o compartirse con un grupo.",
   "oracion.answeredSection": "Respondidos",
+  "oracion.lookAgain": "Volver a mirar",
+  "oracion.answeredAll": {
+    "one": "Ver el respondido",
+    "other": "Ver los {count} respondidos"
+  },
   "oracion.answeredOn": "Respondido · {date}",
   "oracion.empty.groups": "Orá junto a otros: unite a un grupo para ver y sostener los pedidos que comparten.",
   "oracion.goToGroups": "Ir a Grupos",
   "oracion.empty.noShared": "No hay pedidos compartidos en tus grupos todavía.",
-  "oracion.reviewSaveError": "No pudimos guardar la revisión.",
 
   "orar.cta": "Orar ahora",
   "orar.progress": "{n} de {total}",
-  "orar.next": "Siguiente",
-  "orar.nextPrayer": "Siguiente pedido",
   "orar.prayedFor": "Oré por esto",
   "orar.prayedForLast": "Oré por esto y terminé",
   "orar.skip": "Pasar",
-  "orar.finish": "Terminar oración",
+  "orar.ctaToday": {
+    "one": "{count} para hoy",
+    "other": "{count} para hoy"
+  },
+  "orar.ctaAsking": {
+    "one": "{count} te pregunta cómo sigue",
+    "other": "{count} te preguntan cómo siguen"
+  },
+  "orar.prayAll": {
+    "one": "Orar por todos ({count})",
+    "other": "Orar por todos ({count})"
+  },
+  "orar.howIsIt": "¿Cómo sigue?",
+  "orar.wasAnswered": "Fue respondido",
+  "orar.amen": "Amén",
+  "orar.done.answeredLabel": "Marcaste como respondido",
+  "orar.done.tellAnswer": "Contar cómo respondió Dios",
   "orar.keepPraying": "Sigamos orando",
   "orar.myRequestMeta": "Mi pedido del {date}",
   "orar.groupRequestMeta": "Pedido de {name} del {date}",
@@ -726,10 +742,6 @@
   "myTime.done.prayed": "Oraste por «{title}».",
   "myTime.done.bye": "Nos vemos mañana.",
   "myTime.done.cta": "Volver a Hoy",
-  "orar.ctaOneByOne": {
-    "one": "{count} pedido",
-    "other": "{count} pedidos, uno por vez"
-  },
   "hoy.greet.morning": "Buen día",
   "hoy.greet.afternoon": "Buenas tardes",
   "hoy.greet.night": "Buenas noches",
@@ -1107,13 +1119,10 @@
   "category.confirmDeleteMsg": "Los pedidos no se borran: quedan sin categoría.",
   "category.confirmDeleteMsgChildren": "También se eliminan sus subcategorías. Los pedidos no se borran: quedan sin categoría.",
   "category.emptyHere": "Todavía no hay pedidos acá.",
-  "oracion.toReviewMore": {"one": "Ver {count} más",  "other": "Ver {count} más"},
-  "oracion.toReviewLess": "Ver menos",
   "category.all": "Todos",
   "category.chipLabel": {
     "one": "{name}, {count} pedido",
     "other": "{name}, {count} pedidos"
   },
-  "oracion.activeSection": "Activos",
   "category.edit": "Editar"
 }

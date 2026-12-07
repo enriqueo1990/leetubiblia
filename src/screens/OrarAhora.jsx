@@ -3,12 +3,16 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
-import { getPrayerDeck, addIntercession, markPrayerReviewed } from '../lib/db.js'
+import { getPrayerDeck, addIntercession, markPrayerReviewed, addPrayerUpdate, updatePrayer } from '../lib/db.js'
+import { needsReview, reviewReason, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
 import { HeartIcon, XIcon } from '../components/icons.jsx'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import Sheet from '../components/Sheet.jsx'
+import InlineError from '../components/InlineError.jsx'
+import { inputStyle } from '../components/formStyles.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
 const PRAYER_TRANSITION_MS = 700
@@ -60,6 +64,15 @@ export default function OrarAhora() {
   const [leaving, setLeaving] = useState(false)
   const [pressedAction, setPressedAction] = useState(null)
   const [actionError, setActionError] = useState(false)
+  // Mazo del día acotado (DAILY_PRAYERS por tanda); «Orar por todos» lo abre.
+  const [all, setAll] = useState(false)
+  // Pedidos que marqué respondidos en esta ronda: el cierre invita a contar cómo.
+  const [answeredHere, setAnsweredHere] = useState([])
+  // «Contar cómo sigue» sin salir de la ronda: una hoja con el cuadro de novedades.
+  const [telling, setTelling] = useState(null) // pedido | null
+  const [tellBody, setTellBody] = useState('')
+  const [tellSaving, setTellSaving] = useState(false)
+  const [tellError, setTellError] = useState(false)
   const transitionTimer = useRef(null)
 
   // Depende del id, no del objeto: si la sesión se renueva (volver de otra app),
@@ -74,6 +87,8 @@ export default function OrarAhora() {
       setPhase('mine')
       setInterceded(0)
       setActionError(false)
+      setAll(false)
+      setAnsweredHere([])
     } catch {
       setError(true)
     }
@@ -140,8 +155,10 @@ export default function OrarAhora() {
     )
   }
 
-  const mineDeck = deck.filter((p) => p.mine)
-  const groupDeck = deck.filter((p) => !p.mine)
+  const mineFull = deck.filter((p) => p.mine)
+  const groupFull = deck.filter((p) => !p.mine)
+  const mineDeck = all ? mineFull : mineFull.slice(0, DAILY_PRAYERS)
+  const groupDeck = all ? groupFull : groupFull.slice(0, DAILY_PRAYERS)
   const activeDeck = phase === 'groups' ? groupDeck : mineDeck
   const completedMine = phase === 'mine' && idx >= mineDeck.length
   const askGroups = completedMine && groupDeck.length > 0
@@ -193,6 +210,48 @@ export default function OrarAhora() {
     markPrayerReviewed(card.id)
       .then(() => markPrayedToday(user.id, card.title))
       .catch(() => undoAdvance(i))
+  }
+
+  // «Fue respondido»: optimista como el resto; el cierre invita a contar cómo.
+  function markAnswered() {
+    if (!online || leaving) return
+    const card = activeDeck[idx]
+    const i = idx
+    setActionError(false)
+    setAnsweredHere((list) => [...list, { id: card.id, title: card.title }])
+    advance(null, 'answered')
+    updatePrayer(card.id, { status: 'answered', answered_at: new Date().toISOString() })
+      .then(() => markPrayedToday(user.id, card.title))
+      .catch(() => {
+        setAnsweredHere((list) => list.filter((x) => x.id !== card.id))
+        undoAdvance(i)
+      })
+  }
+
+  function openTell() {
+    if (!online || leaving) return
+    setTellBody('')
+    setTellError(false)
+    setTelling(activeDeck[idx])
+  }
+  // Contar cómo sigue también cuenta como haberlo mirado: reinicia el reloj.
+  async function saveTell() {
+    const body = tellBody.trim()
+    if (!body || tellSaving || !telling) return
+    setTellSaving(true)
+    setTellError(false)
+    try {
+      await addPrayerUpdate(telling.id, user.id, body)
+      markPrayerReviewed(telling.id).catch(() => {})
+      markPrayedToday(user.id, telling.title)
+      setTelling(null)
+      setTellBody('')
+      advance(null, 'told')
+    } catch {
+      setTellError(true)
+    } finally {
+      setTellSaving(false)
+    }
   }
 
   function startGroupPrayer() {
@@ -264,6 +323,32 @@ export default function OrarAhora() {
           <p className="mt-2 max-w-[300px] text-[0.9375rem] leading-relaxed text-ink-soft">
             {interceded > 0 ? t('orar.done.shared') : t('orar.done.quiet')}
           </p>
+          {/* Lo que marqué respondido en esta ronda: contar cómo, cuando quiera. */}
+          {answeredHere.length > 0 && (
+            <div className="mt-7 w-full max-w-[360px] text-left">
+              <p className="mb-2 px-1 text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
+                {t('orar.done.answeredLabel')}
+              </p>
+              <ul className="card divide-y divide-hairline">
+                {answeredHere.map((a) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/oracion/${a.id}`, {
+                          state: { from: { to: '/oracion', label: t('nav.oracion') } },
+                        })
+                      }
+                      className="flex min-h-[3.5rem] w-full flex-col justify-center px-4 py-2 text-left"
+                    >
+                      <span className="line-clamp-2 text-[1.0625rem] font-medium leading-[1.3] text-ink">{a.title}</span>
+                      <span className="mt-0.5 text-[0.875rem] font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <div className="action-bar">
           <div className="lg:mx-auto lg:max-w-[440px]">
@@ -278,7 +363,6 @@ export default function OrarAhora() {
 
   const p = activeDeck[idx]
   const isLast = idx === activeDeck.length - 1
-  const actionLabel = isLast ? t('orar.finish') : t('orar.nextPrayer')
   // En los pedidos de grupo, el botón primario ES una oración registrada ("X está
   // orando por tu pedido" lo ve el autor): se llama como lo que hace. Pasar sin
   // orar es una acción aparte y callada.
@@ -286,8 +370,13 @@ export default function OrarAhora() {
   const currentActionLabel = actionError
     ? t('common.retry')
     : p.mine
-      ? actionLabel
+      ? t('oracion.stillSame')
       : groupLabel
+  // Mis pedidos que piden volver a mirarlos: la ficha pregunta cómo siguen.
+  const asks = p.mine && needsReview(p)
+  const reason = asks ? reviewReason(p) : null
+  const fullCount = phase === 'groups' ? groupFull.length : mineFull.length
+  const canOpenAll = !all && idx === 0 && fullCount > DAILY_PRAYERS
   const eyebrow = p.mine ? null : p.group?.name
   const meta = p.mine
     ? t('orar.myRequestMeta', { date: fmtLongD(p.created_at) })
@@ -320,6 +409,16 @@ export default function OrarAhora() {
           style={{ width: `${((idx + 1) / activeDeck.length) * 100}%` }}
         />
       </div>
+      {/* El mazo del día es corto a propósito; quien quiera, los ora todos. */}
+      {canOpenAll && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mx-auto mt-1 flex min-h-11 items-center px-2 text-[0.875rem] font-semibold text-accent-ink"
+        >
+          {t('orar.prayAll', { count: fullCount })}
+        </button>
+      )}
 
       {/* Una nota por pedido: centrada, personal, con el mínimo cromo posible. */}
       <div
@@ -342,6 +441,13 @@ export default function OrarAhora() {
                 <h1 className="text-[1.625rem] font-bold leading-tight tracking-tight text-ink">{p.title}</h1>
                 {p.description && (
                   <p className="whitespace-pre-line text-[1.0625rem] leading-relaxed text-ink">{p.description}</p>
+                )}
+                {reason && (
+                  <p className="text-[1rem] leading-relaxed text-ink-soft">
+                    {t(reason.key, reason.params)}.
+                    <br />
+                    <span className="font-semibold text-ink">{t('orar.howIsIt')}</span>
+                  </p>
                 )}
               </div>
 
@@ -382,12 +488,12 @@ export default function OrarAhora() {
               onClick={stillSame}
               disabled={!online || leaving}
               aria-busy={leaving}
-              aria-label={pressedAction === 'primary' && !isLast ? t('orar.keepPraying') : currentActionLabel}
+              aria-label={pressedAction === 'primary' ? t('orar.amen') : currentActionLabel}
               className={`btn btn-primary flex items-center justify-center ${
                 pressedAction === 'primary' ? 'prayer-action-breathe' : ''
               }`}
             >
-              <BreathingLabel done={pressedAction === 'primary'} doneText={t('orar.keepPraying')}>
+              <BreathingLabel done={pressedAction === 'primary'} doneText={t('orar.amen')}>
                 {currentActionLabel}
               </BreathingLabel>
             </button>
@@ -407,6 +513,35 @@ export default function OrarAhora() {
               </BreathingLabel>
             </button>
           )}
+          {/* Mis pedidos: cerrar el ciclo sin salir de la ronda. */}
+          {p.mine && (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5">
+              <button
+                type="button"
+                onClick={openTell}
+                disabled={!online || leaving}
+                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft disabled:opacity-50"
+              >
+                {t('prayerDetail.addUpdate')}
+              </button>
+              <button
+                type="button"
+                onClick={markAnswered}
+                disabled={!online || leaving}
+                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft disabled:opacity-50"
+              >
+                {t('orar.wasAnswered')}
+              </button>
+              <button
+                type="button"
+                onClick={() => advance(null, 'skip')}
+                disabled={leaving}
+                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft"
+              >
+                {t('orar.skip')}
+              </button>
+            </div>
+          )}
           {!p.mine && (
             <button
               type="button"
@@ -424,6 +559,39 @@ export default function OrarAhora() {
           )}
         </div>
       </div>
+
+      {telling && (
+        <Sheet
+          title={t('prayerDetail.addUpdate')}
+          onCancel={() => setTelling(null)}
+          dirty={!!tellBody.trim()}
+          footer={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={saveTell}
+              disabled={!tellBody.trim() || tellSaving || !online}
+              aria-busy={tellSaving}
+            >
+              {tellSaving ? t('common.saving') : t('common.save')}
+            </button>
+          }
+        >
+          <p className="mb-3 text-[1.0625rem] font-medium leading-[1.3] text-ink">{telling.title}</p>
+          <textarea
+            autoFocus
+            value={tellBody}
+            onChange={(e) => setTellBody(e.target.value)}
+            maxLength={1000}
+            rows={4}
+            placeholder={t(telling.visibility === 'private' ? 'prayerDetail.updatePlaceholderPrivate' : 'prayerDetail.updatePlaceholder')}
+            aria-label={t('prayerDetail.addUpdate')}
+            className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+            style={inputStyle}
+          />
+          <InlineError message={tellError ? t('common.saveError') : null} />
+        </Sheet>
+      )}
     </div>
   )
 }

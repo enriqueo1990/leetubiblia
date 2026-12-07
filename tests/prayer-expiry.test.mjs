@@ -26,3 +26,33 @@ test('un pedido "forever" sin vencimiento no toca expires_at', () => {
   const patch = reviewedPatch({ duration_type: 'forever', expires_at: null }, NOW)
   assert.equal('expires_at' in patch, false)
 })
+
+import { needsReview, reviewReason, orderMyDeck } from '../src/lib/prayerExpiry.js'
+const iso = (days) => new Date(NOW - days * 86400000).toISOString()
+
+test('un pedido reciente no pide volver a mirarlo', () => {
+  assert.equal(needsReview({ status: 'active', created_at: iso(3) }, NOW), false)
+})
+
+test('un pedido sin revisar hace más de un mes pide volver a mirarlo', () => {
+  assert.equal(needsReview({ status: 'active', created_at: iso(40) }, NOW), true)
+  assert.equal(needsReview({ status: 'active', created_at: iso(40), last_reviewed_at: iso(2) }, NOW), false)
+})
+
+test('uno vencido pide volver a mirarlo; uno respondido nunca', () => {
+  assert.equal(needsReview({ status: 'active', created_at: iso(3), expires_at: iso(1) }, NOW), true)
+  assert.equal(needsReview({ status: 'answered', created_at: iso(90) }, NOW), false)
+})
+
+test('el motivo dice cuánto hace que se ora', () => {
+  assert.equal(reviewReason({ created_at: iso(3), expires_at: iso(1), duration_type: 'day' }, NOW).key, 'oracion.reviewReason.day')
+  assert.deepEqual(reviewReason({ created_at: iso(65) }, NOW), { key: 'oracion.reviewReason.sinceMonths', params: { count: 2 } })
+  assert.equal(reviewReason({ created_at: iso(30) }, NOW).key, 'oracion.reviewReason.sinceMonth')
+})
+
+test('en el mazo van primero los que piden volver a mirarlos, después los menos mirados', () => {
+  const a = { id: 'a', status: 'active', created_at: iso(5) }
+  const b = { id: 'b', status: 'active', created_at: iso(45) }
+  const c = { id: 'c', status: 'active', created_at: iso(10) }
+  assert.deepEqual(orderMyDeck([a, b, c], NOW).map((p) => p.id), ['b', 'c', 'a'])
+})

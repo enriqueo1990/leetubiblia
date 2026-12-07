@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND_SERIF } from '../lib/brandFont.js'
-import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron } from '../components/icons.jsx'
+import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron, ChevronRight } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -12,7 +12,8 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
-import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayersToReview, markPrayerReviewed, getPrayerCategories } from '../lib/db.js'
+import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
+import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 // Oración (documento maestro §5.4, README pantalla 4).
@@ -24,7 +25,7 @@ import SectionLabel from '../components/SectionLabel.jsx'
 // en negrita es una pared), datos 14 px en gris que bajan de línea antes que
 // cortarse, cada dato entero. Solo se marca la excepción: candado si es privado;
 // los compartidos no llevan ícono.
-function PrayerRow({ p, meta = [], onClick, dimmed, actions, children }) {
+function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children }) {
   const { t } = usePreferences()
   const count = p.intercessor_count ?? 0
   const bits = meta.filter(Boolean)
@@ -40,6 +41,13 @@ function PrayerRow({ p, meta = [], onClick, dimmed, actions, children }) {
               {p.title}
             </span>
             <span className="mt-0.5 block text-[0.875rem] leading-[1.4] text-ink-soft">
+              {/* La única marca en color: el pedido pide que lo vuelvas a mirar. */}
+              {mark && (
+                <>
+                  <span className="whitespace-nowrap font-semibold text-accent-ink">{mark}</span>
+                  {bits.length > 0 && ' · '}
+                </>
+              )}
               {bits.map((b, i) => (
                 <Fragment key={i}>
                   {i > 0 && ' · '}
@@ -68,7 +76,8 @@ function PrayerRow({ p, meta = [], onClick, dimmed, actions, children }) {
   )
 }
 
-const REVIEW_PREVIEW = 3
+// Respondidos: plegado; al abrirlo se ven los primeros y el resto a pedido.
+const ANSWERED_PREVIEW = 8
 
 // Filtro de categoría (las categorías filtran una sola lista, no abren carpetas
 // aparte). Borde con --control-border (3:1), el elegido en tinte y no en relleno
@@ -124,27 +133,25 @@ export default function Oracion() {
   }
   const backHere = seg === 'groups' ? '/oracion?tab=grupos' : '/oracion'
   const [mine, setMine] = useState(null)
-  const [toReview, setToReview] = useState([])
   const [groupPrayers, setGroupPrayers] = useState(null)
   const [groups, setGroups] = useState([])
   const [sheet, setSheet] = useState(null) // { mode, prayer?, categoryId? } | null
   const [categories, setCategories] = useState([])
   const [categoriesReady, setCategoriesReady] = useState(false)
-  const [showAllReview, setShowAllReview] = useState(false)
+  const [answeredOpen, setAnsweredOpen] = useState(false)
+  const [answeredAll, setAnsweredAll] = useState(false)
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
   const [catFilter, setCatFilter] = useState(null) // id de categoría | null = todos
   const [error, setError] = useState(false)
-  const [reviewAction, setReviewAction] = useState({ busyId: null, errorId: null })
 
   const load = useCallback(async () => {
     if (!user) return
     setError(false)
     try {
-      const [m, g, gr, rev, cats] = await Promise.all([
+      const [m, g, gr, cats] = await Promise.all([
         getMyPrayers(user.id),
         getGroupPrayers(user.id),
         getMyGroups(user.id),
-        getPrayersToReview(user.id),
         getPrayerCategories(user.id),
       ])
       setCategories(cats ?? [])
@@ -152,7 +159,6 @@ export default function Oracion() {
       setMine(m)
       setGroupPrayers(g)
       setGroups(gr)
-      setToReview(rev)
     } catch {
       setError(true)
     }
@@ -167,39 +173,6 @@ export default function Oracion() {
     if (reload) load()
   }
 
-  // Por qué volvió el pedido a «Para volver a orar»: se cumplió la duración
-  // elegida (día/semana/mes) o pasó un mes sin revisarlo (mismo criterio que
-  // getPrayersToReview).
-  // Sin tono de deuda: no «32 días sin revisar», sino cuánto hace que lo orás.
-  function reviewReason(p) {
-    const expired = p.expires_at && new Date(p.expires_at).getTime() < Date.now()
-    if (expired && ['day', 'week', 'month'].includes(p.duration_type)) {
-      return t(`oracion.reviewReason.${p.duration_type}`)
-    }
-    const dias = daysSince(p.created_at)
-    if (dias >= 60) return t('oracion.reviewReason.sinceMonths', { count: Math.floor(dias / 30) })
-    if (dias >= 28) return t('oracion.reviewReason.sinceMonth')
-    return t('oracion.reviewReason.sinceDays', { count: dias })
-  }
-
-  function daysSince(iso) {
-    return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24))
-  }
-
-  async function sigueIgual(p) {
-    if (!online || reviewAction.busyId != null) return
-    setReviewAction({ busyId: p.id, errorId: null })
-    // Optimista: saco el pedido de la lista de revisión al instante.
-    setToReview((prev) => prev.filter((x) => x.id !== p.id))
-    try {
-      await markPrayerReviewed(p.id)
-      setReviewAction({ busyId: null, errorId: null })
-    } catch {
-      setToReview((prev) => [...prev, p]) // revertir si falla
-      setReviewAction({ busyId: null, errorId: p.id })
-    }
-  }
-
   // Todos los pedidos propios abren el mismo detalle (privados y compartidos):
   // un solo modelo mental. Editar vive en el detalle.
   const openPrayer = (p, extra = {}) =>
@@ -207,11 +180,11 @@ export default function Oracion() {
       state: { from: { to: backHere, label: t('nav.oracion') }, ...extra },
     })
 
-  // "Míos": activos primero, luego respondidos atenuados. Los que ya están en
-  // "Para volver a orar" no se repiten abajo.
-  const reviewIds = new Set(toReview.map((p) => p.id))
+  // "Míos": activos primero (los que piden volver a mirarlos, arriba y con la
+  // marca); los respondidos, plegados abajo. La revisión en sí vive en «Orar ahora».
   const allActive = mine?.filter((p) => p.status === 'active') ?? []
-  const myActive = allActive.filter((p) => !reviewIds.has(p.id))
+  const again = new Set(allActive.filter((p) => needsReview(p)).map((p) => p.id))
+  const myActive = [...allActive.filter((p) => again.has(p.id)), ...allActive.filter((p) => !again.has(p.id))]
   const myAnswered = mine?.filter((p) => p.status === 'answered') ?? []
 
   // Categorías (dos niveles) como filtro. Un pedido cuya categoría ya no
@@ -238,7 +211,6 @@ export default function Oracion() {
   const filterParent = filterCat ? (filterCat.parent_id ? catById[filterCat.parent_id] : filterCat) : null
   const filterChildren = filterParent ? categories.filter((c) => c.parent_id === filterParent.id) : []
 
-  const reviewShown = toReview.filter(matches)
   const activeShown = myActive.filter(matches)
   const answeredShown = myAnswered.filter(matches)
 
@@ -251,6 +223,10 @@ export default function Oracion() {
 
   // Pedidos activos para recorrer en "Orar ahora" (míos + de mis grupos).
   const activeToPray = allActive.length + (groupPrayers?.length ?? 0)
+  // Lo que dice la tarjeta: cuántos hay en el mazo de hoy (los míos primero, como
+  // la ronda) y cuántos preguntan cómo siguen.
+  const forToday = Math.min(DAILY_PRAYERS, allActive.length || (groupPrayers?.length ?? 0))
+  const asking = Math.min(again.size, forToday)
 
   return (
     <div className="pt-2">
@@ -283,7 +259,8 @@ export default function Oracion() {
             <span className="block text-[1.5rem] font-medium leading-tight text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {t('orar.cta')}
             </span>
-            <span className="mt-1 block text-[0.875rem] text-ink-soft">{t('orar.ctaOneByOne', { count: activeToPray })}</span>
+            <span className="mt-1 block text-[0.875rem] text-ink-soft">{t('orar.ctaToday', { count: forToday })}
+              {asking > 0 && ` · ${t('orar.ctaAsking', { count: asking })}`}</span>
           </span>
           <span
             aria-hidden="true"
@@ -363,70 +340,6 @@ export default function Oracion() {
               )}
             </div>
           )}
-          {/* Pedidos propios que conviene volver a sostener o actualizar. */}
-          {reviewShown.length > 0 && (
-            <div className="mb-6">
-              <SectionLabel className="mb-1">{t('oracion.toReview')}</SectionLabel>
-              <p className="mb-2.5 px-1 text-[0.875rem] leading-snug text-ink-soft">{t('oracion.toReviewHelp')}</p>
-              {/* Tocar el pedido abre el detalle para contar cómo sigue; «Seguir
-                  orando» es la acción rápida, como botón de texto (sin lápiz: en la
-                  app el lápiz es «editar»). Con muchos, se muestran 3 y el resto a pedido. */}
-              <ul className="card divide-y divide-hairline">
-                {(showAllReview ? reviewShown : reviewShown.slice(0, REVIEW_PREVIEW)).map((p) => {
-                  const busy = reviewAction.busyId === p.id
-                  return (
-                    <PrayerRow
-                      key={p.id}
-                      p={p}
-                      meta={[reviewReason(p), catPath(p)]}
-                      onClick={() => openPrayer(p, { openUpdate: p.status === 'active' })}
-                      actions={
-                        <button
-                          type="button"
-                          onClick={() => sigueIgual(p)}
-                          disabled={!online || busy}
-                          aria-label={`${t('oracion.stillSame')}: ${p.title}`}
-                          className="flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 text-[0.9375rem] font-semibold disabled:opacity-50"
-                          style={{ color: 'var(--accent-ink)' }}
-                        >
-                          {busy ? '…' : t('oracion.stillSame')}
-                        </button>
-                      }
-                    >
-                      {reviewAction.errorId === p.id && (
-                        <p className="pb-1 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>
-                          {t('oracion.reviewSaveError')}{' '}
-                          <button
-                            type="button"
-                            onClick={() => sigueIgual(p)}
-                            className="inline-flex min-h-11 items-center px-1 font-semibold underline underline-offset-2"
-                          >
-                            {t('common.retry')}
-                          </button>
-                        </p>
-                      )}
-                    </PrayerRow>
-                  )
-                })}
-                {reviewShown.length > REVIEW_PREVIEW && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setShowAllReview((v) => !v)}
-                      aria-expanded={showAllReview}
-                      className="flex min-h-11 w-full items-center justify-center text-[0.875rem] font-semibold"
-                      style={{ color: 'var(--accent-ink)' }}
-                    >
-                      {showAllReview
-                        ? t('oracion.toReviewLess')
-                        : t('oracion.toReviewMore', { count: reviewShown.length - REVIEW_PREVIEW })}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-
           {mine === null && !error && <SkeletonCards count={3} />}
           {mine?.length === 0 && (
             <EmptyState
@@ -444,11 +357,8 @@ export default function Oracion() {
               </button>
             </EmptyState>
           )}
-          {filterCat && reviewShown.length === 0 && activeShown.length === 0 && answeredShown.length === 0 && (
+          {filterCat && activeShown.length === 0 && answeredShown.length === 0 && (
             <p className="px-1 py-6 text-center text-[0.9375rem] text-ink-soft">{t('category.emptyHere')}</p>
-          )}
-          {activeShown.length > 0 && reviewShown.length > 0 && (
-            <SectionLabel>{t('oracion.activeSection')}</SectionLabel>
           )}
           {activeShown.length > 0 && (
             <ul className="card divide-y divide-hairline">
@@ -457,6 +367,7 @@ export default function Oracion() {
                   key={p.id}
                   p={p}
                   meta={[fmtD(p.created_at), catPath(p)]}
+                  mark={again.has(p.id) ? t('oracion.lookAgain') : null}
                   onClick={() => openPrayer(p)}
                 />
               ))}
@@ -474,20 +385,50 @@ export default function Oracion() {
               + {t('category.new')}
             </button>
           )}
+          {/* Respondidos: plegado, para que la lista sea de lo que se sigue orando. */}
           {answeredShown.length > 0 && (
             <>
-              <SectionLabel className="mt-6">{t('oracion.answeredSection')}</SectionLabel>
-              <ul className="card divide-y divide-hairline">
-                {answeredShown.map((p) => (
-                  <PrayerRow
-                    key={p.id}
-                    p={p}
-                    dimmed
-                    meta={[fmtD(p.answered_at || p.created_at), catPath(p)]}
-                    onClick={() => openPrayer(p)}
-                  />
-                ))}
-              </ul>
+              <button
+                type="button"
+                onClick={() => setAnsweredOpen((v) => !v)}
+                aria-expanded={answeredOpen}
+                className="card mt-6 flex min-h-[3.5rem] w-full items-center justify-between px-4 text-left"
+              >
+                <span className="text-[1.25rem] font-bold tracking-tight text-ink">
+                  {t('oracion.answeredSection')}{' '}
+                  <span className="font-normal text-ink-soft">· {answeredShown.length}</span>
+                </span>
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className="text-ink-soft transition-transform duration-200"
+                  style={{ transform: answeredOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }}
+                />
+              </button>
+              {answeredOpen && (
+                <ul className="card mt-2 divide-y divide-hairline">
+                  {(answeredAll ? answeredShown : answeredShown.slice(0, ANSWERED_PREVIEW)).map((p) => (
+                    <PrayerRow
+                      key={p.id}
+                      p={p}
+                      dimmed
+                      meta={[fmtD(p.answered_at || p.created_at), catPath(p)]}
+                      onClick={() => openPrayer(p)}
+                    />
+                  ))}
+                  {!answeredAll && answeredShown.length > ANSWERED_PREVIEW && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setAnsweredAll(true)}
+                        className="flex min-h-11 w-full items-center justify-center text-[0.875rem] font-semibold text-accent-ink"
+                      >
+                        {t('oracion.answeredAll', { count: answeredShown.length })}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              )}
             </>
           )}
         </div>

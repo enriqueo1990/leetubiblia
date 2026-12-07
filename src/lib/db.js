@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js'
 import { todayLocalISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
 import { totalDaysRead } from './stats.js'
-import { expiresAtFor, reviewedPatch } from './prayerExpiry.js'
+import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck } from './prayerExpiry.js'
 import { PLAN_ORDER } from './planCatalog.js'
 
 // Las funciones puras de fechas y rachas viven en dateMath.js (sin Supabase, para
@@ -722,14 +722,7 @@ export async function getPrayersToReview(userId, days = 30) {
     .eq('status', 'active')
     .order('created_at', { ascending: true })
   if (error) throw dbError(error)
-  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-  return data.filter((p) => {
-    // Pasó su fecha de vencimiento → entra a revisión sin importar antigüedad.
-    if (p.expires_at && new Date(p.expires_at).getTime() < Date.now()) return true
-    // "Siempre" o sin vencimiento: entra si lleva más de `days` días sin revisarse.
-    const anchor = p.last_reviewed_at ?? p.created_at
-    return new Date(anchor).getTime() < cutoff
-  })
+  return data.filter((p) => needsReview(p, Date.now(), days))
 }
 
 // Mazo de "Orar ahora": pedidos activos para recorrer uno a uno. Primero los de
@@ -743,7 +736,8 @@ export async function getPrayerDeck(userId) {
     getGroupPrayers(userId),
     getMyPrayers(userId),
   ])
-  const mine = mineAll.filter((p) => p.status === 'active')
+  // Míos: primero los que piden volver a mirarlos, después los menos mirados.
+  const mine = orderMyDeck(mineAll.filter((p) => p.status === 'active'))
 
   const othersSorted = [...others].sort((a, b) => {
     const ca = a.intercessor_count ?? 0

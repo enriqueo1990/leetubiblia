@@ -308,8 +308,6 @@
   "oracion.visibilityPrivate": "Private",
   "oracion.visibilityShared": "Shared with your group",
   "oracion.loadError": "Couldn't load the requests.",
-  "oracion.toReview": "To pray again",
-  "oracion.toReviewHelp": "They're back so you can keep them in mind. If there's news, tap one to add it; if not, just keep praying.",
   "oracion.reviewReason.day": "Its day is up",
   "oracion.reviewReason.week": "Its week is up",
   "oracion.reviewReason.month": "Its month is up",
@@ -325,20 +323,38 @@
   "oracion.stillSame": "Keep praying",
   "oracion.empty.mine": "You don't have any requests yet. It can stay private or be shared with a group.",
   "oracion.answeredSection": "Answered",
+  "oracion.lookAgain": "Look again",
+  "oracion.answeredAll": {
+    "one": "See the answered one",
+    "other": "See all {count} answered"
+  },
   "oracion.answeredOn": "Answered · {date}",
   "oracion.empty.groups": "Pray alongside others: join a group to see and hold up the requests they share.",
   "oracion.goToGroups": "Go to Groups",
   "oracion.empty.noShared": "No shared requests in your groups yet.",
-  "oracion.reviewSaveError": "We couldn't save the review.",
 
   "orar.cta": "Pray now",
   "orar.progress": "{n} of {total}",
-  "orar.next": "Next",
-  "orar.nextPrayer": "Next request",
   "orar.prayedFor": "I prayed for this",
   "orar.prayedForLast": "I prayed for this — all done",
   "orar.skip": "Skip",
-  "orar.finish": "Finish prayer",
+  "orar.ctaToday": {
+    "one": "{count} for today",
+    "other": "{count} for today"
+  },
+  "orar.ctaAsking": {
+    "one": "{count} asks how it's going",
+    "other": "{count} ask how they're going"
+  },
+  "orar.prayAll": {
+    "one": "Pray for all ({count})",
+    "other": "Pray for all ({count})"
+  },
+  "orar.howIsIt": "How's it going?",
+  "orar.wasAnswered": "It was answered",
+  "orar.amen": "Amen",
+  "orar.done.answeredLabel": "You marked as answered",
+  "orar.done.tellAnswer": "Tell how God answered",
   "orar.keepPraying": "Keep praying",
   "orar.myRequestMeta": "My request from {date}",
   "orar.groupRequestMeta": "{name}'s request from {date}",
@@ -726,10 +742,6 @@
   "myTime.done.prayed": "You prayed for \"{title}\".",
   "myTime.done.bye": "See you tomorrow.",
   "myTime.done.cta": "Back to Today",
-  "orar.ctaOneByOne": {
-    "one": "{count} request",
-    "other": "{count} requests, one at a time"
-  },
   "hoy.greet.morning": "Good morning",
   "hoy.greet.afternoon": "Good afternoon",
   "hoy.greet.night": "Good evening",
@@ -1107,13 +1119,10 @@
   "category.confirmDeleteMsg": "Your requests aren't deleted: they just won't have a category.",
   "category.confirmDeleteMsgChildren": "Its subcategories are deleted too. Your requests aren't deleted: they just won't have a category.",
   "category.emptyHere": "No requests here yet.",
-  "oracion.toReviewMore": {"one": "Show {count} more",  "other": "Show {count} more"},
-  "oracion.toReviewLess": "Show less",
   "category.all": "All",
   "category.chipLabel": {
     "one": "{name}, {count} request",
     "other": "{name}, {count} requests"
   },
-  "oracion.activeSection": "Active",
   "category.edit": "Edit"
 }

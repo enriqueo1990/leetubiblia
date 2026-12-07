@@ -185,6 +185,8 @@ Respondidos · 12                          ⌄   plegado
 
 No hace falta ninguna migración nueva.
 
+> **Hecha (2026-12-07).** Mazo de 5 por día (los que piden volver a mirarlos primero, después los menos mirados) con «Orar por todos (N)» en la primera ficha. Fichas propias: «Seguir orando» + «Contar cómo sigue» (hoja sin salir de la ronda) · «Fue respondido» (el cierre invita a contar cómo respondió Dios) · «Pasar». En la lista: sin bloque de revisión, marca «Volver a mirar» y esos arriba; Respondidos plegado (8 y «Ver los N respondidos»); subtítulo «5 para hoy · N te preguntan cómo siguen». Pendiente: medirlo con `analista-datos` y probarlo con un grupo real.
+
 ## Correcciones a los reportes
 
 - Producto dijo que la migración 0045 (categorías) no estaba aplicada. **Sí está

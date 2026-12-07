@@ -20,3 +20,45 @@ export function reviewedPatch(prayer, now = Date.now()) {
   }
   return patch
 }
+
+// ── Revisión dentro de «Orar ahora» (etapa 3, 2026-12-07) ──────────────────────
+// Un pedido propio activo «pide volver a mirarlo» si se cumplió la duración que
+// eligió o si lleva más de `days` días sin revisarse. Mismo criterio en la lista
+// (marca «Volver a mirar») y en el mazo (esos van primero).
+const DAY_MS = 24 * 60 * 60 * 1000
+export const REVIEW_AFTER_DAYS = 30
+// Mazo del día: pocos pedidos por vez, para que orar no se vuelva una lista.
+// «Orar por todos» lo abre entero.
+export const DAILY_PRAYERS = 5
+
+export function needsReview(p, now = Date.now(), days = REVIEW_AFTER_DAYS) {
+  if (!p || p.status !== 'active') return false
+  if (p.expires_at && new Date(p.expires_at).getTime() < now) return true
+  const anchor = p.last_reviewed_at ?? p.created_at
+  return new Date(anchor).getTime() < now - days * DAY_MS
+}
+
+// Por qué vuelve el pedido, sin tono de deuda: no «32 días sin revisar», sino
+// cuánto hace que se ora. Devuelve la clave de i18n y sus parámetros.
+export function reviewReason(p, now = Date.now()) {
+  const expired = p.expires_at && new Date(p.expires_at).getTime() < now
+  if (expired && ['day', 'week', 'month'].includes(p.duration_type)) {
+    return { key: `oracion.reviewReason.${p.duration_type}` }
+  }
+  const dias = Math.floor((now - new Date(p.created_at).getTime()) / DAY_MS)
+  if (dias >= 60) return { key: 'oracion.reviewReason.sinceMonths', params: { count: Math.floor(dias / 30) } }
+  if (dias >= 28) return { key: 'oracion.reviewReason.sinceMonth' }
+  return { key: 'oracion.reviewReason.sinceDays', params: { count: dias } }
+}
+
+// Orden de mis pedidos en el mazo: primero los que piden volver a mirarlos; después
+// los que hace más que no se miran (así el mazo acotado rota de un día a otro).
+export function orderMyDeck(prayers, now = Date.now()) {
+  const anchor = (p) => new Date(p.last_reviewed_at ?? p.created_at).getTime()
+  return [...prayers].sort((a, b) => {
+    const ra = needsReview(a, now) ? 0 : 1
+    const rb = needsReview(b, now) ? 0 : 1
+    if (ra !== rb) return ra - rb
+    return anchor(a) - anchor(b)
+  })
+}
