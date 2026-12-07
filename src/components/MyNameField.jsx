@@ -18,7 +18,7 @@ export default function MyNameField({ value, onChange, id = 'my-name', autoFocus
         placeholder={t('ajustes.tuNombre')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="w-full rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
       <p className="mt-2 text-label text-ink-soft">{t('onboarding.askName.subtitle')}</p>

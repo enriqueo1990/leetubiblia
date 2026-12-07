@@ -48,7 +48,7 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
             )}
             <span className="mt-2 flex items-center gap-2.5">
               {r.progress != null && (
-                <span className="block h-[3px] flex-1 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--hairline)' }} aria-hidden="true">
+                <span className="block h-[3px] flex-1 overflow-hidden rounded-full bg-hairline"  aria-hidden="true">
                   <span
                     className="block h-full rounded-full"
                     style={{ width: `${Math.max(r.progress * 100, 2)}%`, backgroundColor: 'var(--accent)' }}
@@ -58,7 +58,7 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
               <span className="shrink-0 text-caption tabular-nums text-ink-soft">
                 {done && (
                   <>
-                    <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
+                    <span aria-hidden="true" className="text-accent-ink">✓ </span>
                     <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
                   </>
                 )}
@@ -86,7 +86,7 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
               <PeopleIcon size={16} />
             </span>
             <span className="sr-only">{t('hoy.extrasTypeGroup')}: </span>
-            <span className="block min-w-0 truncate text-[1rem] text-ink">{name}</span>
+            <span className="block min-w-0 truncate text-callout text-ink">{name}</span>
           </span>
           {detail && <span className="mt-0.5 block truncate pl-6 text-label text-ink-soft">{detail}</span>}
         </span>
@@ -94,7 +94,7 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
           <span className="text-label tabular-nums text-ink-soft">
             {done && (
               <>
-                <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
+                <span aria-hidden="true" className="text-accent-ink">✓ </span>
                 <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
               </>
             )}

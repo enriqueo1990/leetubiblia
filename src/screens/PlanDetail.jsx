@@ -187,7 +187,7 @@ export default function PlanDetail() {
         <p className="mt-1 text-label text-ink-soft">{durationLabel(t, plan.duration_days, { long: true })}</p>
       )}
       {plan?.description && (
-        <p className="mt-3 text-[1rem] text-ink-soft">{planDescription(t, plan)}</p>
+        <p className="mt-3 text-callout text-ink-soft">{planDescription(t, plan)}</p>
       )}
 
       {/* Engancharse a un plan ya empezado (solo si aún no es el activo) */}

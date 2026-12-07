@@ -97,7 +97,7 @@ export default function Recorrido() {
               {plans.map((c) => (
                 <li key={c.id} className="card p-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 flex-1 truncate text-[1rem] font-semibold text-ink">
+                    <p className="min-w-0 flex-1 truncate text-callout font-semibold text-ink">
                       {planName(t, { slug: c.plan_slug, name: c.plan_name })}
                     </p>
                     <span

@@ -86,7 +86,7 @@ export default function GroupPrayers({
                   }}
                   className="block w-full p-4 text-left"
                 >
-                  <p className="text-[1rem] font-semibold leading-snug text-ink">{p.title}</p>
+                  <p className="text-callout font-semibold leading-snug text-ink">{p.title}</p>
                   {p.description && (
                     <p className="mt-1 line-clamp-2 text-label leading-snug text-ink-soft">{p.description}</p>
                   )}
@@ -111,11 +111,8 @@ export default function GroupPrayers({
                       onClick={() => onUnpray(p)}
                       disabled={!online || prayerAction?.busyId === p.id}
                       aria-pressed="true"
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1 text-label font-semibold"
-                      style={{
-                        color: 'var(--accent-ink)',
-                        opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1,
-                      }}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 text-label font-semibold text-accent-ink"
+                      style={{ opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1 }}
                     >
                       <CheckIcon size={15} strokeWidth={2.2} /> {t('groupDetail.prayingStatus')}
                     </button>
@@ -125,19 +122,15 @@ export default function GroupPrayers({
                       onClick={() => onPray(p)}
                       disabled={!online || prayerAction?.busyId === p.id}
                       aria-pressed="false"
-                      className="min-h-11 shrink-0 rounded-pill px-4 text-label font-semibold"
-                      style={{
-                        backgroundColor: 'var(--accent-tint)',
-                        color: 'var(--accent-ink)',
-                        opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1,
-                      }}
+                      className="min-h-11 shrink-0 rounded-pill px-4 text-label font-semibold bg-accent-tint text-accent-ink"
+                      style={{ opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1 }}
                     >
                       {prayerAction?.busyId === p.id ? '…' : t('groupDetail.pray')}
                     </button>
                   )}
                 </div>
                 {prayerAction?.errorId === p.id && (
-                  <p className="px-4 pb-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>
+                  <p className="px-4 pb-3 text-label text-danger" role="alert">
                     {t('groupDetail.prayError')}{' '}
                     <button
                       type="button"

@@ -239,7 +239,7 @@ export default function PrayerSheet({
         placeholder={t('prayerSheet.titlePlaceholder')}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="w-full rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
 
@@ -250,7 +250,7 @@ export default function PrayerSheet({
         placeholder={t('prayerSheet.descPlaceholder')}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
 
@@ -278,9 +278,9 @@ export default function PrayerSheet({
                 onClick={() => setGroupId(g.id)}
                 className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
               >
-                <span className="text-[1rem] text-ink">{g.name}</span>
+                <span className="text-callout text-ink">{g.name}</span>
                 {g.id === groupId && (
-                  <span style={{ color: 'var(--accent-ink)' }}>✓</span>
+                  <span className="text-accent-ink">✓</span>
                 )}
               </button>
             ))
@@ -307,11 +307,11 @@ export default function PrayerSheet({
                   className="flex min-h-11 w-full items-center justify-between py-3 pr-4 text-left"
                   style={{ paddingLeft: c.depth ? 32 : 16 }}
                 >
-                  <span className={`text-[1rem] ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>
+                  <span className={`text-callout ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>
                     {c.depth ? <span aria-hidden="true" className="text-ink-soft">↳ </span> : null}
                     {c.name}
                   </span>
-                  {categoryId === c.id && <span style={{ color: 'var(--accent-ink)' }}>✓</span>}
+                  {categoryId === c.id && <span className="text-accent-ink">✓</span>}
                 </button>
               ))}
             </div>
@@ -334,7 +334,7 @@ export default function PrayerSheet({
                   if (e.key === 'Enter') { e.preventDefault(); addCategory() }
                   if (e.key === 'Escape') { e.stopPropagation(); setNewCat(null) }
                 }}
-                className="min-w-0 flex-1 rounded-input px-4 py-3 text-[1rem] outline-none"
+                className="min-w-0 flex-1 rounded-input px-4 py-3 text-callout outline-none"
                 style={inputStyle}
               />
               <button
@@ -380,15 +380,14 @@ export default function PrayerSheet({
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="mt-7 w-full py-3 text-center text-[1rem]"
-            style={{ color: 'var(--danger)' }}
+            className="mt-7 w-full py-3 text-center text-callout text-danger"
           >
             {t('prayerSheet.deletePrayer')}
           </button>
         </>
       )}
 
-      {error && <p className="mt-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <p className="mt-3 text-label text-danger" role="alert">{error}</p>}
 
       {confirmShare && (
         <ConfirmDialog

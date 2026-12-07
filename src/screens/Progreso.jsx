@@ -243,8 +243,8 @@ export default function Progreso() {
                   type="button"
                   onClick={r.reprogramar}
                   disabled={r.reprogramando}
-                  className="font-medium"
-                  style={{ color: 'var(--accent-ink)', opacity: r.reprogramando ? 0.5 : 1 }}
+                  className="font-medium text-accent-ink"
+                  style={{ opacity: r.reprogramando ? 0.5 : 1 }}
                 >
                   {r.reprogramando ? t('progreso.behindReprogramando') : t('progreso.behindReprogramar')}
                 </button>

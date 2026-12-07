@@ -60,7 +60,7 @@ export default function Planes() {
     <div className="pt-2">
       <BackLink to="/" label={t('nav.hoy')} />
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('nav.planes')}</h1>
-      <p className="mt-2 text-[1rem] text-ink-soft">{t('planes.subtitle')}</p>
+      <p className="mt-2 text-callout text-ink-soft">{t('planes.subtitle')}</p>
 
       <div className="mt-5 space-y-3">
         {plans === null && !error && <SkeletonCards count={3} />}

@@ -51,13 +51,12 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater }) {
     >
       <div className="flex flex-col items-center px-2 pt-2 text-center">
         <span
-          className="flex h-[72px] w-[72px] items-center justify-center rounded-full"
-          style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent-tint text-accent-ink"
           aria-hidden="true"
         >
           <BookIcon size={30} />
         </span>
-        <p className="mt-4 max-w-[34ch] text-[1rem] leading-snug text-ink">
+        <p className="mt-4 max-w-[34ch] text-callout leading-snug text-ink">
           {isOwner ? t('groupDetail.shareAsk.textOwner') : t('groupDetail.shareAsk.text')}
         </p>
         <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupDetail.shareAsk.note')}</p>

@@ -264,8 +264,7 @@ export default function AuthFlow() {
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
-            style={{ color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
+            className="btn btn-secondary text-accent-ink border-accent-ink"
             onClick={sessionExpired ? startOnboarding : goToLogin}
           >
             {sessionExpired
@@ -291,8 +290,7 @@ export default function AuthFlow() {
       <Centered>
         <button
           type="button"
-          className={BACK_CLASS}
-          style={{ color: 'var(--accent-ink)' }}
+          className={`${BACK_CLASS} text-accent-ink`}
           onClick={() => setStep('welcome')}
         >
           ‹ {t('common.back')}
@@ -300,7 +298,7 @@ export default function AuthFlow() {
         <h1 className="text-screen font-bold tracking-tight text-ink">
           {t('onboarding.install.title')}
         </h1>
-        <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.install.text')}</p>
+        <p className="mt-2 text-callout text-ink-soft">{t('onboarding.install.text')}</p>
 
         <div className="card mt-7 p-4">
           {inApp ? (
@@ -328,8 +326,7 @@ export default function AuthFlow() {
 
         <button
           type="button"
-          className="btn btn-secondary mt-6"
-          style={{ color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
+          className="btn btn-secondary mt-6 text-accent-ink border-accent-ink"
           onClick={() => {
             recordFunnel('ob_install_skip')
             setStep('explore')
@@ -350,8 +347,7 @@ export default function AuthFlow() {
       <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10">
         <button
           type="button"
-          className={BACK_CLASS}
-          style={{ color: 'var(--accent-ink)' }}
+          className={`${BACK_CLASS} text-accent-ink`}
           onClick={() => setStep('welcome')}
         >
           ‹ {t('common.back')}
@@ -359,7 +355,7 @@ export default function AuthFlow() {
         <h1 className="text-screen font-bold tracking-tight text-ink">
           {t('onboarding.auth.exploreTitle')}
         </h1>
-        <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
+        <p className="mt-2 text-callout text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
 
         <PlanCatalog
           onStart={(plan, resumeDay) => {
@@ -395,14 +391,13 @@ export default function AuthFlow() {
       <Centered align="top">
         <button
           type="button"
-          className={BACK_CLASS}
-          style={{ color: 'var(--accent-ink)' }}
+          className={`${BACK_CLASS} text-accent-ink`}
           onClick={backToForm}
         >
           ‹ {t('common.back')}
         </button>
         <h1 className="text-detail font-bold tracking-tight text-ink">{t('onboarding.auth.checkEmail')}</h1>
-        <p className="mt-2 text-[1rem] text-ink-soft">
+        <p className="mt-2 text-callout text-ink-soft">
           {t('onboarding.auth.sentCodePre')}
           <span className="text-ink">{email.trim()}</span>{t('onboarding.auth.sentCodePost')}
         </p>
@@ -438,10 +433,10 @@ export default function AuthFlow() {
             placeholder={t('onboarding.auth.codePlaceholder')}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            className="w-full rounded-input px-4 py-3.5 text-center text-[1.625rem] font-bold tracking-[6px] outline-none placeholder:text-[1rem] placeholder:font-normal placeholder:tracking-normal"
+            className="w-full rounded-input px-4 py-3.5 text-center text-[1.625rem] font-bold tracking-[6px] outline-none placeholder:text-callout placeholder:font-normal placeholder:tracking-normal"
             style={inputStyle}
           />
-          {error && <p className="mt-2 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+          {error && <p className="mt-2 text-label text-danger" role="alert">{error}</p>}
 
           <button
             type="submit"
@@ -472,7 +467,7 @@ export default function AuthFlow() {
               : (
                 <>
                   {t('onboarding.auth.notArrived')}
-                  <span style={{ color: 'var(--accent-ink)' }}>{t('onboarding.auth.resendCode')}</span>
+                  <span className="text-accent-ink">{t('onboarding.auth.resendCode')}</span>
                 </>
               )}
         </button>
@@ -494,8 +489,7 @@ export default function AuthFlow() {
     <Centered>
       <button
         type="button"
-        className={BACK_CLASS}
-        style={{ color: 'var(--accent-ink)' }}
+        className={`${BACK_CLASS} text-accent-ink`}
         onClick={() => setStep(formOrigin)}
       >
         ‹ {t('common.back')}
@@ -526,10 +520,10 @@ export default function AuthFlow() {
           placeholder={t('onboarding.auth.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-input px-4 py-3.5 text-[1rem] outline-none"
+          className="w-full rounded-input px-4 py-3.5 text-callout outline-none"
           style={inputStyle}
         />
-        {error && <p className="mt-2 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+        {error && <p className="mt-2 text-label text-danger" role="alert">{error}</p>}
 
         <button
           type="submit"
@@ -554,7 +548,7 @@ export default function AuthFlow() {
         }}
       >
         {isSignup ? t('onboarding.auth.haveAccountQ') : t('onboarding.auth.newQ')}
-        <span style={{ color: 'var(--accent-ink)' }}>
+        <span className="text-accent-ink">
           {isSignup ? t('onboarding.auth.login') : t('onboarding.auth.createOne')}
         </span>
       </button>

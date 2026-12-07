@@ -112,7 +112,7 @@ function FunnelChart({ rows, empty, children }) {
     <div className="card p-4">
       <BarList rows={rows} empty={empty} highlight={drop?.index} />
       {drop ? (
-        <p className="mt-4 border-t pt-3 text-label text-ink-soft" style={{ borderColor: 'var(--hairline)' }}>
+        <p className="mt-4 border-t pt-3 text-label text-ink-soft border-hairline">
           Mayor caída: <span className="font-semibold text-ink">−{Math.round(drop.loss * 100)}%</span> de «{drop.from}» a
           «{drop.to}».
         </p>
@@ -311,7 +311,7 @@ function AdminSidebar({ items, active, onSelect, updatedAt, onRefresh, refreshin
       aria-label="Secciones del panel"
     >
       <div className="px-3 pb-6">
-        <span className="text-[1.125rem] font-bold tracking-tight text-ink">Panel</span>
+        <span className="text-row font-bold tracking-tight text-ink">Panel</span>
         <p className="mt-0.5 text-label text-ink-soft">Lee Tu Biblia</p>
       </div>
       <nav className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
@@ -339,8 +339,8 @@ function AdminSidebar({ items, active, onSelect, updatedAt, onRefresh, refreshin
                   </span>
                   {badge ? (
                     <span
-                      className="rounded-full px-2 text-caption font-semibold leading-[20px]"
-                      style={{ backgroundColor: 'var(--accent-action)', color: '#fff' }}
+                      className="rounded-full px-2 text-caption font-semibold leading-[20px] bg-accent-action"
+                      style={{ color: '#fff' }}
                     >
                       {badge}
                     </span>
@@ -356,13 +356,12 @@ function AdminSidebar({ items, active, onSelect, updatedAt, onRefresh, refreshin
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className={`${itemClass} hover:bg-[var(--accent-tint-nav)] disabled:opacity-60`}
-          style={{ color: 'var(--text-soft)' }}
+          className={`${itemClass} hover:bg-[var(--accent-tint-nav)] disabled:opacity-60 text-ink-soft`}
         >
           <RefreshIcon size={22} className={refreshing ? 'animate-spin' : ''} />
           <span className="text-body font-medium">{refreshing ? 'Actualizando…' : 'Actualizar'}</span>
         </button>
-        <Link to="/" className={`${itemClass} hover:bg-[var(--accent-tint-nav)]`} style={{ color: 'var(--text-soft)' }}>
+        <Link to="/" className={`${itemClass} hover:bg-[var(--accent-tint-nav)] text-ink-soft`}>
           <BackIcon size={22} />
           <span className="text-body font-medium">Volver a la app</span>
         </Link>
@@ -699,7 +698,7 @@ function FeedbackInbox({ rows, error, onRetry }) {
                 <span className="text-label text-ink-soft">{new Date(r.created_at).toLocaleString('es-ES')}</span>
               </div>
               <p className="mt-2 whitespace-pre-wrap break-words text-body leading-snug text-ink">{r.body}</p>
-              <p className="mt-3 border-t pt-2.5 text-caption text-placeholder" style={{ borderColor: 'var(--hairline)' }}>
+              <p className="mt-3 border-t pt-2.5 text-caption text-placeholder border-hairline">
                 {[
                   r.app_version ? `v${r.app_version}` : 'versión sin registrar',
                   PLATFORM_LABEL[r.platform] || r.platform || 'plataforma sin registrar',
@@ -992,7 +991,7 @@ export default function Admin() {
 
                 <Section id="plataforma" title="Plataforma e instalación">
                   <div className="card p-4">
-                    <div className="mb-4 border-b pb-4" style={{ borderColor: 'var(--hairline)' }}>
+                    <div className="mb-4 border-b pb-4 border-hairline">
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="text-body text-ink">La usan instalada</p>
                         <p className="text-meta font-semibold text-ink tabular-nums">
@@ -1012,8 +1011,7 @@ export default function Admin() {
                     </div>
                     <BarList empty="Sin datos todavía." rows={platformRows} />
                     <p
-                      className="mt-4 border-t pt-3 text-label text-ink-soft"
-                      style={{ borderColor: 'var(--hairline)' }}
+                      className="mt-4 border-t pt-3 text-label text-ink-soft border-hairline"
                     >
                       {o.installs.standalone_users} instalada · {o.installs.browser_only} solo navegador ·{' '}
                       {o.installs.total_opens} aperturas

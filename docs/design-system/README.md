@@ -34,7 +34,9 @@ Dos temas: **claro** («Papel y luz») y **oscuro** («Noche»). Siguen `prefers
 - Fondo de pantalla `bg-app` (papel `#FAF8F4` / noche `#131517`); tarjetas en `surface`; campos dentro de tarjeta, esqueletos y errores de carga en `surface-alt`.
 - Texto principal `text-primary`; secundario (metadata, rótulos, pestaña inactiva) `text-soft`. Ambos pasan AA sobre `bg-app`, `surface` y `surface-alt` en los dos temas.
 - `placeholder` solo para texto no esencial (pista de campo, nombre del plan en el header de Hoy): queda bajo 4,5:1.
-- Divisores en `hairline`; bordes de controles en `control-border` (≥3:1).
+- Divisores en `hairline`; bordes de controles en `control-border` (≥3:1). `placeholder` llega a 4,5:1 en ambos temas.
+- Colores en el código como clases (`text-accent-ink`, `bg-surface-alt`, `bg-scrim`…); `style` solo para valores calculados (ancho de una barra de progreso, estados condicionales).
+- Movimiento: fundido corto entre pestañas; entrar a un detalle desliza desde la derecha y volver desde la izquierda (`screen-push` / `screen-pop`). Todo se apaga con «reducir movimiento».
 - `danger` solo para errores (`InlineError`) y la acción destructiva de `ConfirmDialog`; encima, `on-danger`.
 
 ### El acento
@@ -58,7 +60,7 @@ Dos voces:
 - **Sans del sistema** (`sans`: -apple-system / SF Pro / Inter) para todo lo funcional: listas, botones, formularios, Ajustes. Sigue Dynamic Type en iOS y la opción «Letra más grande» de la app (112,5 % / 125 %): todo el texto va en rem.
 - **Newsreader** (`serif`) es la **voz del libro**: solo en momentos de lectura — la referencia del día (`display` / `display-sm`), títulos de momentos (Mi tiempo, Orar ahora, Novedades), portadas, el lector de la Biblioteca (`book-text`, `book-kicker`) e imágenes compartidas. Nunca para etiquetar cosas funcionales. Se carga solo cuando hace falta y queda en caché para usarse sin conexión; mientras carga, Georgia.
 
-Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 bold · detalle `detail-title` 24 · sección `section-title` 20 · fila `row-title` 17 medio · dato `meta` 14 · rótulo `label` 13 mayúsculas. En el código son clases de Tailwind: `text-screen`, `text-detail`, `text-section`, `text-row`, `text-body` (15), `text-meta`, `text-label` y `text-caption` (12, solo rótulos de pestaña). No usar `text-[…rem]` sueltos. Pisos: **13 px** para datos, **15 px** para acciones. La jerarquía se hace con peso y tracking, no con más tamaños. Nombres largos en 2 líneas, no truncados. Cifras con `stat` (dígitos tabulares).
+Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 bold · detalle `detail-title` 24 · sección `section-title` 20 · fila `row-title` 17 medio · dato `meta` 14 · rótulo `label` 13 mayúsculas. En el código son clases de Tailwind: `text-screen`, `text-detail`, `text-section`, `text-row`, `text-callout` (16: campos, filas de Ajustes, subtítulos), `text-body` (15), `text-meta`, `text-label` y `text-caption` (12, solo rótulos de pestaña). No usar `text-[…rem]` sueltos (quedan solo títulos serif de display, cifras del Admin y códigos). Pisos: **13 px** para datos, **15 px** para acciones. La jerarquía se hace con peso y tracking, no con más tamaños. Nombres largos en 2 líneas, no truncados. Cifras con `stat` (dígitos tabulares).
 
 ## Espacio y forma
 

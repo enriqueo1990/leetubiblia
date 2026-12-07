@@ -29,8 +29,7 @@ export default function ThanksCard({ className = '' }) {
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
           >
             <HeartIcon size={21} />
           </span>
@@ -44,8 +43,7 @@ export default function ThanksCard({ className = '' }) {
         <button
           type="button"
           onClick={donate}
-          className="btn btn-secondary mt-4"
-          style={{ color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
+          className="btn btn-secondary mt-4 text-accent-ink border-accent-ink"
         >
           {t('thanks.cta')}
         </button>

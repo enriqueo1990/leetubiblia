@@ -145,8 +145,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
     <>
       {/* Scrim: cubre toda la pantalla, click cierra */}
       <div
-        className="fixed inset-0 z-40 backdrop-blur-sm"
-        style={{ backgroundColor: 'var(--scrim)' }}
+        className="fixed inset-0 z-40 backdrop-blur-sm bg-scrim"
         onClick={requestClose}
       />
 
@@ -158,8 +157,8 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="pointer-events-auto relative flex max-h-full w-full max-w-content flex-col rounded-container"
-          style={{ backgroundColor: 'var(--bg-app)', boxShadow: 'var(--shadow-overlay)' }}
+          className="pointer-events-auto relative flex max-h-full w-full max-w-content flex-col rounded-container bg-app"
+          style={{ boxShadow: 'var(--shadow-overlay)' }}
         >
           {/* Grabber: la señal de que la hoja se baja deslizando. */}
           <div
@@ -192,7 +191,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
                   <XIcon size={22} />
                 </button>
               </span>
-              <span className="text-[1rem] font-semibold text-ink">{title}</span>
+              <span className="text-callout font-semibold text-ink">{title}</span>
               <span className="min-w-[44px] text-right">
                 {action ?? <span className="opacity-0">·</span>}
               </span>

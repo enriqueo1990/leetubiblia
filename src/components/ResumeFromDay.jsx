@@ -55,7 +55,7 @@ export default function ResumeFromDay({ durationDays, day, onChange }) {
             value={draft}
             onChange={onInput}
             placeholder={t('resume.placeholder')}
-            className="mt-2 w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+            className="mt-2 w-full rounded-input px-4 py-3 text-callout outline-none"
             style={inputStyle}
           />
           <p className="mt-2 text-label text-ink-soft">

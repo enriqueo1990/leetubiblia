@@ -285,10 +285,10 @@ export default function OrarAhora() {
                 {t('orar.groupsPrompt.eyebrow')}
               </p>
               <div className="mx-auto max-w-[340px] space-y-3">
-                <h1 className="text-[1.625rem] font-bold leading-tight tracking-tight text-ink">
+                <h1 className="text-detail font-bold leading-tight tracking-tight text-ink">
                   {t('orar.groupsPrompt.title')}
                 </h1>
-                <p className="text-[1rem] leading-relaxed text-ink-soft">
+                <p className="text-callout leading-relaxed text-ink-soft">
                   {t('orar.groupsPrompt.text', { count: groupDeck.length })}
                 </p>
               </div>
@@ -314,7 +314,7 @@ export default function OrarAhora() {
     return (
       <div className="flex min-h-[calc(100dvh-56px)] flex-col pt-2 lg:min-h-0">
         <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
-          <span aria-hidden="true" className="text-[1.75rem]" style={{ color: 'var(--accent-ink)' }}>
+          <span aria-hidden="true" className="text-[1.75rem] text-accent-ink">
             ✦
           </span>
           <h1 className="mt-4 text-detail font-bold tracking-tight text-ink">
@@ -394,7 +394,7 @@ export default function OrarAhora() {
         >
           <XIcon size={22} />
         </button>
-        <span className="text-[0.7812rem] tabular-nums text-ink-soft">
+        <span className="text-label tabular-nums text-ink-soft">
           {t('orar.progress', { n: idx + 1, total: activeDeck.length })}
         </span>
         {/* Anuncia la ficha nueva sin mover el foco (el botón de abajo sigue donde
@@ -438,12 +438,12 @@ export default function OrarAhora() {
           <div className="flex flex-col items-center justify-center gap-7">
             <div className="w-full space-y-5">
               <div className="mx-auto max-w-[340px] space-y-4">
-                <h1 className="text-[1.625rem] font-bold leading-tight tracking-tight text-ink">{p.title}</h1>
+                <h1 className="text-detail font-bold leading-tight tracking-tight text-ink">{p.title}</h1>
                 {p.description && (
                   <p className="whitespace-pre-line text-row leading-relaxed text-ink">{p.description}</p>
                 )}
                 {reason && (
-                  <p className="text-[1rem] leading-relaxed text-ink-soft">
+                  <p className="text-callout leading-relaxed text-ink-soft">
                     {t(reason.key, reason.params)}.
                     <br />
                     <span className="font-semibold text-ink">{t('orar.howIsIt')}</span>
@@ -455,8 +455,8 @@ export default function OrarAhora() {
                   lo fresco del pedido. Solo si el autor contó algo. */}
               {p.latest_update && (
                 <div className="mx-auto max-w-[330px] pt-2">
-                  <div className="mx-auto mb-4 h-px w-12" style={{ backgroundColor: 'var(--hairline)' }} />
-                  <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
+                  <div className="mx-auto mb-4 h-px w-12 bg-hairline"  />
+                  <p className="text-label font-semibold uppercase tracking-wide text-ink-soft">
                     {t('prayerDetail.updates')}
                   </p>
                   <p className="mt-2 whitespace-pre-line text-body leading-relaxed text-ink-soft">
@@ -553,7 +553,7 @@ export default function OrarAhora() {
             </button>
           )}
           {actionError && (
-            <p className="mt-2 text-center text-label" role="alert" style={{ color: 'var(--danger)' }}>
+            <p className="mt-2 text-center text-label text-danger" role="alert">
               {t('orar.actionError')}
             </p>
           )}
@@ -586,7 +586,7 @@ export default function OrarAhora() {
             rows={4}
             placeholder={t(telling.visibility === 'private' ? 'prayerDetail.updatePlaceholderPrivate' : 'prayerDetail.updatePlaceholder')}
             aria-label={t('prayerDetail.addUpdate')}
-            className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+            className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
             style={inputStyle}
           />
           <InlineError message={tellError ? t('common.saveError') : null} />

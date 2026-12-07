@@ -59,7 +59,7 @@ export default function GroupPlanCard({
       </SectionLabel>
       {planInfo ? (
         <div className="card mt-3 p-4">
-          <p className="text-[1rem] font-semibold leading-snug text-ink">{planName(t, planInfo)}</p>
+          <p className="text-callout font-semibold leading-snug text-ink">{planName(t, planInfo)}</p>
           <p className="mt-1 text-label text-ink-soft">
             {groupPlanFinished
               ? t('groupDetail.planFinished')
@@ -78,8 +78,8 @@ export default function GroupPlanCard({
               <button
                 type="button"
                 onClick={onJoinPlan}
-                className="btn btn-secondary mt-3"
-                style={{ border: '1px solid var(--accent-ink)', color: 'var(--accent-ink)' }}
+                className="btn btn-secondary mt-3 text-accent-ink"
+                style={{ border: '1px solid var(--accent-ink)' }}
               >
                 {t('groupDetail.joinPlan')}
               </button>

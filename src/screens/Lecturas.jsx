@@ -28,8 +28,7 @@ function Row({ to, state, title, detail, accent = false }) {
       className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left"
     >
       <span
-        className={`min-w-0 truncate text-[1rem]${accent ? ' font-medium' : ' text-ink'}`}
-        style={accent ? { color: 'var(--accent-ink)' } : undefined}
+        className={`min-w-0 text-callout leading-snug${accent ? ' font-medium text-accent-ink' : ' text-ink'}`}
       >
         {title}
       </span>
@@ -72,7 +71,7 @@ export default function Lecturas() {
                 className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[1.125rem] font-semibold text-ink">
+                  <span className="block truncate text-row font-semibold text-ink">
                     {planName(t, r.plan)}
                   </span>
                   <span className="mt-0.5 block text-label tabular-nums text-ink-soft">

@@ -81,7 +81,7 @@ export default function GroupTestimonies() {
               <CheckIcon size={13} strokeWidth={2.4} />
               {t('oracion.answeredOn', { date: fmtD(item.answered_at) })}
             </div>
-            <p className="mt-2.5 text-[1.125rem] font-semibold tracking-tight text-ink">{item.title}</p>
+            <p className="mt-2.5 text-row font-semibold tracking-tight text-ink">{item.title}</p>
             {item.testimony && (
               <p className="mt-2.5 text-body leading-relaxed text-ink">«{item.testimony}»</p>
             )}

@@ -49,14 +49,13 @@ function IndexRow({ to, icon, title, summary }) {
     <Link to={to} className="flex min-h-[64px] items-center gap-3.5 px-4 py-3">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-inner"
-        style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-inner bg-accent-tint text-accent-ink"
       >
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[1rem] text-ink">{title}</span>
-        {summary && <span className="mt-0.5 block truncate text-label text-ink-soft">{summary}</span>}
+        <span className="block text-callout text-ink">{title}</span>
+        {summary && <span className="mt-0.5 block line-clamp-2 text-label leading-snug text-ink-soft">{summary}</span>}
       </span>
       <RowChevron />
     </Link>
@@ -75,7 +74,7 @@ function Row({ title, subtitle, control, error, note }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[1rem] text-ink">{title}</p>
+        <p className="text-callout text-ink">{title}</p>
         {subtitle && <p className="mt-0.5 text-label leading-snug text-ink-soft">{subtitle}</p>}
         {note}
         <InlineError message={error} />
@@ -597,7 +596,7 @@ export default function Ajustes() {
           {plan ? (
             <Link to={`/planes/${plan.id}`} state={{ from: fromAjustes }} className="block px-4 py-4">
               <span className="flex items-center justify-between gap-3">
-                <span className="min-w-0 text-[1.1875rem] font-semibold leading-snug text-ink">{planName(t, plan)}</span>
+                <span className="min-w-0 text-section font-semibold leading-snug text-ink">{planName(t, plan)}</span>
                 <RowChevron />
               </span>
               {(reading.planFinished || (duration != null && reading.displayDay != null)) && (
@@ -607,7 +606,7 @@ export default function Ajustes() {
                       ? `✓ ${t('hoy.planCompleted')}`
                       : t('lecturas.planMeta', { day: reading.displayDay, total: duration, percent: reading.percent })}
                   </span>
-                  <span className="mt-2.5 block h-1 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--hairline)' }}>
+                  <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-hairline">
                     <span
                       className="block h-full rounded-full"
                       style={{ width: `${Math.max(2, reading.percent)}%`, backgroundColor: 'var(--accent)' }}
@@ -622,8 +621,7 @@ export default function Ajustes() {
           <Link
             to="/planes"
             state={{ from: fromAjustes }}
-            className="flex min-h-11 items-center justify-between px-4 py-3 text-[1rem] font-medium"
-            style={{ color: 'var(--accent-ink)' }}
+            className="flex min-h-11 items-center justify-between px-4 py-3 text-callout font-medium text-accent-ink"
           >
             {plan ? t('lecturas.changePlan') : t('lecturas.choosePlan')}
             <span aria-hidden="true">›</span>
@@ -658,7 +656,7 @@ export default function Ajustes() {
           className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline px-4 py-3"
         >
           <span className="min-w-0">
-            <span className="block text-[1rem] font-medium" style={{ color: 'var(--accent-ink)' }}>
+            <span className="block text-callout font-medium text-accent-ink">
               {shelf.length > 0 ? t('ajustes.lectura.library') : t('ajustes.lectura.libraryEmpty')}
             </span>
             {shelf.length > 0 && <span className="block text-label text-ink-soft">{t('library.onShelf', { count: shelf.length })}</span>}
@@ -707,7 +705,7 @@ export default function Ajustes() {
                 setSavedDay(false)
               }}
               placeholder={t('ajustes.dayPlaceholder', { day: currentDay })}
-              className="mt-3 w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+              className="mt-3 w-full rounded-input px-4 py-3 text-callout outline-none"
               style={inputStyleOnCard}
             />
             {canUpdateDay && (
@@ -807,14 +805,14 @@ export default function Ajustes() {
           className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[1rem] text-ink">{t('ajustes.exportDiario')}</span>
+            <span className="block text-callout text-ink">{t('ajustes.exportDiario')}</span>
             <span className="mt-0.5 block text-label leading-snug text-ink-soft">
               {t('ajustes.exportDiarioHelp')}
             </span>
           </span>
           <span
-            className="flex shrink-0 items-center text-body font-medium"
-            style={{ color: 'var(--accent-ink)', opacity: exporting ? 0.5 : 1 }}
+            className="flex shrink-0 items-center text-body font-medium text-accent-ink"
+            style={{ opacity: exporting ? 0.5 : 1 }}
           >
             {exporting ? t('ajustes.exporting') : <ShareIcon size={18} />}
           </span>
@@ -857,14 +855,14 @@ export default function Ajustes() {
         {reminderOn && (
           <div className="px-4 py-3">
             <div className="flex items-center justify-between">
-              <span className="text-[1rem] text-ink">{t('ajustes.hora')}</span>
+              <span className="text-callout text-ink">{t('ajustes.hora')}</span>
               <input
                 type="time"
                 value={timeDraft ?? reminderTime}
                 onChange={(e) => changeTime(e.target.value)}
                 onBlur={(e) => commitTime(e.target.value)}
                 aria-label={t('ajustes.hora')}
-                className="min-h-11 rounded-input px-3 text-[1rem] outline-none"
+                className="min-h-11 rounded-input px-3 text-callout outline-none"
                 style={inputStyleOnCard}
               />
             </div>
@@ -966,7 +964,7 @@ export default function Ajustes() {
           className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[1rem] text-ink">{t('ajustes.compartirApp')}</span>
+            <span className="block text-callout text-ink">{t('ajustes.compartirApp')}</span>
             <span className="mt-0.5 block text-label leading-snug text-ink-soft">
               {t('ajustes.compartirHelp')}
             </span>
@@ -984,14 +982,14 @@ export default function Ajustes() {
             className="flex min-h-11 w-full items-center justify-between gap-4 px-4 py-3 text-left"
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[1rem] text-ink">{t('ajustes.installApp')}</span>
+              <span className="block text-callout text-ink">{t('ajustes.installApp')}</span>
               <span className="mt-0.5 block text-label leading-snug text-ink-soft">
                 {t('ajustes.installHelp')}
               </span>
             </span>
             <span
-              className="flex shrink-0 items-center text-body font-medium"
-              style={{ color: 'var(--accent-ink)', opacity: installing ? 0.5 : 1 }}
+              className="flex shrink-0 items-center text-body font-medium text-accent-ink"
+              style={{ opacity: installing ? 0.5 : 1 }}
             >
               {installing ? t('ajustes.installing') : <InstallIcon size={18} />}
             </span>
@@ -1004,7 +1002,7 @@ export default function Ajustes() {
           className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[1rem] text-ink">{t('whatsNew.settingsRow')}</span>
+            <span className="block text-callout text-ink">{t('whatsNew.settingsRow')}</span>
             <span className="mt-0.5 block text-label leading-snug text-ink-soft">{t('whatsNew.settingsHelp')}</span>
           </span>
           <RowChevron />
@@ -1017,7 +1015,7 @@ export default function Ajustes() {
           className="flex items-center justify-between gap-4 px-4 py-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[1rem] text-ink">
+            <span className="block text-callout text-ink">
               {t('ajustes.guiaApp')}
               {locale !== 'es' && t('ajustes.guideInSpanish')}
             </span>
@@ -1034,7 +1032,7 @@ export default function Ajustes() {
           className="flex items-center justify-between gap-4 px-4 py-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[1rem] text-ink">
+            <span className="block text-callout text-ink">
               {t('ajustes.privacidad')}
               {locale !== 'es' && t('ajustes.guideInSpanish')}
             </span>
@@ -1067,8 +1065,8 @@ export default function Ajustes() {
                 type="button"
                 onClick={() => photoInput.current?.click()}
                 disabled={avatarBusy}
-                className="min-h-11 text-body font-semibold"
-                style={{ color: 'var(--accent-ink)', opacity: avatarBusy ? 0.5 : 1 }}
+                className="min-h-11 text-body font-semibold text-accent-ink"
+                style={{ opacity: avatarBusy ? 0.5 : 1 }}
               >
                 {avatarBusy ? t('ajustes.photo.saving') : profile?.avatar_url ? t('ajustes.photo.change') : t('ajustes.photo.add')}
               </button>
@@ -1093,7 +1091,7 @@ export default function Ajustes() {
         <button
           type="button"
           onClick={askSignOut}
-          className="min-h-11 w-full px-4 py-3 text-left text-[1rem] text-ink"
+          className="min-h-11 w-full px-4 py-3 text-left text-callout text-ink"
         >
           {t('ajustes.cerrarSesion')}
         </button>
@@ -1105,14 +1103,13 @@ export default function Ajustes() {
           type="button"
           onClick={() => setConfirmDelete(true)}
           disabled={deleting}
-          className="min-h-11 w-full px-4 py-3 text-left text-[1rem]"
-          style={{ color: 'var(--danger)' }}
+          className="min-h-11 w-full px-4 py-3 text-left text-callout text-danger"
         >
           {deleting ? t('ajustes.eliminando') : t('ajustes.eliminarCuenta')}
         </button>
       </div>
       {deleteError && (
-        <p className="mt-2 px-1 text-label" role="alert" style={{ color: 'var(--danger)' }}>
+        <p className="mt-2 px-1 text-label text-danger" role="alert">
           {t('ajustes.deleteError')}
         </p>
       )}

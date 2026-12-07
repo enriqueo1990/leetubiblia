@@ -576,8 +576,8 @@ export default function Hoy() {
               type="button"
               onClick={r.reprogramar}
               disabled={r.reprogramando}
-              className="ml-3 min-h-11 py-2 text-meta font-semibold"
-              style={{ color: 'var(--accent-ink)', opacity: r.reprogramando ? 0.5 : 1 }}
+              className="ml-3 min-h-11 py-2 text-meta font-semibold text-accent-ink"
+              style={{ opacity: r.reprogramando ? 0.5 : 1 }}
             >
               {r.reprogramando ? t('hoy.reprogramando') : t('hoy.reprogramar')}
             </button>
@@ -607,8 +607,7 @@ export default function Hoy() {
               className="px-6 pb-6 pt-8 text-center bg-accent-tint"
             >
               <div
-                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full"
-                style={{ backgroundColor: 'var(--surface)', color: 'var(--accent-ink)' }}
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent-ink"
               >
                 <CheckIcon size={32} strokeWidth={2.4} />
               </div>
@@ -618,7 +617,7 @@ export default function Hoy() {
                 {t('hoy.planCompleted')}
               </p>
               <p className="mt-1.5 text-body text-ink-soft">{t('hoy.finishedReading')}</p>
-              <h2 className="mt-1 text-[1.625rem] font-bold leading-tight text-ink">{planName(t, r.plan)}</h2>
+              <h2 className="mt-1 text-detail font-bold leading-tight text-ink">{planName(t, r.plan)}</h2>
             </div>
             {/* Stats ajustados al plan real */}
             <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline">
@@ -689,8 +688,7 @@ export default function Hoy() {
           )}
           {duration != null && (
             <div
-              className="mt-3 h-[2px] w-full overflow-hidden rounded-full"
-              style={{ backgroundColor: 'var(--hairline)' }}
+              className="mt-3 h-[2px] w-full overflow-hidden rounded-full bg-hairline"
               aria-hidden="true"
             >
               <div
@@ -765,7 +763,7 @@ export default function Hoy() {
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
-                      className="btn btn-primary w-auto px-5 py-3 text-[1rem]"
+                      className="btn btn-primary w-auto px-5 py-3 text-callout"
                     >
                       {t('myTime.start')}
                     </button>
@@ -780,21 +778,21 @@ export default function Hoy() {
                     </button>
                   </div>
                 ) : (
-                  <button type="button" onClick={markShownDay} className="btn btn-primary py-3 text-[1rem]">
+                  <button type="button" onClick={markShownDay} className="btn btn-primary py-3 text-callout">
                     {t('hoy.markRead')}
                   </button>
                 )
               ) : (
                 <>
                   <p className="moment-in pb-2 text-center text-label font-medium text-ink-soft">
-                    <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✦</span>{' '}
+                    <span aria-hidden="true" className="text-accent-ink">✦</span>{' '}
                     {!viewingAhead && r.streak >= 2
                       ? t('hoy.streakDays', { count: r.streak })
                       : t('hoy.markedNote')}
                   </p>
                   {/* Solo confirma: no es tocable, así un doble toque en «Marcar como
                       leído» no desmarca el día. Desmarcar vive en «Tu día». */}
-                  <div className="btn btn-done btn-just-marked py-3 text-[1rem]">
+                  <div className="btn btn-done btn-just-marked py-3 text-callout">
                     <span className="flex items-center justify-center gap-2">
                       <svg
                         width="17"
@@ -870,7 +868,7 @@ export default function Hoy() {
                   // también se despide (nota y oración siguen como invitaciones).
                   !viewingAhead && !breathing ? (
                     <>
-                      <span className="font-medium" style={{ fontFamily: BRAND_SERIF, color: 'var(--accent-ink)' }}>
+                      <span className="font-medium text-accent-ink" style={{ fontFamily: BRAND_SERIF }}>
                         ✦ {r.completedCount} {t('myTime.done.days', { count: r.completedCount })}
                       </span>
                       <span className="text-ink-soft"> · {t('myTime.done.bye')}</span>
@@ -928,8 +926,7 @@ export default function Hoy() {
         <section className="card mt-6 p-4" aria-labelledby="install-ios-title">
           <div className="flex items-start gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-              style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
               aria-hidden="true"
             >
               <InstallIcon size={20} />
@@ -972,8 +969,7 @@ export default function Hoy() {
         <section className="card mt-6 p-4" aria-labelledby="install-app-title">
           <div className="flex items-start gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-              style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
               aria-hidden="true"
             >
               <InstallIcon size={20} />
@@ -1010,8 +1006,7 @@ export default function Hoy() {
         <section className="card moment-in mt-6 flex items-start gap-3.5 p-4" aria-labelledby="mytime-invite">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-section"
-            style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-section bg-accent-tint text-accent-ink"
           >
             ✦
           </span>

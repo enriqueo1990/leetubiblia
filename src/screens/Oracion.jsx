@@ -6,7 +6,7 @@ import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { SkeletonCards } from '../components/Skeleton.jsx'
+import { SkeletonRows } from '../components/Skeleton.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
 import CategorySheet from './CategorySheet.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -243,8 +243,8 @@ export default function Oracion() {
       {activeToPray > 0 && (
         <Link
           to="/orar"
-          className="card mt-5 flex items-center justify-between gap-4 p-5 transition-transform active:scale-[0.99]"
-          style={{ backgroundColor: 'var(--accent-tint)', boxShadow: 'none' }}
+          className="card mt-5 flex items-center justify-between gap-4 p-5 transition-transform active:scale-[0.99] bg-accent-tint"
+          style={{ boxShadow: 'none' }}
         >
           <span className="min-w-0">
             <span className="block text-detail font-medium leading-tight text-ink" style={{ fontFamily: BRAND_SERIF }}>
@@ -329,7 +329,7 @@ export default function Oracion() {
               )}
             </div>
           )}
-          {mine === null && !error && <SkeletonCards count={3} />}
+          {mine === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
           {mine?.length === 0 && (
             <EmptyState
               icon={<HeartIcon size={32} />}
@@ -425,7 +425,7 @@ export default function Oracion() {
       {/* De mis grupos */}
       {seg === 'groups' && (
         <div className="mt-4">
-          {groupPrayers === null && !error && <SkeletonCards count={3} />}
+          {groupPrayers === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
           {groupPrayers?.length === 0 &&
             (groups.length === 0 ? (
               <EmptyState

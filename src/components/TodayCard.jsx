@@ -41,13 +41,13 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
               {row.serif ? (
                 <span
                   id={row.describeTitle ? `today-row-${row.key}-title` : undefined}
-                  className="line-clamp-2 text-[1rem] italic leading-snug text-ink"
+                  className="line-clamp-2 text-callout italic leading-snug text-ink"
                   style={{ fontFamily: BRAND_SERIF }}
                 >
                   {row.title}
                 </span>
               ) : (
-                <span className={`block text-[1rem] leading-tight ${row.done ? 'font-medium text-ink-soft' : row.icon ? 'font-medium text-ink' : 'font-semibold text-ink'}`}>
+                <span className={`block text-callout leading-tight ${row.done ? 'font-medium text-ink-soft' : row.icon ? 'font-medium text-ink' : 'font-semibold text-ink'}`}>
                   {row.title}
                 </span>
               )}

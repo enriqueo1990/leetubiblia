@@ -2,8 +2,7 @@
 export default function Segmented({ options, value, onChange, className = '', label }) {
   return (
     <div
-      className={`flex rounded-input p-1 ${className}`}
-      style={{ backgroundColor: 'var(--segment-track)' }}
+      className={`flex rounded-input p-1 ${className} bg-segment-track`}
       role="radiogroup"
       aria-label={label}
     >

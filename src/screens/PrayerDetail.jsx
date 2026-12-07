@@ -63,7 +63,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
     return (
       <section className="card mt-4 px-5 py-5" aria-labelledby="answer-title">
         <SectionLabel id="answer-title" inside className="mb-0">{t('prayerDetail.answerHeading')}</SectionLabel>
-        <p className="mt-2.5 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{data.testimony}</p>
+        <p className="mt-2.5 whitespace-pre-line text-callout leading-[1.6] text-ink">{data.testimony}</p>
         {data.reactions && (
           <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor={false} />
         )}
@@ -128,7 +128,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
 
       {showEditor ? (
         <div className="mt-3">
-          <label htmlFor="answer-text" className="block text-[1rem] font-semibold text-ink">
+          <label htmlFor="answer-text" className="block text-callout font-semibold text-ink">
             {t('prayerDetail.howAnswered')}
           </label>
           {/* Quién la va a ver, antes de escribir (si no hay elección). */}
@@ -144,13 +144,13 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
             maxLength={2000}
             rows={4}
             placeholder={t('prayerSheet.testimonyPlaceholder')}
-            className="mt-2 w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+            className="mt-2 w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
             style={inputStyle}
           />
           {canChoose && (
             <>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="text-[1rem] text-ink">{t('prayerSheet.shareWith', { group: groupName })}</span>
+                <span className="text-callout text-ink">{t('prayerSheet.shareWith', { group: groupName })}</span>
                 <Switch on={share} onChange={setShare} label={t('prayerSheet.shareTestimonyLabel', { group: groupName })} />
               </div>
               <p className="text-meta leading-snug text-ink-soft">
@@ -187,7 +187,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
         </div>
       ) : (
         <>
-          <p className="mt-3 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{current}</p>
+          <p className="mt-3 whitespace-pre-line text-callout leading-[1.6] text-ink">{current}</p>
           {data.testimony_shared && data.reactions && (
             <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor />
           )}
@@ -449,7 +449,7 @@ export default function PrayerDetail() {
 
         {/* La descripción solo si agrega algo (no repetir el título). */}
         {data.description && data.description.trim().toLowerCase() !== data.title.trim().toLowerCase() && (
-          <p className="mt-2.5 whitespace-pre-line text-[1rem] leading-[1.6] text-ink-soft">
+          <p className="mt-2.5 whitespace-pre-line text-callout leading-[1.6] text-ink-soft">
             {data.description}
           </p>
         )}
@@ -489,7 +489,7 @@ export default function PrayerDetail() {
             ) : (
               <HeartIcon size={17} className="shrink-0 text-accent-ink" />
             )}
-            <p className="min-w-0 text-[0.9062rem] text-ink-soft">{countLabel}</p>
+            <p className="min-w-0 text-meta text-ink-soft">{countLabel}</p>
           </div>
 
           {!isAuthor && data.status !== 'active' ? (
@@ -510,13 +510,9 @@ export default function PrayerDetail() {
               onClick={toggle}
               disabled={busy || !online}
               aria-pressed="false"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-[15px] py-[7px] text-meta font-medium"
-              style={{
-                backgroundColor: 'var(--accent-tint)',
-                borderColor: 'color-mix(in srgb, var(--accent) 24%, transparent)',
-                color: 'var(--accent-ink)',
-                opacity: online ? 1 : 0.45,
-              }}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-[15px] py-[7px] text-meta font-medium bg-accent-tint text-accent-ink"
+              style={{ borderColor: 'color-mix(in srgb, var(--accent) 24%, transparent)',
+                opacity: online ? 1 : 0.45 }}
             >
               {t('prayerDetail.iAmPraying')}
             </button>
@@ -529,7 +525,7 @@ export default function PrayerDetail() {
           </p>
         )}
         {intercessionError && (
-          <p className="mt-2 text-label" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="mt-2 text-label text-danger" role="alert">
             {t('prayerDetail.intercessionError')}{' '}
             <button
               type="button"
@@ -554,11 +550,7 @@ export default function PrayerDetail() {
               {updates.map((u) => (
                 <li key={u.id} className="flex items-start gap-3">
                   <span
-                    className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-caption font-medium"
-                    style={{
-                      backgroundColor: 'var(--accent-tint)',
-                      color: 'var(--accent-ink)',
-                    }}
+                    className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-caption font-medium bg-accent-tint text-accent-ink"
                     aria-hidden="true"
                   >
                     {displayAuthor?.[0] || '•'}
@@ -567,7 +559,7 @@ export default function PrayerDetail() {
                     <p className="text-label text-ink-soft">
                       {displayAuthor} · {fmtD(u.created_at)}
                     </p>
-                    <p className="mt-[3px] whitespace-pre-line text-[0.9688rem] leading-[1.55] text-ink">{u.body}</p>
+                    <p className="mt-[3px] whitespace-pre-line text-body leading-[1.55] text-ink">{u.body}</p>
                     {isAuthor && (
                       <button
                         type="button"
@@ -594,7 +586,7 @@ export default function PrayerDetail() {
                 rows={3}
                 placeholder={t(data.visibility === 'private' ? 'prayerDetail.updatePlaceholderPrivate' : 'prayerDetail.updatePlaceholder')}
                 aria-label={addUpdateLabel}
-                className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+                className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
                 style={inputStyle}
               />
               {updateError && <InlineError message={t('common.saveError')} />}

@@ -54,14 +54,14 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
               onClick={() => pick(r.key)}
               className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
             >
-              <span className={`text-[1rem] ${r.key === 'none' ? 'text-ink-soft' : 'text-ink'}`}>{r.label}</span>
-              {choice === r.key && <span style={{ color: 'var(--accent-ink)' }}>✓</span>}
+              <span className={`text-callout ${r.key === 'none' ? 'text-ink-soft' : 'text-ink'}`}>{r.label}</span>
+              {choice === r.key && <span className="text-accent-ink">✓</span>}
             </button>
 
             {r.key === 'custom' && choice === 'custom' && (
               <div className="px-4 pb-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-[1rem] text-ink">{t('meeting.customEvery')}</span>
+                  <span className="text-callout text-ink">{t('meeting.customEvery')}</span>
                   <div className="flex items-center rounded-input bg-segment-track">
                     <button
                       type="button"
@@ -72,7 +72,7 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
                     >
                       <MinusIcon size={18} />
                     </button>
-                    <span className="min-w-[2ch] text-center text-[1.125rem] font-semibold tabular-nums text-ink" aria-live="polite">
+                    <span className="min-w-[2ch] text-center text-row font-semibold tabular-nums text-ink" aria-live="polite">
                       {every}
                     </span>
                     <button

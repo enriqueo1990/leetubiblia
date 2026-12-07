@@ -74,7 +74,7 @@ export default function ReminderOffer({ onStart, onClose }) {
     return (
       <section className="card mt-6 p-4" role="status">
         <p className="text-body font-medium text-ink">
-          <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✦</span>{' '}
+          <span aria-hidden="true" className="text-accent-ink">✦</span>{' '}
           {t('reminderOffer.done', { time })}
         </p>
       </section>
@@ -85,8 +85,7 @@ export default function ReminderOffer({ onStart, onClose }) {
     <section className="card mt-6 p-4" aria-labelledby="reminder-offer-title">
       <div className="flex items-start gap-3">
         <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
           aria-hidden="true"
         >
           <BellIcon size={20} />
@@ -100,7 +99,7 @@ export default function ReminderOffer({ onStart, onClose }) {
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-4">
-        <label htmlFor="reminder-offer-time" className="text-[1rem] text-ink">
+        <label htmlFor="reminder-offer-time" className="text-callout text-ink">
           {t('ajustes.hora')}
         </label>
         <input
@@ -108,24 +107,24 @@ export default function ReminderOffer({ onStart, onClose }) {
           type="time"
           value={time}
           onChange={(e) => setTime(e.target.value || time)}
-          className="min-h-11 rounded-input px-3 text-[1rem] outline-none"
+          className="min-h-11 rounded-input px-3 text-callout outline-none"
           style={inputStyleOnCard}
         />
       </div>
 
       {error && (
-        <p className="mt-3 text-label leading-snug" role="alert" style={{ color: 'var(--danger)' }}>
+        <p className="mt-3 text-label leading-snug text-danger" role="alert">
           {error}
         </p>
       )}
 
       <button
         type="button"
-        className="btn btn-secondary mt-4"
+        className="btn btn-secondary mt-4 text-accent-ink border-accent-ink"
         onClick={activate}
         disabled={busy}
         // Secundario: la barra de acción de Hoy ya tiene el botón principal.
-        style={{ opacity: busy ? 0.6 : 1, color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
+        style={{ opacity: busy ? 0.6 : 1 }}
       >
         {busy ? t('reminderOffer.activating') : t('reminderOffer.cta')}
       </button>

@@ -104,7 +104,7 @@ export default function Diario() {
                 onClick={() => setSheet(e)}
                 className="card w-full p-4 text-left"
               >
-                <span className="block text-[1rem] leading-relaxed text-ink">{e.body}</span>
+                <span className="block text-callout leading-relaxed text-ink">{e.body}</span>
                 <span className="mt-2.5 flex items-center justify-between gap-3">
                   <span className="block text-caption text-ink-soft">
                     {t('diario.entryMeta', { date: fmtDay(e.created_at), day: e.day_number })}

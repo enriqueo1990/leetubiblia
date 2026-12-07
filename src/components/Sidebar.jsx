@@ -17,7 +17,7 @@ export default function Sidebar() {
     >
       <div className="flex items-center gap-2.5 px-3 pb-6">
         <BrandMark size={28} />
-        <span className="text-[1.125rem] font-bold tracking-tight text-ink">
+        <span className="text-row font-bold tracking-tight text-ink">
           Lee Tu Biblia
         </span>
       </div>

@@ -650,7 +650,7 @@ export default function MaterialReader() {
             <p className="text-detail italic leading-none text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {content.author}
             </p>
-            <p className="mt-2 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-ink-soft">
+            <p className="mt-2 text-label font-bold uppercase tracking-[0.2em] text-ink-soft">
               {[getMaterial(slug)?.shortName, th.year].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -717,7 +717,7 @@ export default function MaterialReader() {
 
       {completed && !isIntro && (
         <p className="mt-6 text-meta text-ink-soft">
-          <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
+          <span aria-hidden="true" className="text-accent-ink">✓ </span>
           {t('materialReader.completed')}
         </p>
       )}
@@ -738,7 +738,7 @@ export default function MaterialReader() {
           recorre el texto. */}
       <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
         {saveError && (
-          <p className="pb-1 text-caption" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="pb-1 text-caption text-danger" role="alert">
             {t('materialReader.saveError')}
           </p>
         )}
@@ -780,7 +780,7 @@ export default function MaterialReader() {
           <>
             {justMarked && atFrontier && (
               <p className="moment-in pb-1.5 text-center text-label font-medium text-ink-soft">
-                <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
+                <span aria-hidden="true" className="text-accent-ink">✓ </span>
                 {t('materialReader.markedNote')}
               </p>
             )}

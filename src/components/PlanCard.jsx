@@ -31,7 +31,7 @@ export default function PlanCard({
     <>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[1.125rem] font-semibold text-ink">{planName(t, plan)}</span>
+          <span className="text-row font-semibold text-ink">{planName(t, plan)}</span>
           {mode === 'link' && active && (
             <span className="rounded-pill px-2 py-0.5 text-caption font-medium text-accent-ink bg-accent-tint">
               {t('planes.active')}

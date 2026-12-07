@@ -44,10 +44,10 @@ export default function OnboardingExtras({ onDone }) {
     <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10">
       <div className="flex-1">
         <h1 className="text-detail font-bold tracking-tight text-ink">{t('onboarding.extras.title')}</h1>
-        <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.extras.subtitleIOS')}</p>
+        <p className="mt-2 text-callout text-ink-soft">{t('onboarding.extras.subtitleIOS')}</p>
 
         <div className="card mt-6 p-4">
-          <p className="text-[1rem] font-medium text-ink">{t('onboarding.extras.addToHomeTitle')}</p>
+          <p className="text-callout font-medium text-ink">{t('onboarding.extras.addToHomeTitle')}</p>
           <p className="mt-1 text-body text-ink-soft">{t('onboarding.extras.addToHomeDescIOS')}</p>
           <ol className="mt-3 space-y-2">
             {[t('onboarding.extras.step1'), t('onboarding.extras.step2')].map((step, i) => (

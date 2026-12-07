@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import TabBar from './TabBar.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -10,8 +11,23 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 //    En pantallas grandes crece el aire alrededor, nunca el contenido.
 //  - Móvil/tablet: tab bar inferior (deja hueco al fondo para no taparla).
 //  - Desktop ≥1024px: sidebar a la izquierda; el contenido se desplaza tras él.
+// Dirección de la transición según la profundidad de la ruta: entrar a un
+// detalle (/oracion → /oracion/:id) desliza desde la derecha, volver desliza
+// desde la izquierda; entre pestañas, solo el fundido.
+const depth = (p) => p.split('/').filter(Boolean).length
+function enterClass(from, to) {
+  if (from === to) return 'screen-enter'
+  const a = depth(from)
+  const b = depth(to)
+  if (b > a && a > 0) return 'screen-push'
+  if (b < a && b > 0) return 'screen-pop'
+  return 'screen-enter'
+}
+
 export default function Layout() {
   const { pathname } = useLocation()
+  const [nav, setNav] = useState({ path: pathname, cls: 'screen-enter' })
+  if (nav.path !== pathname) setNav({ path: pathname, cls: enterClass(nav.path, pathname) })
   const online = useOnlineStatus()
   const focusMode = pathname === '/orar'
   const networkDependent =
@@ -36,7 +52,7 @@ export default function Layout() {
         <main
           key={pathname}
           data-focus={focusMode ? '' : undefined}
-          className={`screen-enter mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
+          className={`${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
           style={{
             paddingTop: 'max(env(safe-area-inset-top), 16px)',
             // Espacio para no quedar bajo la tab bar en móvil/tablet

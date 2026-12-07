@@ -8,15 +8,15 @@ export default function GroupPulse({ iShare, onAskShare, iRead = false, readCoun
 
   return (
     <div
-      className="mt-5 rounded-card p-4"
-      style={{ backgroundColor: 'var(--accent-tint)', border: '1px solid var(--accent)' }}
+      className="mt-5 rounded-card p-4 bg-accent-tint"
+      style={{ border: '1px solid var(--accent)' }}
     >
       <SectionLabel inside accent className="mb-0">
         {t('groupDetail.today')}
       </SectionLabel>
       {iShare ? (
         <div className="mt-2.5 flex items-center gap-2.5 text-ink">
-          <span style={{ color: 'var(--accent-ink)' }}>
+          <span className="text-accent-ink">
             <BookIcon size={18} />
           </span>
           <span className="text-body">
@@ -44,7 +44,7 @@ export default function GroupPulse({ iShare, onAskShare, iRead = false, readCoun
         </button>
       )}
       <div className="mt-2 flex items-center gap-2.5 text-ink">
-        <span style={{ color: 'var(--accent-ink)' }}>
+        <span className="text-accent-ink">
           <HeartIcon size={18} />
         </span>
         <span className="text-body">

@@ -184,7 +184,7 @@ export default function Ayuda() {
           <h1 className="lk-h2 mt-4 max-w-[620px]">
             Guía completa de la app
           </h1>
-          <p className="mt-3 max-w-[600px] text-[1.0312rem] leading-relaxed text-ink-soft">
+          <p className="mt-3 max-w-[600px] text-callout leading-relaxed text-ink-soft">
             Cada función, de a una: tu lectura y tu progreso, los 13 planes, la
             oración, los grupos de discipulado y los ajustes (el engranaje de Hoy). La Palabra la leés
             en tu Biblia de papel; la app acompaña el hábito.
@@ -239,7 +239,7 @@ export default function Ayuda() {
           <div className="lg:flex-1">
             <Eyebrow>Pestaña · Progreso</Eyebrow>
             <SubTitle className="mt-4">Tu constancia, sin reproches</SubTitle>
-            <p className="mt-4 max-w-[520px] text-[1rem] leading-relaxed text-ink-soft">
+            <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
               Tu racha, el porcentaje del plan y un mapa de las últimas cinco semanas: cada cuadrado pintado es un día
               que marcaste tu lectura. Los días en blanco quedan en blanco, sin avisos rojos. Desde ahí también entrás a
               «Tu recorrido» y a «Mi camino».
@@ -258,7 +258,7 @@ export default function Ayuda() {
         <div className="mt-16 border-t border-hairline pt-12">
           <Eyebrow>Planes de lectura</Eyebrow>
           <SubTitle className="mt-4">Trece planes, uno para cada temporada</SubTitle>
-          <p className="mt-4 max-w-[520px] text-[1rem] leading-relaxed text-ink-soft">
+          <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
             Desde 8 días hasta dos años. Un plan activo a la vez, para no dispersarte.
           </p>
           <ul className="mt-8 flex max-w-[760px] flex-col">
@@ -268,8 +268,8 @@ export default function Ayuda() {
                 className="flex items-baseline justify-between gap-4 border-t border-hairline py-4 first:border-t-0"
               >
                 <div>
-                  <p className="text-[1.0312rem] font-semibold text-ink">{p.name}</p>
-                  <p className="mt-0.5 text-[0.9062rem] leading-snug text-ink-soft">{p.desc}</p>
+                  <p className="text-callout font-semibold text-ink">{p.name}</p>
+                  <p className="mt-0.5 text-meta leading-snug text-ink-soft">{p.desc}</p>
                 </div>
                 <span className="shrink-0 whitespace-nowrap text-label font-semibold text-accent-ink">
                   {p.dur}
@@ -283,7 +283,7 @@ export default function Ayuda() {
         <div className="mt-16 border-t border-hairline pt-12">
           <Eyebrow>Materiales opcionales</Eyebrow>
           <SubTitle className="mt-4">Para enriquecer tu tiempo</SubTitle>
-          <p className="mt-4 max-w-[520px] text-[1rem] leading-relaxed text-ink-soft">
+          <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
             Credos, confesiones y catecismos históricos, cada uno con su breve introducción, y un
             devocional para cada mañana del año. En la Biblioteca cada uno tiene su portada: los que
             sumás a tu estante aparecen en Hoy junto a tu lectura, y avanzás a tu ritmo. Una frase que

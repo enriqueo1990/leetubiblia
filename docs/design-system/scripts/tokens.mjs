@@ -11,8 +11,8 @@ const lum = h => { const c = hex(h).map(v => { v/=255; return v<=0.03928? v/12.9
 const cr = (a,b) => { const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return (x+0.05)/(y+0.05) }
 const rgba = (h, a) => { const [r,g,b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})` }
 
-const L = { 'bg-app':'#FAF8F4', surface:'#FFFFFF', 'surface-alt':'#F6F3EE', 'segment-track':'#EFEBE4', 'segment-active':'#FFFFFF', 'text-primary':'#1F1B16', 'text-soft':'#5C564D', hairline:'#E4DED5', 'control-border':'#8A8378', placeholder:'#8A8378', faint:'#B9B2A7', 'faint-2':'#DAD3C8', danger:'#C23B32', 'on-danger':'#FFFFFF' }
-const D = { 'bg-app':'#131517', surface:'#1C1F22', 'surface-alt':'#262A2E', 'segment-track':'#262A2E', 'segment-active':'#353A40', 'text-primary':'#F1F1EE', 'text-soft':'#A4A8AD', hairline:'#2C3136', 'control-border':'#70767C', placeholder:'#767C83', faint:'#363B41', 'faint-2':'#565C63', danger:'#FF6B5E', 'on-danger':'#131517' }
+const L = { 'bg-app':'#FAF8F4', surface:'#FFFFFF', 'surface-alt':'#F6F3EE', 'segment-track':'#EFEBE4', 'segment-active':'#FFFFFF', 'text-primary':'#1F1B16', 'text-soft':'#5C564D', hairline:'#E4DED5', 'control-border':'#8A8378', placeholder:'#756E64', faint:'#B9B2A7', 'faint-2':'#DAD3C8', danger:'#C23B32', 'on-danger':'#FFFFFF' }
+const D = { 'bg-app':'#131517', surface:'#1C1F22', 'surface-alt':'#262A2E', 'segment-track':'#262A2E', 'segment-active':'#353A40', 'text-primary':'#F1F1EE', 'text-soft':'#A4A8AD', hairline:'#2C3136', 'control-border':'#70767C', placeholder:'#8C9197', faint:'#363B41', 'faint-2':'#565C63', danger:'#FF6B5E', 'on-danger':'#131517' }
 const accents = [
   ['sky','Cielo','pastel_sky','#5B9FDF','#8FBFEC','#2B6CB0'],
   ['lavender','Lavanda','pastel_lavender','#9F8BD4','#BCA9E6','#6650A4'],
@@ -55,7 +55,7 @@ const desc = {
   'text-soft':'Tinta secundaria: metadata de filas, rótulos de sección, textos de apoyo, ícono de pestaña inactiva. Sobre bg-app, surface y surface-alt.',
   hairline:'Divisores entre filas y el filete de la barra de pestañas. Decorativo: no lleva el 3:1 de un control.',
   'control-border':'Borde de campos, del botón secundario y del switch apagado. ≥3:1 sobre bg-app, surface y surface-alt en ambos temas (oscuro subido a #70767C el 2026-12-07: 3,15:1 sobre surface-alt).',
-  placeholder:'Pista dentro de un campo vacío y el nombre del plan en el header de Hoy. Queda en ~3,5:1 en claro y ~3,9:1 en oscuro: solo para texto no esencial.',
+  placeholder:'Pista dentro de un campo vacío y el nombre del plan en el header de Hoy. 4,5:1 sobre bg-app, surface y surface-alt en ambos temas (subido el 2026-12-07); sigue más claro que text-soft para no parecer texto escrito.',
   faint:'Trazos muy suaves (puntos de un calendario sin actividad). No para texto.',
   'faint-2':'Un paso más visible que faint para marcas suaves. No para texto.',
   danger:'Error inline (InlineError), acción destructiva del ConfirmDialog. Sobre bg-app y surface.',
@@ -98,7 +98,7 @@ const tokens = {
         { name:'book-text', fontSize:'19px', lineHeight:1.6, fontWeight:400, sample:'Bienaventurado el varón que no anduvo en consejo de malos.', usage:'.book-text: texto corrido de la Biblioteca (devocionales, catecismos). Escala con --reader-scale.' },
       ]},
       { name:'Títulos', family:'sans', styles:[
-        { name:'screen-title', fontSize:'30px', lineHeight:1.2, fontWeight:700, sample:'Oración', usage:'Título de pantalla (las 17 pantallas, text-[1.875rem] font-bold).' },
+        { name:'screen-title', fontSize:'30px', lineHeight:1.2, fontWeight:700, sample:'Oración', usage:'Título de pantalla: text-screen font-bold.' },
         { name:'detail-title', fontSize:'24px', lineHeight:1.25, fontWeight:700, sample:'Por la salud de mi mamá', usage:'Título de pantalla de detalle. Nombres largos en 2 líneas, no truncados.' },
         { name:'section-title', fontSize:'20px', lineHeight:1.3, fontWeight:600, sample:'Todavía no hay pedidos', usage:'Título de EmptyState y de tarjetas protagonistas.' },
         { name:'stat', fontSize:'30px', lineHeight:1.1, fontWeight:700, letterSpacing:'-1px', sample:'27', usage:'.stat-num: cifras de StatTile, con dígitos tabulares.' },
@@ -106,6 +106,7 @@ const tokens = {
       { name:'Texto', family:'sans', styles:[
         { name:'row-title', fontSize:'17px', lineHeight:1.35, fontWeight:500, sample:'Trabajo nuevo para Martín', usage:'Título de fila de lista. Peso medio, no semibold: 15 filas en negrita son una pared.' },
         { name:'button', fontSize:'17px', lineHeight:1.3, fontWeight:600, sample:'Marcar como leído', usage:'Texto de .btn-primary (secundario en 500).' },
+        { name:'callout', fontSize:'16px', lineHeight:1.45, fontWeight:400, sample:'Recordatorio diario', usage:'text-callout: campos (iOS no hace zoom desde 16), filas de Ajustes, subtítulos e intros de pantalla.' },
         { name:'body', fontSize:'15px', lineHeight:1.5, fontWeight:400, sample:'El atraso es un dato, no un reto.', usage:'Cuerpo funcional: textos de EmptyState, RetryError, diálogos, BackLink (500).' },
         { name:'meta', fontSize:'14px', lineHeight:1.4, fontWeight:400, sample:'Hace 2 días · 4 orando', usage:'Metadata de fila en text-soft. Baja a segunda línea antes que cortarse.' },
         { name:'label', fontSize:'13px', lineHeight:1.3, fontWeight:600, letterSpacing:'0.025em', sample:'QUIÉNES ESTÁN ORANDO', usage:'SectionLabel: rótulo en mayúsculas, text-soft. También el piso de datos (13 px) e InlineError.' },

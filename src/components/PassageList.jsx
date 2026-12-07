@@ -26,7 +26,7 @@ export default function PassageList({ refs, locale, provider, externalHint }) {
         {numeric && (
           <>
             {' '}
-            <span style={{ color: 'var(--accent-ink)' }}>{numeric}</span>
+            <span className="text-accent-ink">{numeric}</span>
           </>
         )}
       </>

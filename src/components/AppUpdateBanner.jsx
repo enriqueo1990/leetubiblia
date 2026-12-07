@@ -12,16 +12,13 @@ export default function AppUpdateBanner() {
 
   return (
     <div
-      className="fixed inset-x-4 z-50 mx-auto max-w-content rounded-container p-4"
-      style={{
-        top: 'max(env(safe-area-inset-top), 12px)',
-        backgroundColor: 'var(--surface)',
-        boxShadow: 'var(--shadow-overlay)',
-      }}
+      className="fixed inset-x-4 z-50 mx-auto max-w-content rounded-container p-4 bg-surface"
+      style={{ top: 'max(env(safe-area-inset-top), 12px)',
+        boxShadow: 'var(--shadow-overlay)' }}
       role="status"
       aria-live="polite"
     >
-      <p className="text-[1rem] font-semibold text-ink">{t('appUpdate.title')}</p>
+      <p className="text-callout font-semibold text-ink">{t('appUpdate.title')}</p>
       <p className="mt-1 text-label leading-snug text-ink-soft">{t('appUpdate.text')}</p>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={applyAppUpdate} className="btn btn-primary flex-1 px-3 py-2 text-body">

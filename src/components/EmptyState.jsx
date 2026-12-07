@@ -6,8 +6,7 @@ export default function EmptyState({ icon, title, text, children }) {
     <div className="mt-12 flex flex-col items-center text-center">
       {icon && (
         <div
-          className="flex h-[72px] w-[72px] items-center justify-center rounded-full text-screen"
-          style={{ backgroundColor: 'var(--surface-alt)', color: 'var(--accent-ink)' }}
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full text-screen bg-surface-alt text-accent-ink"
           aria-hidden="true"
         >
           {icon}

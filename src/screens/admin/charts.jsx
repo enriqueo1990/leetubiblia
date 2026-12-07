@@ -45,14 +45,11 @@ function Tooltip({ x, y, width, value, label }) {
   const left = Math.min(Math.max(x, 70), Math.max(70, width - 70))
   return (
     <div
-      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5"
-      style={{
-        left,
+      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5 bg-surface"
+      style={{ left,
         top: y,
         transform: 'translate(-50%, calc(-100% - 8px))',
-        backgroundColor: 'var(--surface)',
-        boxShadow: 'var(--shadow-card), 0 0 0 1px var(--hairline)',
-      }}
+        boxShadow: 'var(--shadow-card), 0 0 0 1px var(--hairline)' }}
       role="status"
     >
       <p className="text-meta font-semibold leading-tight text-ink">{value}</p>

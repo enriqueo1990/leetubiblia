@@ -472,8 +472,7 @@ export default function GroupDetail() {
       <BackLink to="/grupos" label={t('nav.grupos')} />
       {partialLoadError && (
         <div
-          className="mt-3 rounded-input border px-4 py-3"
-          style={{ backgroundColor: 'var(--surface-alt)', borderColor: 'var(--control-border)' }}
+          className="mt-3 rounded-input border px-4 py-3 bg-surface-alt border-control-border"
           role="status"
         >
           <p className="text-label leading-snug text-ink-soft">{t('groupDetail.partialLoadError')}</p>
@@ -574,8 +573,7 @@ export default function GroupDetail() {
         <button
           type="button"
           onClick={() => setConfirm({ type: 'leave' })}
-          className="mt-7 min-h-11 w-full py-3 text-center text-[1rem]"
-          style={{ color: 'var(--danger)' }}
+          className="mt-7 min-h-11 w-full py-3 text-center text-callout text-danger"
         >
           {t('groupDetail.leaveGroup')}
         </button>
@@ -585,8 +583,7 @@ export default function GroupDetail() {
         <button
           type="button"
           onClick={() => setConfirm({ type: 'delete' })}
-          className="mt-7 min-h-11 w-full py-3 text-center text-[1rem]"
-          style={{ color: 'var(--danger)' }}
+          className="mt-7 min-h-11 w-full py-3 text-center text-callout text-danger"
         >
           {t('groupDetail.deleteGroup')}
         </button>

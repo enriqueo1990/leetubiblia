@@ -125,7 +125,7 @@ export default function Materiales() {
               const body = (
                 <>
                   <BookCover slug={m.slug} meta={wide ? coverMeta(t, m.slug, th, total) : null} />
-                  <div className="mt-2.5 h-1 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--hairline)' }}>
+                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-hairline">
                     <div className="h-full rounded-full" style={{ width: `${Math.max(progress * 100, 2)}%`, backgroundColor: 'var(--accent)' }} />
                   </div>
                   <p className={`mt-1.5 font-medium leading-snug text-ink ${wide ? 'text-label' : 'text-caption'}`}>
@@ -146,8 +146,8 @@ export default function Materiales() {
                   {body}
                   <span
                     aria-hidden="true"
-                    className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full"
-                    style={{ backgroundColor: 'var(--surface)', color: 'var(--text-soft)', boxShadow: '0 1px 3px rgba(0,0,0,.22), 0 0 0 1px var(--hairline)' }}
+                    className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface text-ink-soft"
+                    style={{ boxShadow: '0 1px 3px rgba(0,0,0,.22), 0 0 0 1px var(--hairline)' }}
                   >
                     <XIcon size={13} strokeWidth={2.6} />
                   </span>
@@ -177,7 +177,7 @@ export default function Materiales() {
           {/* Por tradición, como en la landing: cada estante con su nombre y de
               dónde viene, y debajo de cada tapa el nombre y el año. */}
           {groups.map((g) => (
-            <div key={g.id} className="mt-5 border-t pt-4" style={{ borderColor: 'var(--hairline)' }}>
+            <div key={g.id} className="mt-5 border-t pt-4 border-hairline">
               <h3 className="px-1 text-body font-semibold text-ink">{t(`library.group.${g.id}.title`)}</h3>
               <p className="mt-0.5 px-1 text-label leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
               <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
@@ -306,7 +306,7 @@ function PreviewSheet({ slug, from, onClose }) {
     >
       {added && (
         <p role="status" className="mb-4 text-body font-semibold leading-snug text-ink">
-          <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
+          <span aria-hidden="true" className="text-accent-ink">✓ </span>
           {t('library.momentAdded')}
         </p>
       )}
@@ -319,7 +319,7 @@ function PreviewSheet({ slug, from, onClose }) {
         <div className="min-w-0 pb-1">
           {group && (
             <>
-              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+              <p className="text-label font-semibold uppercase tracking-[0.12em] text-ink-soft">
                 {t(`library.group.${group}.title`)}
               </p>
               <p className="mt-1 text-label leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
@@ -336,15 +336,15 @@ function PreviewSheet({ slug, from, onClose }) {
           después de abierta y el botón de abajo salta. */}
       {content === null && (
         <div className="card mt-4 animate-pulse p-4" aria-hidden="true" style={{ minHeight: 96 }}>
-          <div className="rounded-pill" style={{ width: '25%', height: 11, backgroundColor: 'var(--surface-alt)' }} />
-          <div className="mt-3 rounded-pill" style={{ width: '90%', height: 14, backgroundColor: 'var(--surface-alt)' }} />
-          <div className="mt-2 rounded-pill" style={{ width: '60%', height: 14, backgroundColor: 'var(--surface-alt)' }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: '25%', height: 11 }} />
+          <div className="mt-3 rounded-pill bg-surface-alt" style={{ width: '90%', height: 14 }} />
+          <div className="mt-2 rounded-pill bg-surface-alt" style={{ width: '60%', height: 14 }} />
         </div>
       )}
       {sample && (
         <div className="card mt-4 p-4">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-ink-soft">{t('library.sample')}</p>
-          <p className="mt-2 text-[1rem] leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
+          <p className="text-label font-semibold uppercase tracking-[0.12em] text-ink-soft">{t('library.sample')}</p>
+          <p className="mt-2 text-callout leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
             «{sample}»
           </p>
         </div>

@@ -46,7 +46,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-50 backdrop-blur-sm" style={{ backgroundColor: 'var(--scrim)' }} onClick={onClose} />
+      <div className="fixed inset-0 z-50 backdrop-blur-sm bg-scrim"  onClick={onClose} />
       <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:px-5">
         <div
           ref={panelRef}
@@ -54,8 +54,8 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="whats-new-title"
-          className="pointer-events-auto relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-t-container outline-none sm:rounded-container"
-          style={{ backgroundColor: 'var(--bg-app)', boxShadow: 'var(--shadow-overlay)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+          className="pointer-events-auto relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-t-container outline-none sm:rounded-container bg-app"
+          style={{ boxShadow: 'var(--shadow-overlay)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             if (touch.current == null) return
@@ -86,7 +86,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
             <h2 id="whats-new-title" className="mt-6 text-[1.75rem] font-medium leading-[1.12] tracking-[-0.015em] text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {page.title}
             </h2>
-            <p className="mt-2.5 min-h-[72px] text-[1rem] leading-relaxed text-ink-soft">{page.text}</p>
+            <p className="mt-2.5 min-h-[72px] text-callout leading-relaxed text-ink-soft">{page.text}</p>
             {page.myTime && (
               <button
                 type="button"
@@ -137,13 +137,13 @@ function ArtLight() {
       <div className="absolute inset-0" style={{ background: 'radial-gradient(90% 70% at 80% 0%, rgba(255,196,120,.32), transparent 70%)' }} />
       <div className="card relative w-[78%] px-5 py-4">
         <p className="text-label font-semibold text-ink">Oficio Diario</p>
-        <div className="mt-2 h-[2px] rounded-full" style={{ backgroundColor: 'var(--hairline)' }}>
-          <div className="h-full w-[30%] rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+        <div className="mt-2 h-[2px] rounded-full bg-hairline">
+          <div className="h-full w-[30%] rounded-full bg-accent"  />
         </div>
         <p className="mt-3 text-[1.625rem] font-medium leading-[1.15] text-ink" style={{ fontFamily: BRAND_SERIF }}>
-          Salmos <span style={{ color: 'var(--accent-ink)' }}>19</span>
+          Salmos <span className="text-accent-ink">19</span>
           <br />
-          Isaías <span style={{ color: 'var(--accent-ink)' }}>45</span>
+          Isaías <span className="text-accent-ink">45</span>
         </p>
       </div>
     </>

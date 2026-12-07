@@ -29,7 +29,7 @@ export default function GroupMembers({ members, isOwner, iShare, readMap, onKick
             <li key={m.user_id} className="flex items-center gap-3 px-4 py-3">
               <UserAvatar name={memberName} url={m.avatar_url} size={40} />
               <div className="min-w-0 flex-1">
-                <p className="text-[1rem] text-ink">
+                <p className="text-callout text-ink">
                   {memberName}
                   {isMe && <span className="text-ink-soft"> {t('groupDetail.youParen')}</span>}
                 </p>
@@ -38,8 +38,7 @@ export default function GroupMembers({ members, isOwner, iShare, readMap, onKick
               <div className="flex shrink-0 items-center gap-2">
                 {iShare && shares && readToday && (
                   <span
-                    className="flex items-center gap-1 rounded-pill px-2.5 py-1 text-caption font-medium"
-                    style={{ color: 'var(--accent-ink)', backgroundColor: 'var(--accent-tint)' }}
+                    className="flex items-center gap-1 rounded-pill px-2.5 py-1 text-caption font-medium text-accent-ink bg-accent-tint"
                   >
                     <CheckIcon size={13} strokeWidth={2.2} /> {t('groupDetail.readTodayChip')}
                   </span>

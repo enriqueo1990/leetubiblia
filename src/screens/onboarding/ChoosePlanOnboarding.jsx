@@ -83,7 +83,7 @@ export default function ChoosePlanOnboarding({ onSkip }) {
       <h1 className="text-screen font-bold tracking-tight text-ink">
         {t('onboarding.choosePlan.title')}
       </h1>
-      <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
+      <p className="mt-2 text-callout text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
 
       <PlanCatalog
         onStart={(plan, resumeDay) => {

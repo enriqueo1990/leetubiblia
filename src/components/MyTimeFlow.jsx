@@ -162,7 +162,7 @@ export default function MyTimeFlow({
         <div className="mt-5">
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
-        <p className="mt-5 text-[1rem] leading-relaxed text-ink-soft">{t('myTime.read.text')}</p>
+        <p className="mt-5 text-callout leading-relaxed text-ink-soft">{t('myTime.read.text')}</p>
       </>
     )
     foot = btn(doneToday ? t('myTime.read.ctaDone') : t('myTime.read.cta'), read)
@@ -198,7 +198,7 @@ export default function MyTimeFlow({
           <p className="text-row font-semibold leading-snug text-ink">{prayer.title}</p>
           <p className="mt-1 text-meta text-ink-soft">{prayer.mine ? t('myTime.pray.mine') : prayer.group?.name ?? t('myTime.pray.group')}</p>
         </div>
-        <p className="mt-4 text-[1rem] leading-relaxed text-ink-soft">{t('myTime.pray.text')}</p>
+        <p className="mt-4 text-callout leading-relaxed text-ink-soft">{t('myTime.pray.text')}</p>
       </>
     ) : (
       <p className="text-center text-body text-ink-soft">{t('common.loading')}</p>
@@ -226,11 +226,11 @@ export default function MyTimeFlow({
     content = (
       <div className="text-center">
         {kicker(t('myTime.done.kicker'))}
-        <p className="mt-5 text-[6rem] font-medium leading-none tabular-nums" style={{ ...serif, color: 'var(--accent-ink)' }}>
+        <p className="mt-5 text-[6rem] font-medium leading-none tabular-nums text-accent-ink" style={{ ...serif }}>
           {daysRead}
         </p>
         {title(t('myTime.done.days', { count: daysRead }))}
-        <p className="mx-auto mt-3.5 max-w-[30ch] text-[1rem] leading-relaxed text-ink-soft">{summary}</p>
+        <p className="mx-auto mt-3.5 max-w-[30ch] text-callout leading-relaxed text-ink-soft">{summary}</p>
       </div>
     )
     foot = (
@@ -256,8 +256,8 @@ export default function MyTimeFlow({
       role="dialog"
       aria-modal="true"
       aria-label={t('myTime.title')}
-      className="fixed inset-0 z-50 isolate flex flex-col overflow-y-auto outline-none"
-      style={{ backgroundColor: 'var(--bg-app)', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed inset-0 z-50 isolate flex flex-col overflow-y-auto outline-none bg-app"
+      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div aria-hidden="true" className={`day-light ${period}`} style={{ left: 0, right: 0 }} />
       <div className="mx-auto flex w-full max-w-content flex-1 flex-col px-6 pb-6 pt-4">
@@ -279,7 +279,7 @@ export default function MyTimeFlow({
           {content}
         </div>
         {error && (
-          <p className="pb-2 text-center text-label" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="pb-2 text-center text-label text-danger" role="alert">
             {t('common.saveError')}
           </p>
         )}

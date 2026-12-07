@@ -46,16 +46,16 @@ function RouteFallback() {
     >
       <div className="animate-pulse">
         <div className="flex items-center justify-between">
-          <div className="rounded-pill" style={{ width: 136, height: 14, backgroundColor: 'var(--surface-alt)' }} />
-          <div className="rounded-full" style={{ width: 36, height: 36, backgroundColor: 'var(--surface-alt)' }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: 136, height: 14 }} />
+          <div className="rounded-full bg-surface-alt" style={{ width: 36, height: 36 }} />
         </div>
         <div className="mt-8 space-y-2">
-          <div className="rounded-pill" style={{ width: '68%', height: 28, backgroundColor: 'var(--surface-alt)' }} />
-          <div className="rounded-pill" style={{ width: '44%', height: 28, backgroundColor: 'var(--surface-alt)' }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: '68%', height: 28 }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: '44%', height: 28 }} />
         </div>
         <div className="card mt-8 space-y-3 p-4">
-          <div className="rounded-pill" style={{ width: '42%', height: 12, backgroundColor: 'var(--surface-alt)' }} />
-          <div className="rounded-pill" style={{ width: '74%', height: 14, backgroundColor: 'var(--surface-alt)' }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: '42%', height: 12 }} />
+          <div className="rounded-pill bg-surface-alt" style={{ width: '74%', height: 14 }} />
         </div>
       </div>
     </div>

@@ -37,8 +37,7 @@ export default function GoalOffer({ goal, moment, streak, onClose }) {
       <section className="card mt-6 p-4" aria-labelledby="goal-offer-title">
         <div className="flex items-start gap-3">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
             aria-hidden="true"
           >
             <HeartIcon size={20} />
@@ -62,8 +61,7 @@ export default function GoalOffer({ goal, moment, streak, onClose }) {
             de donación). La meta con su avance vive solo dentro de la hoja. */}
         <button
           type="button"
-          className="btn btn-secondary mt-4"
-          style={{ color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
+          className="btn btn-secondary mt-4 text-accent-ink border-accent-ink"
           onClick={help}
         >
           {t('goal.cta')}

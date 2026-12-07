@@ -78,7 +78,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && save()}
-        className="w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="w-full rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
 
@@ -100,8 +100,8 @@ export default function CategorySheet({ category, categories, presetParentId = n
                   onClick={() => setParentId(c.id)}
                   className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
                 >
-                  <span className={`text-[1rem] ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>{c.name}</span>
-                  {parentId === c.id && <span style={{ color: 'var(--accent-ink)' }}>✓</span>}
+                  <span className={`text-callout ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>{c.name}</span>
+                  {parentId === c.id && <span className="text-accent-ink">✓</span>}
                 </button>
               ))}
             </div>
@@ -114,14 +114,13 @@ export default function CategorySheet({ category, categories, presetParentId = n
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="mt-7 w-full py-3 text-center text-[1rem]"
-          style={{ color: 'var(--danger)' }}
+          className="mt-7 w-full py-3 text-center text-callout text-danger"
         >
           {t('category.delete')}
         </button>
       )}
 
-      {error && <p className="mt-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <p className="mt-3 text-label text-danger" role="alert">{error}</p>}
 
       {confirmDelete && (
         <ConfirmDialog

@@ -187,7 +187,7 @@ export default function ReflectionSheet({
             rows={4}
             placeholder={t('reflectionSheet.placeholder')}
             aria-label={t('reflectionSheet.titleEdit')}
-            className="mt-3 w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+            className="mt-3 w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
             style={inputStyle}
           />
           <div className="mt-2 flex items-center justify-between gap-3">
@@ -206,12 +206,12 @@ export default function ReflectionSheet({
             )}
           </div>
           {saveError && (
-            <p className="mt-2 text-label" role="alert" style={{ color: 'var(--danger)' }}>
+            <p className="mt-2 text-label text-danger" role="alert">
               {t('common.saveError')}
             </p>
           )}
           {shareError && (
-            <p className="mt-1 text-caption" role="alert" style={{ color: 'var(--danger)' }}>
+            <p className="mt-1 text-caption text-danger" role="alert">
               {t('hoy.imageError')}
             </p>
           )}
@@ -225,7 +225,7 @@ export default function ReflectionSheet({
             {[cap(dateLabel), t('planes.dayN', { n: dayNumber })].filter(Boolean).join(' · ')}
           </p>
           <p className="mt-9 text-caption font-medium">
-            <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✦ </span>
+            <span aria-hidden="true" className="text-accent-ink">✦ </span>
             <span className="text-ink-soft" style={{ opacity: 0.8 }}>Lee Tu Biblia</span>
           </p>
           {shareError && <InlineError message={t('hoy.imageError')} className="mt-3" />}

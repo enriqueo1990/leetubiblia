@@ -151,7 +151,7 @@ export default function BiblePhotoSheet({ data, onClose }) {
       {picker}
       {!photo ? (
         <div className="pb-1 text-center">
-          <p className="mx-auto max-w-[32ch] text-[1rem] leading-snug text-ink">{t('photo.intro')}</p>
+          <p className="mx-auto max-w-[32ch] text-callout leading-snug text-ink">{t('photo.intro')}</p>
           <p className="mx-auto mt-3 max-w-[34ch] text-label leading-snug text-ink-soft">{t('photo.privacy')}</p>
           {photoError && <InlineError message={t(photoError)} className="mt-3" />}
         </div>
@@ -199,8 +199,8 @@ export default function BiblePhotoSheet({ data, onClose }) {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={opening}
-            className="flex min-h-11 w-full items-center justify-center text-body font-semibold"
-            style={{ color: 'var(--accent-ink)', opacity: opening ? 0.6 : 1 }}
+            className="flex min-h-11 w-full items-center justify-center text-body font-semibold text-accent-ink"
+            style={{ opacity: opening ? 0.6 : 1 }}
           >
             {opening ? t('photo.opening') : t('photo.change')}
           </button>

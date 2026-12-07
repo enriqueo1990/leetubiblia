@@ -178,7 +178,7 @@ export function GoalEditor({ goal, funnel, error, onRetry, onSaved }) {
             inputMode="decimal"
             value={raised}
             onChange={(e) => setRaised(e.target.value)}
-            className="mt-1 w-full rounded-input px-4 py-3 text-[1rem] outline-none tabular-nums"
+            className="mt-1 w-full rounded-input px-4 py-3 text-callout outline-none tabular-nums"
             style={inputStyle}
           />
         </label>
@@ -188,7 +188,7 @@ export function GoalEditor({ goal, funnel, error, onRetry, onSaved }) {
             inputMode="decimal"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="mt-1 w-full rounded-input px-4 py-3 text-[1rem] outline-none tabular-nums"
+            className="mt-1 w-full rounded-input px-4 py-3 text-callout outline-none tabular-nums"
             style={inputStyle}
           />
         </label>
@@ -214,7 +214,7 @@ export function GoalEditor({ goal, funnel, error, onRetry, onSaved }) {
       ) : null}
 
       {funnel ? (
-        <p className="mt-4 border-t pt-3 text-label text-ink-soft" style={{ borderColor: 'var(--hairline)' }}>
+        <p className="mt-4 border-t pt-3 text-label text-ink-soft border-hairline">
           {funnel.shown} vieron la tarjeta · {funnel.opened} abrieron la hoja · {funnel.link} tocaron un link
         </p>
       ) : null}

@@ -16,10 +16,10 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           onClick={onSmaller}
           disabled={step === 0}
           aria-label={t('materialReader.smaller')}
-          className={btn}
-          style={{ backgroundColor: 'var(--surface-alt)', fontFamily: BRAND_SERIF }}
+          className={`${btn} bg-surface-alt`}
+          style={{ fontFamily: BRAND_SERIF }}
         >
-          <span className="text-[1rem] font-medium">A</span>
+          <span className="text-callout font-medium">A</span>
         </button>
         <div className="flex flex-1 items-center justify-center gap-2" aria-hidden="true">
           {Array.from({ length: steps }, (_, i) => (
@@ -35,8 +35,8 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           onClick={onLarger}
           disabled={step === steps - 1}
           aria-label={t('materialReader.larger')}
-          className={btn}
-          style={{ backgroundColor: 'var(--surface-alt)', fontFamily: BRAND_SERIF }}
+          className={`${btn} bg-surface-alt`}
+          style={{ fontFamily: BRAND_SERIF }}
         >
           <span className="text-detail font-medium">A</span>
         </button>

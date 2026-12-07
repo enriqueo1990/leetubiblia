@@ -43,7 +43,7 @@ function Steps({ eyebrow, title, steps, children }) {
               </span>
               <span className="pt-1">
                 <span className="block text-row font-semibold leading-snug text-ink">{head}</span>
-                <span className="mt-1 block text-[1rem] leading-snug text-ink-soft [&_b]:font-semibold [&_b]:text-ink">
+                <span className="mt-1 block text-callout leading-snug text-ink-soft [&_b]:font-semibold [&_b]:text-ink">
                   {body}
                 </span>
               </span>
@@ -63,7 +63,7 @@ function Week({ title, children, demo }) {
     <div className="in-duo-item">
       <div className="in-duo-text">
         <SubTitle>{title}</SubTitle>
-        <p className="text-[1.0312rem] leading-relaxed text-ink-soft [&_b]:font-semibold [&_b]:text-ink">{children}</p>
+        <p className="text-callout leading-relaxed text-ink-soft [&_b]:font-semibold [&_b]:text-ink">{children}</p>
       </div>
       {demo}
     </div>
@@ -256,7 +256,7 @@ export default function Lideres() {
         <div className="band-grupos rounded-card px-7 py-8">
           <Eyebrow tone="grupos">En la reunión</Eyebrow>
           <SectionTitle className="mt-4">Una idea para usarla cuando se juntan</SectionTitle>
-          <ul className="mt-6 flex max-w-[600px] flex-col gap-3 text-[1rem] leading-snug text-ink">
+          <ul className="mt-6 flex max-w-[600px] flex-col gap-3 text-callout leading-snug text-ink">
             <li>
               <b className="font-semibold">Abran la semana:</b> ¿qué les habló Dios en la lectura?
             </li>
@@ -278,8 +278,8 @@ export default function Lideres() {
           <dl className="mt-6 grid max-w-[760px] gap-x-10 gap-y-7 sm:grid-cols-2">
             {FAQ.map(([q, a]) => (
               <div key={q}>
-                <dt className="text-[1.0312rem] font-semibold text-ink">{q}</dt>
-                <dd className="mt-1.5 text-[0.9688rem] leading-relaxed text-ink-soft">{a}</dd>
+                <dt className="text-callout font-semibold text-ink">{q}</dt>
+                <dd className="mt-1.5 text-body leading-relaxed text-ink-soft">{a}</dd>
               </div>
             ))}
           </dl>

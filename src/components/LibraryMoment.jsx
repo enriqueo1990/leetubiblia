@@ -56,10 +56,10 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
           </>
         ) : (
           <>
-            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--accent-ink)' }}>
+            <p className="text-label font-semibold uppercase tracking-[0.12em] text-accent-ink">
               {t('library.momentKicker', { count: streak })}
             </p>
-            <h3 id="library-moment-title" className="mt-1 text-[1rem] font-semibold leading-snug text-ink">
+            <h3 id="library-moment-title" className="mt-1 text-callout font-semibold leading-snug text-ink">
               {t('library.momentTitle')}
             </h3>
             <p className="mt-0.5 text-label leading-snug text-ink-soft">
@@ -71,8 +71,8 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
                 type="button"
                 onClick={add}
                 disabled={saving}
-                className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold"
-                style={{ color: 'var(--accent-ink)', opacity: saving ? 0.6 : 1 }}
+                className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold text-accent-ink"
+                style={{ opacity: saving ? 0.6 : 1 }}
               >
                 {saving ? t('common.saving') : t('library.addToShelf')}
               </button>

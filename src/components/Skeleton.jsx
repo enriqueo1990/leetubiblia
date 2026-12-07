@@ -3,8 +3,8 @@
 
 const bar = (w, h, extra = {}) => (
   <div
-    className="rounded-pill"
-    style={{ width: w, height: h, backgroundColor: 'var(--surface-alt)', ...extra }}
+    className="rounded-pill bg-surface-alt"
+    style={{ width: w, height: h, ...extra }}
   />
 )
 
@@ -36,13 +36,14 @@ export function SkeletonPassages() {
 // `cover`: filas de ficha con portada (50 px, 3:4) y tres líneas, como los
 // materiales de «También hoy»; `libraryRow` suma al final la fila fija de la
 // Biblioteca, para que el esqueleto mida lo mismo que lo que reemplaza.
-export function SkeletonRows({ count = 5, twoLine = false, cover = false, libraryRow = false }) {
+// `rowHeight`: alto de la fila de dos líneas, igual al de la lista real.
+export function SkeletonRows({ count = 5, twoLine = false, cover = false, libraryRow = false, rowHeight = 60 }) {
   return (
     <div className="card animate-pulse divide-y divide-hairline" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) =>
         cover ? (
           <div key={i} className="flex items-start gap-3.5 p-3.5">
-            <div className="shrink-0 rounded-cover" style={{ width: 50, aspectRatio: '3 / 4', backgroundColor: 'var(--surface-alt)' }} />
+            <div className="shrink-0 rounded-cover bg-surface-alt" style={{ width: 50, aspectRatio: '3 / 4' }} />
             <div className="min-w-0 flex-1">
               {bar('55%', 14)}
               <div className="mt-2.5">{bar('85%', 13)}</div>
@@ -50,7 +51,7 @@ export function SkeletonRows({ count = 5, twoLine = false, cover = false, librar
             </div>
           </div>
         ) : twoLine ? (
-          <div key={i} className="px-4 py-3" style={{ minHeight: 60 }}>
+          <div key={i} className="px-4 py-3" style={{ minHeight: rowHeight }}>
             {bar('45%', 14)}
             <div className="mt-2">{bar('70%', 11)}</div>
           </div>

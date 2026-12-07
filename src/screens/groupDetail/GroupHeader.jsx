@@ -85,7 +85,7 @@ export default function GroupHeader({
               if (e.key === 'Enter') onSaveName()
               if (e.key === 'Escape') onCancelEdit()
             }}
-            className="w-full rounded-input px-4 py-3 text-[1.125rem] font-bold outline-none"
+            className="w-full rounded-input px-4 py-3 text-row font-bold outline-none"
             style={inputStyleOnCard}
             maxLength={60}
           />
@@ -126,8 +126,8 @@ export default function GroupHeader({
             type="button"
             aria-label={t('groupDetail.inviteAria')}
             onClick={onInvite}
-            className="flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-on-accent lg:px-4"
-            style={{ backgroundColor: 'var(--accent-action)', minWidth: 44 }}
+            className="flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-on-accent lg:px-4 bg-accent-action"
+            style={{ minWidth: 44 }}
           >
             <ShareIcon size={18} />
             <span className="hidden text-body font-semibold lg:inline">{t('groupDetail.invite')}</span>

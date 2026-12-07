@@ -103,7 +103,7 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
         placeholder={t('grupos.namePlaceholder')}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="w-full rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="w-full rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
       <MeetingPicker
@@ -116,7 +116,7 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
       <p className="mt-3 text-label text-ink-soft">
         {t('grupos.createHelp')}
       </p>
-      {error && <p className="mt-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <p className="mt-3 text-label text-danger" role="alert">{error}</p>}
     </Sheet>
   )
 }
@@ -284,14 +284,13 @@ export default function Grupos() {
               className="card flex items-center gap-3 p-4"
             >
               <div
-                className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-body font-semibold"
-                style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+                className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-body font-semibold bg-accent-tint text-accent-ink"
                 aria-hidden="true"
               >
                 {initials(g.name)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[1rem] font-semibold text-ink">{g.name}</p>
+                <p className="truncate text-callout font-semibold text-ink">{g.name}</p>
                 <p className="text-label text-ink-soft">
                   {t('grupos.members', { count: g.member_count })}
                   {g.role === 'owner' && ` · ${t('grupos.admin')}`}

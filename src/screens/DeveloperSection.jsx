@@ -28,7 +28,7 @@ function ActionRow({ title, subtitle, onClick }) {
       className="flex min-h-11 w-full items-center justify-between gap-4 px-4 py-3 text-left"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[1rem] text-ink">{title}</span>
+        <span className="block text-callout text-ink">{title}</span>
         <span className="mt-0.5 block text-label leading-snug text-ink-soft">{subtitle}</span>
       </span>
       <RowChevron />
@@ -82,8 +82,7 @@ function FeedbackSheet({ initialKind, onClose }) {
       >
         <div className="flex flex-col items-center px-2 py-6 text-center">
           <span
-            className="flex h-[72px] w-[72px] items-center justify-center rounded-full"
-            style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+            className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent-tint text-accent-ink"
           >
             <CheckIcon size={32} strokeWidth={2.2} />
           </span>
@@ -120,7 +119,7 @@ function FeedbackSheet({ initialKind, onClose }) {
         placeholder={kind === 'bug' ? t('dev.placeholderBug') : t('dev.placeholderSuggestion')}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        className="mt-3 w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+        className="mt-3 w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
         style={inputStyle}
       />
       <p className="mt-2 text-label leading-snug text-ink-soft">
@@ -164,14 +163,13 @@ export default function DeveloperSection() {
         <div className="px-4 py-4">
           <div className="flex items-center gap-3">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-meta font-semibold"
-              style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-meta font-semibold bg-accent-tint text-accent-ink"
               aria-hidden="true"
             >
               {initials(DEVELOPER_NAME)}
             </span>
             <div className="min-w-0">
-              <p className="text-[1rem] font-medium text-ink">{DEVELOPER_NAME}</p>
+              <p className="text-callout font-medium text-ink">{DEVELOPER_NAME}</p>
               <p className="text-label text-ink-soft">{t('dev.role')}</p>
             </div>
           </div>

@@ -23,6 +23,7 @@ export default {
         'accent-tint': 'var(--accent-tint)',
         'accent-tint-nav': 'var(--accent-tint-nav)',
         'on-accent': 'var(--on-accent)',
+        scrim: 'var(--scrim)',
         danger: 'var(--danger)',
       },
       // Escala tipográfica del canon (2026-12-07). Solo tamaño: el interlineado
@@ -33,6 +34,7 @@ export default {
         detail: '1.5rem', // 24 · título de detalle
         section: '1.25rem', // 20 · título de sección / EmptyState
         row: '1.0625rem', // 17 · título de fila, botón
+        callout: '1rem', // 16 · campos (iOS no hace zoom desde 16), filas de Ajustes, subtítulos e intros
         body: '0.9375rem', // 15 · cuerpo funcional, acciones de texto
         meta: '0.875rem', // 14 · metadata de fila
         label: '0.8125rem', // 13 · rótulo en mayúsculas, piso de datos

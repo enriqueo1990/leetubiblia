@@ -33,7 +33,7 @@ export default function AskName() {
       <h1 className="text-detail font-bold tracking-tight text-ink">
         {t('onboarding.askName.title')}
       </h1>
-      <p className="mt-2 text-[1rem] text-ink-soft">
+      <p className="mt-2 text-callout text-ink-soft">
         {t('onboarding.askName.subtitle')}
       </p>
 
@@ -55,7 +55,7 @@ export default function AskName() {
           placeholder={t('ajustes.tuNombre')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-input px-4 py-3.5 text-[1rem] outline-none"
+          className="w-full rounded-input px-4 py-3.5 text-callout outline-none"
           style={inputStyle}
         />
         <button
@@ -67,7 +67,7 @@ export default function AskName() {
           {saving ? t('common.saving') : t('common.continue')}
         </button>
         {error && (
-          <p className="mt-3 text-meta" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="mt-3 text-meta text-danger" role="alert">
             {t('common.saveError')}
           </p>
         )}

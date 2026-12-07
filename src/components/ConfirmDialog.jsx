@@ -71,8 +71,7 @@ export default function ConfirmDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-8 backdrop-blur-sm"
-      style={{ backgroundColor: 'var(--scrim)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center px-8 backdrop-blur-sm bg-scrim"
       onClick={() => !busy && onCancel()}
     >
       <div
@@ -81,11 +80,11 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={message ? messageId : undefined}
-        className="w-full max-w-[320px] rounded-container p-5 text-center"
-        style={{ backgroundColor: 'var(--surface)', boxShadow: 'var(--shadow-overlay)' }}
+        className="w-full max-w-[320px] rounded-container p-5 text-center bg-surface"
+        style={{ boxShadow: 'var(--shadow-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId} className="text-[1.125rem] font-bold text-ink">{title}</h2>
+        <h2 id={titleId} className="text-row font-bold text-ink">{title}</h2>
         {message && <p id={messageId} className="mt-2 text-body text-ink-soft">{message}</p>}
         <InlineError message={error} className="mt-2" />
         <div className="mt-5 flex gap-3">

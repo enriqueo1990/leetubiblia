@@ -68,14 +68,11 @@ export default function WorldMap({ counts, ariaLabel }) {
         </svg>
         {hover ? (
           <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5"
-            style={{
-              left: Math.min(Math.max(hover.x, 70), (wrap.current?.clientWidth || 140) - 70),
+            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5 bg-surface"
+            style={{ left: Math.min(Math.max(hover.x, 70), (wrap.current?.clientWidth || 140) - 70),
               top: hover.y,
               transform: 'translate(-50%, calc(-100% - 12px))',
-              backgroundColor: 'var(--surface)',
-              boxShadow: 'var(--shadow-card), 0 0 0 1px var(--hairline)',
-            }}
+              boxShadow: 'var(--shadow-card), 0 0 0 1px var(--hairline)' }}
           >
             <p className="text-meta font-semibold leading-tight text-ink">
               {formatCount(counts[hover.id] || 0)} {counts[hover.id] === 1 ? 'usuario' : 'usuarios'}

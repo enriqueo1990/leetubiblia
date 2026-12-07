@@ -87,8 +87,8 @@ export default function AvatarCropper({ file, busy, error = null, onCancel, onCo
     >
       <div className="flex flex-col items-center">
         <div
-          className="relative touch-none select-none overflow-hidden rounded-card"
-          style={{ width: VIEW, height: VIEW, backgroundColor: 'var(--surface-alt)', cursor: 'grab' }}
+          className="relative touch-none select-none overflow-hidden rounded-card bg-surface-alt"
+          style={{ width: VIEW, height: VIEW, cursor: 'grab' }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -131,7 +131,7 @@ export default function AvatarCropper({ file, busy, error = null, onCancel, onCo
             className="w-full"
             style={{ accentColor: 'var(--accent-action)' }}
           />
-          <span aria-hidden="true" className="text-[1rem] text-ink-soft">+</span>
+          <span aria-hidden="true" className="text-callout text-ink-soft">+</span>
         </label>
       </div>
     </Sheet>

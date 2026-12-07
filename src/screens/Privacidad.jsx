@@ -104,7 +104,7 @@ export default function Privacidad() {
             Tu vida con Dios es <em>tuya</em>
           </h1>
           <p className="mt-2 text-label text-ink-soft">Última actualización: {ACTUALIZADO}</p>
-          <p className="mt-5 max-w-[600px] text-[1.0312rem] leading-relaxed text-ink-soft">
+          <p className="mt-5 max-w-[600px] text-callout leading-relaxed text-ink-soft">
             Lo que leés, lo que anotás y por lo que orás te pertenece. Acá te
             contamos —en simple— qué guardamos, qué es privado y cómo tenés el
             control. Sin letra chica.
@@ -116,7 +116,7 @@ export default function Privacidad() {
       <section className="mx-auto w-full max-w-[880px] px-6 py-8">
         <div className="rounded-card border border-hairline bg-surface-alt/60 px-7 py-8">
           <Eyebrow>Lo esencial</Eyebrow>
-          <ul className="mt-5 flex flex-col gap-3 text-[1.0312rem] leading-snug text-ink">
+          <ul className="mt-5 flex flex-col gap-3 text-callout leading-snug text-ink">
             <li className="flex items-start gap-3">
               <span className="mt-[9px] h-[6px] w-[6px] shrink-0 rounded-full bg-accent" />
               <span>La app es <b className="font-semibold text-accent-ink">gratis</b> y no tiene publicidad.</span>
@@ -144,7 +144,7 @@ export default function Privacidad() {
           <SectionTitle className="mt-4 max-w-[560px]">
             Solo lo necesario para que la app funcione
           </SectionTitle>
-          <p className="mt-5 max-w-[560px] text-[1rem] leading-relaxed text-ink-soft">
+          <p className="mt-5 max-w-[560px] text-callout leading-relaxed text-ink-soft">
             Guardamos lo justo para sostener tu hábito de lectura y tu vida de
             oración —nada más—. Esto es todo:
           </p>
@@ -171,7 +171,7 @@ export default function Privacidad() {
             </IconBadge>
             <div>
               <SectionTitle>Qué es privado y qué se comparte</SectionTitle>
-              <div className="mt-5 flex flex-col gap-4 text-[1rem] leading-relaxed text-ink-soft">
+              <div className="mt-5 flex flex-col gap-4 text-callout leading-relaxed text-ink-soft">
                 <p>
                   Por defecto, <b className="font-semibold text-accent-ink">nada de lo tuyo es visible para otros</b>.
                   Tu diario es siempre privado. Tus pedidos de oración son
@@ -204,7 +204,7 @@ export default function Privacidad() {
           <div>
             <Eyebrow>Cómo entrás</Eyebrow>
             <SubTitle className="mt-4">Con tu correo, sin contraseña</SubTitle>
-            <p className="mt-3 text-[0.9688rem] leading-relaxed text-ink-soft">
+            <p className="mt-3 text-body leading-relaxed text-ink-soft">
               Te enviamos un código a tu correo. No manejamos ni
               guardamos contraseñas, así que no hay una que se pueda filtrar.
             </p>
@@ -212,7 +212,7 @@ export default function Privacidad() {
           <div>
             <Eyebrow>Dónde viven tus datos</Eyebrow>
             <SubTitle className="mt-4">En un servidor seguro</SubTitle>
-            <p className="mt-3 text-[0.9688rem] leading-relaxed text-ink-soft">
+            <p className="mt-3 text-body leading-relaxed text-ink-soft">
               Tus datos se guardan de forma segura en nuestro proveedor de
               infraestructura (Supabase). La app se instala en tu teléfono y
               muestra tu lectura de hoy aún sin conexión.
@@ -226,7 +226,7 @@ export default function Privacidad() {
         <div className="mx-auto w-full max-w-[880px] px-6 py-16">
           <Eyebrow>Tu control</Eyebrow>
           <SectionTitle className="mt-4">Podés irte con todo lo tuyo</SectionTitle>
-          <p className="mt-5 max-w-[560px] text-[1rem] leading-relaxed text-ink-soft">
+          <p className="mt-5 max-w-[560px] text-callout leading-relaxed text-ink-soft">
             En <b className="font-semibold text-accent-ink">Ajustes → Eliminar cuenta</b> borrás tu
             cuenta y con ella todos tus datos —tu lectura, tus reflexiones, tus
             oraciones y tus membresías de grupo—. El borrado es completo y no se
