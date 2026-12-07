@@ -475,7 +475,7 @@ function computeExpiresAt(durationType) {
   return expiresAtFor(durationType)
 }
 
-export async function createPrayer({ userId, title, description, visibility, groupId, durationType = 'forever' }) {
+export async function createPrayer({ userId, title, description, visibility, groupId, durationType = 'forever', categoryId = null }) {
   const row = {
     user_id: userId,
     title: title.trim(),
@@ -485,6 +485,8 @@ export async function createPrayer({ userId, title, description, visibility, gro
     duration_type: durationType,
     expires_at: computeExpiresAt(durationType),
   }
+  // Solo se manda si hay: así crear sigue andando sin la migración 0045.
+  if (categoryId) row.category_id = categoryId
   const { data, error } = await supabase.from('prayer_requests').insert(row).select().single()
   if (error) throw dbError(error)
   return data
@@ -503,6 +505,42 @@ export async function updatePrayer(id, patch) {
 
 export async function deletePrayer(id) {
   const { error } = await supabase.from('prayer_requests').delete().eq('id', id)
+  if (error) throw dbError(error)
+}
+
+// Categorías propias de pedidos (migración 0045): dos niveles como mucho.
+// Si la tabla todavía no existe (migración sin aplicar), devuelve null: Oración
+// sigue andando como lista simple y el formulario no ofrece categorías.
+export async function getPrayerCategories(userId) {
+  const { data, error } = await supabase
+    .from('prayer_categories')
+    .select('id, name, parent_id, created_at')
+    .eq('user_id', userId)
+    .order('name', { ascending: true })
+  if (error) return null
+  return data
+}
+
+export async function createPrayerCategory({ name, parentId = null }) {
+  const { data, error } = await supabase
+    .from('prayer_categories')
+    .insert({ name: name.trim(), parent_id: parentId })
+    .select('id, name, parent_id, created_at')
+    .single()
+  if (error) throw dbError(error)
+  return data
+}
+
+export async function updatePrayerCategory(id, { name, parentId }) {
+  const { error } = await supabase
+    .from('prayer_categories')
+    .update({ name: name.trim(), parent_id: parentId ?? null })
+    .eq('id', id)
+  if (error) throw dbError(error)
+}
+
+export async function deletePrayerCategory(id) {
+  const { error } = await supabase.from('prayer_categories').delete().eq('id', id)
   if (error) throw dbError(error)
 }
 

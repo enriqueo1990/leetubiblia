@@ -1,56 +1,84 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND_SERIF } from '../lib/brandFont.js'
-import { PlusIcon, LockIcon, PeopleIcon, HeartIcon } from '../components/icons.jsx'
+import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
+import CategorySheet from './CategorySheet.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
-import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayersToReview, markPrayerReviewed } from '../lib/db.js'
+import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayersToReview, markPrayerReviewed, getPrayerCategories } from '../lib/db.js'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 // Oración (documento maestro §5.4, README pantalla 4).
 
-function PrayerItem({ p, subtitle, onClick, dimmed }) {
+// Una sola fila para todas las listas de Oración (para volver a orar, activos,
+// respondidos y de mis grupos): título y subtítulo a la izquierda; a la derecha,
+// las acciones si las hay o la flecha de «abrir». Privado/compartido va como un
+// ícono chico al comienzo del subtítulo.
+function PrayerRow({ p, subtitle, onClick, dimmed, actions, children }) {
   const { t } = usePreferences()
   const count = p.intercessor_count ?? 0
   return (
-    <li>
-      <button type="button" onClick={onClick} className="card flex w-full items-center justify-between p-4 text-left">
-        <div className="min-w-0 pr-3">
-          <p className={`line-clamp-2 text-[1rem] font-semibold leading-snug ${dimmed ? 'text-ink-soft' : 'text-ink'}`}>
-            {p.title}
-          </p>
-          <p className="text-[0.8125rem] text-ink-soft">{subtitle}</p>
-          {p.visibility === 'shared' && count > 0 && (
-            <p className="mt-0.5 text-[0.75rem] font-medium" style={{ color: 'var(--accent-ink)' }}>
-              {t('oracion.praying', { count })}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2 text-ink-soft">
-          {p.visibility === 'private' ? (
-            <LockIcon size={15} aria-hidden="false" aria-label={t('oracion.visibilityPrivate')} />
-          ) : (
-            <PeopleIcon size={16} aria-hidden="false" aria-label={t('oracion.visibilityShared')} />
-          )}
-          {/* "Activo" es el estado por defecto: solo se señala la excepción. */}
-          {p.status === 'answered' && (
-            <span
-              className="rounded-pill px-2 py-0.5 text-[0.75rem] font-medium"
-              style={{ color: 'var(--accent-ink)', backgroundColor: 'var(--accent-tint)' }}
-            >
-              {t('oracion.answered')}
+    <li className="py-1.5 pl-4 pr-1.5">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onClick} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1.5 text-left">
+          <span className="min-w-0 flex-1">
+            <span className={`line-clamp-2 text-[0.9375rem] font-semibold leading-snug ${dimmed ? 'text-ink-soft' : 'text-ink'}`}>
+              {p.title}
             </span>
-          )}
-        </div>
-      </button>
+            <span className="flex items-center gap-1.5 text-[0.8125rem] text-ink-soft">
+              {p.visibility === 'private' ? (
+                <LockIcon size={12} className="shrink-0" aria-hidden="false" aria-label={t('oracion.visibilityPrivate')} />
+              ) : (
+                <PeopleIcon size={13} className="shrink-0" aria-hidden="false" aria-label={t('oracion.visibilityShared')} />
+              )}
+              <span className="line-clamp-1">{subtitle}</span>
+            </span>
+            {p.visibility === 'shared' && count > 0 && (
+              <span className="block text-[0.75rem] font-medium" style={{ color: 'var(--accent-ink)' }}>
+                {t('oracion.praying', { count })}
+              </span>
+            )}
+          </span>
+          {!actions && <RowChevron className="mr-2" />}
+        </button>
+        {actions}
+      </div>
+      {children}
     </li>
+  )
+}
+
+const REVIEW_PREVIEW = 3
+
+// Filtro de categoría: píldora que se marca al elegirla (Alternativa B: las
+// categorías filtran una sola lista, no abren carpetas aparte).
+function Chip({ on, onClick, children, label }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      onClick={onClick}
+      className="flex min-h-11 shrink-0 items-center"
+    >
+      <span
+        className="whitespace-nowrap rounded-pill px-3 py-1.5 text-[0.8125rem] font-medium"
+        style={
+          on
+            ? { backgroundColor: 'var(--accent-action)', color: 'var(--on-accent, #fff)' }
+            : { boxShadow: 'inset 0 0 0 1px var(--hairline-strong, var(--hairline))', color: 'var(--ink)' }
+        }
+      >
+        {children}
+      </span>
+    </button>
   )
 }
 
@@ -77,7 +105,12 @@ export default function Oracion() {
   const [toReview, setToReview] = useState([])
   const [groupPrayers, setGroupPrayers] = useState(null)
   const [groups, setGroups] = useState([])
-  const [sheet, setSheet] = useState(null) // { mode, prayer? } | null
+  const [sheet, setSheet] = useState(null) // { mode, prayer?, categoryId? } | null
+  const [categories, setCategories] = useState([])
+  const [categoriesReady, setCategoriesReady] = useState(false)
+  const [showAllReview, setShowAllReview] = useState(false)
+  const [catSheet, setCatSheet] = useState(null) // { category? } | null
+  const [catFilter, setCatFilter] = useState(null) // id de categoría | null = todos
   const [error, setError] = useState(false)
   const [reviewAction, setReviewAction] = useState({ busyId: null, errorId: null })
 
@@ -85,12 +118,15 @@ export default function Oracion() {
     if (!user) return
     setError(false)
     try {
-      const [m, g, gr, rev] = await Promise.all([
+      const [m, g, gr, rev, cats] = await Promise.all([
         getMyPrayers(user.id),
         getGroupPrayers(user.id),
         getMyGroups(user.id),
         getPrayersToReview(user.id),
+        getPrayerCategories(user.id),
       ])
+      setCategories(cats ?? [])
+      setCategoriesReady(cats !== null)
       setMine(m)
       setGroupPrayers(g)
       setGroups(gr)
@@ -107,6 +143,17 @@ export default function Oracion() {
   function closeSheet(reload) {
     setSheet(null)
     if (reload) load()
+  }
+
+  // Por qué volvió el pedido a «Para volver a orar»: se cumplió la duración
+  // elegida (día/semana/mes) o pasó un mes sin revisarlo (mismo criterio que
+  // getPrayersToReview).
+  function reviewReason(p, dias) {
+    const expired = p.expires_at && new Date(p.expires_at).getTime() < Date.now()
+    if (expired && ['day', 'week', 'month'].includes(p.duration_type)) {
+      return t(`oracion.reviewReason.${p.duration_type}`)
+    }
+    return t('oracion.reviewReason.stale', { count: dias })
   }
 
   function daysSince(iso) {
@@ -140,6 +187,35 @@ export default function Oracion() {
   const allActive = mine?.filter((p) => p.status === 'active') ?? []
   const myActive = allActive.filter((p) => !reviewIds.has(p.id))
   const myAnswered = mine?.filter((p) => p.status === 'answered') ?? []
+
+  // Categorías (dos niveles) como filtro. Un pedido cuya categoría ya no
+  // existe cuenta como sin categoría. Elegir una madre incluye a sus hijas.
+  const catById = Object.fromEntries(categories.map((c) => [c.id, c]))
+  const catOf = (p) => (catById[p.category_id] ? p.category_id : null)
+  const topCats = categories.filter((c) => c.parent_id == null)
+  const filterCat = catFilter != null ? catById[catFilter] : null
+  const inCat = (p, id) => {
+    const c = catOf(p)
+    return c === id || (c != null && catById[c].parent_id === id)
+  }
+  const matches = (p) => !filterCat || inCat(p, filterCat.id)
+  const countIn = (id) => allActive.filter((p) => inCat(p, id)).length
+  // Ruta de la categoría para el subtítulo («Iglesia › Fernández»); se omite
+  // cuando el filtro ya es exactamente esa categoría.
+  const catPath = (p) => {
+    const c = catById[catOf(p)]
+    if (!c || c.id === filterCat?.id) return null
+    const parent = c.parent_id ? catById[c.parent_id] : null
+    return parent && parent.id !== filterCat?.id ? `${parent.name} › ${c.name}` : c.name
+  }
+  const subtitleOf = (p, base) => [catPath(p), base].filter(Boolean).join(' · ')
+  // Segunda fila: las hijas de la madre elegida (o hermanas de la hija elegida).
+  const filterParent = filterCat ? (filterCat.parent_id ? catById[filterCat.parent_id] : filterCat) : null
+  const filterChildren = filterParent ? categories.filter((c) => c.parent_id === filterParent.id) : []
+
+  const reviewShown = toReview.filter(matches)
+  const activeShown = myActive.filter(matches)
+  const answeredShown = myAnswered.filter(matches)
 
   // "De mis grupos": agrupados por nombre de grupo.
   const byGroup = {}
@@ -201,41 +277,89 @@ export default function Oracion() {
       {/* Míos */}
       {seg === 'mine' && (
         <div className="mt-4">
+          {/* Filtros de categoría: solo si hay alguna. «Todos» primero; la madre
+              elegida abre una segunda fila con sus subcategorías. */}
+          {topCats.length > 0 && (
+            <div className="mb-4">
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1" style={{ scrollbarWidth: 'none' }}>
+                <Chip on={!filterCat} onClick={() => setCatFilter(null)}>
+                  {t('category.all')} {allActive.length}
+                </Chip>
+                {topCats.map((c) => (
+                  <Chip key={c.id} on={filterParent?.id === c.id} onClick={() => setCatFilter(c.id)}>
+                    {c.name} {countIn(c.id)}
+                  </Chip>
+                ))}
+                <Chip on={false} onClick={() => online && setCatSheet({})} label={t('category.new')}>
+                  +
+                </Chip>
+              </div>
+              {filterParent && (
+                <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1" style={{ scrollbarWidth: 'none' }}>
+                  {filterChildren.map((c) => (
+                    <Chip key={c.id} on={filterCat.id === c.id} onClick={() => setCatFilter(filterCat.id === c.id ? filterParent.id : c.id)}>
+                      {c.name} {countIn(c.id)}
+                    </Chip>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setCatSheet({ category: filterCat })}
+                    aria-label={t('category.editNamed', { name: filterCat.name })}
+                    className="ml-auto flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[0.8125rem] font-medium text-ink-soft"
+                  >
+                    <PencilIcon size={14} />
+                    {t('category.edit')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {/* Pedidos propios que conviene volver a sostener o actualizar. */}
-          {toReview.length > 0 && (
+          {reviewShown.length > 0 && (
             <div className="mb-6">
               <SectionLabel>{t('oracion.toReview')}</SectionLabel>
-              <div className="card divide-y divide-hairline">
-                {toReview.map((p) => {
+              {/* Filas compactas: texto a la izquierda, acciones a la derecha. Tocar el
+                  texto abre el pedido; «Seguir orando» es la acción rápida y el lápiz
+                  lleva a actualizarlo. Con muchos, se muestran 3 y el resto a pedido. */}
+              <ul className="card divide-y divide-hairline">
+                {(showAllReview ? reviewShown : reviewShown.slice(0, REVIEW_PREVIEW)).map((p) => {
                   const dias = daysSince(p.last_reviewed_at ?? p.created_at)
+                  const busy = reviewAction.busyId === p.id
                   return (
-                    <div key={p.id} className="p-4">
-                      <p className="line-clamp-2 text-[0.9375rem] font-semibold text-ink">{p.title}</p>
-                      <p className="mt-0.5 text-[0.8125rem] text-ink-soft">
-                        {t('oracion.activeFor', { count: dias })}
-                      </p>
-                      {/* Acciones como texto dentro de su tarjeta: la acción fuerte de la
-                          pantalla es "Orar ahora"; acá no compiten botones rellenos. */}
-                      <div className="mt-1 flex gap-5">
-                        <button
-                          type="button"
-                          onClick={() => sigueIgual(p)}
-                          disabled={!online || reviewAction.busyId === p.id}
-                          className="-ml-1 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold disabled:opacity-50"
-                          style={{ color: 'var(--accent-ink)' }}
-                        >
-                          {reviewAction.busyId === p.id ? '…' : t('oracion.stillSame')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openPrayer(p, { openUpdate: p.status === 'active' })}
-                          className="flex min-h-11 items-center px-1 text-[0.9375rem] font-medium text-ink-soft"
-                        >
-                          {t('oracion.review')}
-                        </button>
-                      </div>
+                    <PrayerRow
+                      key={p.id}
+                      p={p}
+                      subtitle={subtitleOf(p, reviewReason(p, dias))}
+                      onClick={() => openPrayer(p)}
+                      actions={
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => sigueIgual(p)}
+                            disabled={!online || busy}
+                            className="flex min-h-11 shrink-0 items-center disabled:opacity-50"
+                          >
+                            <span
+                              className="whitespace-nowrap rounded-pill px-3 py-1.5 text-[0.8125rem] font-semibold"
+                              style={{ color: 'var(--accent-ink)', backgroundColor: 'var(--accent-tint)' }}
+                            >
+                              {busy ? '…' : t('oracion.stillSame')}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openPrayer(p, { openUpdate: p.status === 'active' })}
+                            aria-label={`${t('oracion.review')}: ${p.title}`}
+                            title={t('oracion.review')}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft"
+                          >
+                            <PencilIcon size={16} />
+                          </button>
+                        </>
+                      }
+                    >
                       {reviewAction.errorId === p.id && (
-                        <p className="mt-2 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>
+                        <p className="pb-1 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>
                           {t('oracion.reviewSaveError')}{' '}
                           <button
                             type="button"
@@ -246,10 +370,25 @@ export default function Oracion() {
                           </button>
                         </p>
                       )}
-                    </div>
+                    </PrayerRow>
                   )
                 })}
-              </div>
+                {reviewShown.length > REVIEW_PREVIEW && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllReview((v) => !v)}
+                      aria-expanded={showAllReview}
+                      className="flex min-h-11 w-full items-center justify-center text-[0.875rem] font-semibold"
+                      style={{ color: 'var(--accent-ink)' }}
+                    >
+                      {showAllReview
+                        ? t('oracion.toReviewLess')
+                        : t('oracion.toReviewMore', { count: reviewShown.length - REVIEW_PREVIEW })}
+                    </button>
+                  </li>
+                )}
+              </ul>
             </div>
           )}
 
@@ -270,26 +409,46 @@ export default function Oracion() {
               </button>
             </EmptyState>
           )}
-          <ul className="space-y-3">
-            {myActive.map((p) => (
-              <PrayerItem
-                key={p.id}
-                p={p}
-                subtitle={fmtD(p.created_at)}
-                onClick={() => openPrayer(p)}
-              />
-            ))}
-          </ul>
-          {myAnswered.length > 0 && (
+          {filterCat && reviewShown.length === 0 && activeShown.length === 0 && answeredShown.length === 0 && (
+            <p className="px-1 py-6 text-center text-[0.9375rem] text-ink-soft">{t('category.emptyHere')}</p>
+          )}
+          {activeShown.length > 0 && reviewShown.length > 0 && (
+            <SectionLabel>{t('oracion.activeSection')}</SectionLabel>
+          )}
+          {activeShown.length > 0 && (
+            <ul className="card divide-y divide-hairline">
+              {activeShown.map((p) => (
+                <PrayerRow
+                  key={p.id}
+                  p={p}
+                  subtitle={subtitleOf(p, fmtD(p.created_at))}
+                  onClick={() => openPrayer(p)}
+                />
+              ))}
+            </ul>
+          )}
+          {/* Ordenar en categorías: discreto, debajo de la lista, solo si ya hay pedidos. */}
+          {categoriesReady && topCats.length === 0 && mine?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCatSheet({})}
+              disabled={!online}
+              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold disabled:opacity-50"
+              style={{ color: 'var(--accent-ink)' }}
+            >
+              + {t('category.new')}
+            </button>
+          )}
+          {answeredShown.length > 0 && (
             <>
               <SectionLabel className="mt-6">{t('oracion.answeredSection')}</SectionLabel>
-              <ul className="space-y-3">
-                {myAnswered.map((p) => (
-                  <PrayerItem
+              <ul className="card divide-y divide-hairline">
+                {answeredShown.map((p) => (
+                  <PrayerRow
                     key={p.id}
                     p={p}
                     dimmed
-                    subtitle={t('oracion.answeredOn', { date: fmtD(p.answered_at || p.created_at) })}
+                    subtitle={subtitleOf(p, t('oracion.answeredOn', { date: fmtD(p.answered_at || p.created_at) }))}
                     onClick={() => openPrayer(p)}
                   />
                 ))}
@@ -322,9 +481,9 @@ export default function Oracion() {
             return (
               <div key={name} className="mb-6">
                 <SectionLabel>{name}</SectionLabel>
-                <ul className="space-y-3">
+                <ul className="card divide-y divide-hairline">
                   {[...active, ...answered].map((p) => (
-                    <PrayerItem
+                    <PrayerRow
                       key={p.id}
                       p={p}
                       dimmed={p.status === 'answered'}
@@ -339,11 +498,26 @@ export default function Oracion() {
         </div>
       )}
 
+      {catSheet && (
+        <CategorySheet
+          category={catSheet.category}
+          categories={categories}
+          onClose={() => setCatSheet(null)}
+          onSaved={() => {
+            // Si se borró la categoría filtrada, volver a «Todos».
+            setCatSheet(null)
+            setCatFilter(null)
+            load()
+          }}
+        />
+      )}
+
       {sheet && (
         <PrayerSheet
           mode={sheet.mode}
           prayer={sheet.prayer}
           groups={groups}
+          presetCategoryId={sheet.mode === 'create' ? catFilter : null}
           onClose={() => closeSheet(false)}
           onSaved={() => closeSheet(true)}
         />

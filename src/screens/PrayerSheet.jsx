@@ -7,7 +7,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
-import { createPrayer, updatePrayer, deletePrayer, getIntercessors } from '../lib/db.js'
+import { createPrayer, updatePrayer, deletePrayer, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
 import { inputStyle } from '../components/formStyles.js'
 
 // Crear / editar pedido de oración (documento maestro §5.5, README pantalla 5).
@@ -29,6 +29,7 @@ export default function PrayerSheet({
   prayer,
   groups,
   presetGroupId,
+  presetCategoryId = null,
   focusTestimony = false,
   onClose,
   onSaved,
@@ -73,6 +74,13 @@ export default function PrayerSheet({
   const [intercessors, setIntercessors] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmShare, setConfirmShare] = useState(false)
+  // Categorías propias (0045). null = todavía cargando o migración sin aplicar:
+  // en ese caso el campo no aparece y no se manda category_id.
+  const [categories, setCategories] = useState(null)
+  const initialCategoryId = prayer?.category_id ?? presetCategoryId
+  const [categoryId, setCategoryId] = useState(initialCategoryId)
+  const [newCat, setNewCat] = useState(null) // { name, parentId } mientras se crea una
+  const [catBusy, setCatBusy] = useState(false)
   const titleRef = useRef(null)
   const testimonyRef = useRef(null)
 
@@ -93,6 +101,34 @@ export default function PrayerSheet({
     return () => clearTimeout(id)
   }, [editing, focusTestimony])
 
+  useEffect(() => {
+    if (user) getPrayerCategories(user.id).then(setCategories)
+  }, [user])
+
+  async function addCategory() {
+    const name = newCat?.name.trim()
+    if (!name || catBusy) return
+    setCatBusy(true)
+    try {
+      const c = await createPrayerCategory({ name, parentId: newCat.parentId })
+      setCategories((prev) => [...(prev ?? []), c])
+      setCategoryId(c.id)
+      setNewCat(null)
+    } catch {
+      setError(t('category.saveError'))
+    } finally {
+      setCatBusy(false)
+    }
+  }
+
+  // Lista para elegir: cada categoría de primer nivel seguida de sus hijas.
+  const catOptions = []
+  for (const top of (categories ?? []).filter((c) => c.parent_id == null)) {
+    catOptions.push({ ...top, depth: 0 })
+    for (const child of categories.filter((c) => c.parent_id === top.id)) catOptions.push({ ...child, depth: 1 })
+  }
+  const selectedCat = categories?.find((c) => c.id === categoryId)
+
   // ¿Hay cambios sin guardar? Para confirmar el descarte al cerrar por scrim/Escape.
   const dirty =
     title !== (prayer?.title ?? '') ||
@@ -100,6 +136,7 @@ export default function PrayerSheet({
     visibility !== (prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')) ||
     status !== (prayer?.status ?? 'active') ||
     groupId !== initialGroupId ||
+    categoryId !== initialCategoryId ||
     duration !== (prayer?.duration_type ?? 'forever') ||
     testimony !== (prayer?.testimony ?? '') ||
     testimonyShared !== (focusTestimony || prayer?.testimony_shared || false)
@@ -165,6 +202,7 @@ export default function PrayerSheet({
             canTestimony && testimonyShared
               ? prayer.testimony_shared_at ?? new Date().toISOString()
               : null,
+          ...(categories ? { category_id: categoryId } : {}),
           duration_type: duration,
           // Al cambiar duración en edición, recalcula desde ahora.
           expires_at: duration === 'forever' ? null
@@ -174,7 +212,7 @@ export default function PrayerSheet({
         }
         await updatePrayer(prayer.id, patch)
       } else {
-        await createPrayer({ userId: user.id, title, description, visibility, groupId, durationType: duration })
+        await createPrayer({ userId: user.id, title, description, visibility, groupId, durationType: duration, categoryId: categories ? categoryId : null })
       }
       onSaved()
     } catch {
@@ -252,6 +290,84 @@ export default function PrayerSheet({
         className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
         style={inputStyle}
       />
+
+      {categories && (
+        <>
+          <FieldLabel optional>{t('prayerSheet.fieldCategory')}</FieldLabel>
+          {catOptions.length > 0 && (
+            <div className="card divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
+              {[{ id: null, name: t('category.none'), depth: 0 }, ...catOptions].map((c) => (
+                <button
+                  key={c.id ?? 'none'}
+                  type="button"
+                  role="radio"
+                  aria-checked={categoryId === c.id}
+                  onClick={() => setCategoryId(c.id)}
+                  className="flex min-h-11 w-full items-center justify-between py-3 pr-4 text-left"
+                  style={{ paddingLeft: c.depth ? 32 : 16 }}
+                >
+                  <span className={`text-[1rem] ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>
+                    {c.depth ? <span aria-hidden="true" className="text-ink-soft">↳ </span> : null}
+                    {c.name}
+                  </span>
+                  {categoryId === c.id && <span style={{ color: 'var(--accent-ink)' }}>✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {newCat ? (
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                autoFocus
+                maxLength={60}
+                aria-label={t('category.fieldName')}
+                placeholder={
+                  newCat.parentId
+                    ? t('category.childPlaceholder', { parent: categories.find((c) => c.id === newCat.parentId)?.name ?? '' })
+                    : t('category.namePlaceholder')
+                }
+                value={newCat.name}
+                onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); addCategory() }
+                  if (e.key === 'Escape') { e.stopPropagation(); setNewCat(null) }
+                }}
+                className="min-w-0 flex-1 rounded-input px-4 py-3 text-[1rem] outline-none"
+                style={inputStyle}
+              />
+              <button
+                type="button"
+                onClick={addCategory}
+                disabled={!newCat.name.trim() || catBusy}
+                className="btn btn-secondary shrink-0 px-4 disabled:opacity-50"
+              >
+                {catBusy ? '…' : t('category.add')}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1 flex flex-wrap gap-x-5">
+              <button
+                type="button"
+                onClick={() => setNewCat({ name: '', parentId: null })}
+                className="-ml-1 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold"
+                style={{ color: 'var(--accent-ink)' }}
+              >
+                + {t('category.new')}
+              </button>
+              {selectedCat && selectedCat.parent_id == null && (
+                <button
+                  type="button"
+                  onClick={() => setNewCat({ name: '', parentId: selectedCat.id })}
+                  className="flex min-h-11 items-center px-1 text-[0.9375rem] font-medium text-ink-soft"
+                >
+                  + {t('category.newInside', { parent: selectedCat.name })}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
       <FieldLabel>{t('prayerSheet.fieldDuration')}</FieldLabel>
       <Segmented label={t('prayerSheet.fieldDuration')} options={DURATION} value={duration} onChange={setDuration} />
