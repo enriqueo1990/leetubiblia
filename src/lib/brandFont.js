@@ -2,10 +2,16 @@
 // momentos de lectura: la referencia del día, los títulos de momentos (Mi tiempo,
 // gracias, Novedades), las portadas de la Biblioteca y lo que se comparte como
 // imagen. Todo lo funcional (listas, botones, formularios, Ajustes) sigue en la
-// sans del sistema. Se registra con FontFace (no con CSS global) para
-// que solo se descargue cuando hace falta; los .woff2 quedan en el precache del
-// service worker, así funciona sin red. Solo latín y latín extendido: alcanza
-// para es/en/pt.
+// sans del sistema. Se registra con FontFace (no con CSS global) para que solo se
+// descargue cuando hace falta. Los .woff2 NO entran en el precache del service
+// worker (~460 KB en la instalación): los guarda la caché `ltb-fonts` la primera
+// vez que se bajan (runtimeCaching en vite.config.js), y desde ahí andan sin red.
+// Solo latín y latín extendido: alcanza para es/en/pt.
+//
+// Al arrancar se pide solo la normal (la referencia del día de Hoy). La itálica
+// queda registrada pero sin bajar: el navegador la trae sola si algún texto en
+// pantalla la usa, y los lienzos para compartir (que no disparan esa descarga) la
+// piden con ensureBrandFont({ italic: true }).
 import latinNormal from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
 import latinItalic from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2?url'
 import extNormal from '@fontsource-variable/newsreader/files/newsreader-latin-ext-opsz-normal.woff2?url'
@@ -18,19 +24,13 @@ const LATIN =
 const LATIN_EXT =
   'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
 
+let faces = null
 let ready = null
+let italicReady = null
 
-// Registra la fuente (una sola vez) y espera a que esté lista para dibujar.
-// Si no carga (sin red y sin caché), resuelve igual: el canvas cae en Georgia.
-export function ensureBrandFont() {
-  if (ready) return ready
-  if (typeof FontFace === 'undefined' || !document.fonts) return (ready = Promise.resolve(false))
-  const faces = [
-    [latinNormal, 'normal', LATIN],
-    [latinItalic, 'italic', LATIN],
-    [extNormal, 'normal', LATIN_EXT],
-    [extItalic, 'italic', LATIN_EXT],
-  ].map(([url, style, unicodeRange]) => {
+function registerFaces() {
+  if (faces) return faces
+  const make = ([url, style, unicodeRange]) => {
     const face = new FontFace('Newsreader', `url(${url}) format("woff2")`, {
       style,
       weight: '200 800',
@@ -39,9 +39,35 @@ export function ensureBrandFont() {
     })
     document.fonts.add(face)
     return face
-  })
-  ready = Promise.all([faces[0].load(), faces[1].load()])
-    .then(() => true)
-    .catch(() => false)
-  return ready
+  }
+  faces = {
+    normal: make([latinNormal, 'normal', LATIN]),
+    italic: make([latinItalic, 'italic', LATIN]),
+  }
+  make([extNormal, 'normal', LATIN_EXT])
+  make([extItalic, 'italic', LATIN_EXT])
+  return faces
+}
+
+// Registra la fuente (una sola vez) y espera a que esté lista para dibujar.
+// Si no carga (sin red y sin caché), resuelve igual: el canvas cae en Georgia.
+// `italic`: también espera la itálica (para dibujarla en un canvas).
+export function ensureBrandFont({ italic = false } = {}) {
+  if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+    return Promise.resolve(false)
+  }
+  const f = registerFaces()
+  if (!ready) {
+    ready = f.normal
+      .load()
+      .then(() => true)
+      .catch(() => false)
+  }
+  if (!italic) return ready
+  if (!italicReady) {
+    italicReady = Promise.all([ready, f.italic.load()])
+      .then(([ok]) => ok)
+      .catch(() => false)
+  }
+  return italicReady
 }

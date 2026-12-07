@@ -24,9 +24,17 @@ if (typeof document !== 'undefined') document.addEventListener('touchstart', () 
 // PreferencesProvider va por fuera de Auth: aplica tema/acento al instante y
 // también sin sesión (onboarding). La sincronización con profiles ocurre dentro
 // vía ProfilePrefSync (necesita ambos contextos).
+// v7_startTransition: cada navegación es una transición de React. Junto con el
+// Suspense de Layout, al cambiar de pestaña queda la pantalla anterior hasta que
+// la nueva está lista (sin destello de esqueleto). Los setSearchParams de Oración
+// y Progreso no dependen de esto: su estado visible vive en useState.
+// v7_relativeSplatPath: comportamiento de v7 para rutas relativas bajo «*» (solo
+// la usa el 404, con enlaces absolutos); además silencia el aviso de la consola.
+const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true }
+
 const app = (
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter future={ROUTER_FUTURE}>
       <ErrorBoundary>
         <PreferencesProvider>
           <AppUpdateBanner />

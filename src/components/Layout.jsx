@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import TabBar from './TabBar.jsx'
 import Sidebar from './Sidebar.jsx'
 import OfflineNotice from './OfflineNotice.jsx'
 import WhatsNewGate from './WhatsNewGate.jsx'
+import RouteFallback from './RouteFallback.jsx'
+import { prefetchTabsWhenIdle } from '../lib/routeImports.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
 // Cascarón responsive (documento maestro §4.7 / README — Responsive):
@@ -29,6 +31,10 @@ export default function Layout() {
   const [nav, setNav] = useState({ path: pathname, cls: 'screen-enter' })
   if (nav.path !== pathname) setNav({ path: pathname, cls: enterClass(nav.path, pathname) })
   const online = useOnlineStatus()
+  // Con la app ya pintada, las demás pestañas se bajan en un rato ocioso.
+  useEffect(() => {
+    prefetchTabsWhenIdle()
+  }, [])
   const focusMode = pathname === '/orar'
   const networkDependent =
     pathname === '/oracion' ||
@@ -49,19 +55,28 @@ export default function Layout() {
 
       {/* En desktop el contenido arranca después del sidebar (250px) */}
       <div className={focusMode ? '' : 'lg:pl-[250px]'}>
-        <main
-          key={pathname}
-          data-focus={focusMode ? '' : undefined}
-          className={`${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
-          style={{
-            paddingTop: 'max(env(safe-area-inset-top), 16px)',
-            // Espacio para no quedar bajo la tab bar en móvil/tablet
-            paddingBottom: focusMode ? '24px' : 'calc(72px + env(safe-area-inset-bottom))',
-          }}
-        >
-          {!online && networkDependent && <OfflineNotice />}
-          <Outlet />
-        </main>
+        {/* El Suspense de las rutas vive acá (no en App) para que la tab bar y el
+            sidebar sigan en pantalla mientras baja una pantalla. Va POR FUERA del
+            <main key={pathname}>: así es el mismo límite en cada navegación y,
+            como el router navega con startTransition (main.jsx), React deja la
+            pantalla anterior a la vista hasta que la nueva está lista, en vez de
+            mostrar el esqueleto. Un límite nuevo en cada ruta mostraría siempre
+            el esqueleto. */}
+        <Suspense fallback={<RouteFallback />}>
+          <main
+            key={pathname}
+            data-focus={focusMode ? '' : undefined}
+            className={`${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
+            style={{
+              paddingTop: 'max(env(safe-area-inset-top), 16px)',
+              // Espacio para no quedar bajo la tab bar en móvil/tablet
+              paddingBottom: focusMode ? '24px' : 'calc(72px + env(safe-area-inset-bottom))',
+            }}
+          >
+            {!online && networkDependent && <OfflineNotice />}
+            <Outlet />
+          </main>
+        </Suspense>
       </div>
 
       {!focusMode && <TabBar />}

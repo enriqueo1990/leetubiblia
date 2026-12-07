@@ -40,9 +40,9 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
             <span className="sr-only">{t('hoy.extrasTypeMaterial')}: </span>
             {/* El nombre entero, hasta dos líneas: el avance va abajo, junto a la
                 barra, para no robarle lugar. */}
-            <span className="line-clamp-2 block text-body font-semibold leading-snug text-ink">{r.label}</span>
+            <span className="line-clamp-2 text-body font-semibold leading-snug text-ink">{r.label}</span>
             {r.question && (
-              <span className="mt-1 line-clamp-3 block text-body leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
+              <span className="mt-1 line-clamp-3 text-body leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
                 {r.question}
               </span>
             )}

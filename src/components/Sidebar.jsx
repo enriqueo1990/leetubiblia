@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { NAV_ITEMS, matchesExtra } from './nav.js'
+import { prefetchRoute } from '../lib/routeImports.js'
 import { usePreferences } from '../lib/preferences.jsx'
 import { GearIcon } from './icons.jsx'
 import BrandMark from './BrandMark.jsx'
@@ -32,6 +33,9 @@ export default function Sidebar() {
                 <NavLink
                   to={to}
                   end={end}
+                  // Precarga al pasar el mouse / apoyar (ver TabBar).
+                  onPointerDown={() => prefetchRoute(to)}
+                  onPointerEnter={() => prefetchRoute(to)}
                   className="flex min-h-11 items-center gap-3 rounded-inner px-3 py-2.5 transition-colors duration-300 ease-soft"
                   style={({ isActive }) => ({
                     color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',

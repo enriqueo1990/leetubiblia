@@ -71,7 +71,7 @@ function fit(ctx, { number, sub, quote }, format) {
 
 // ¿Entra la frase entera en una portada? Decide si se ofrece el carrusel.
 export async function coverFits(data, format = 'post') {
-  await ensureBrandFont()
+  await ensureBrandFont({ italic: true })
   const ctx = document.createElement('canvas').getContext('2d')
   return fit(ctx, data, formatOf(format)).complete
 }
@@ -178,7 +178,7 @@ function paint(ctx, f, pal, { spine, number, personal }, reveal = null) {
 // lomo; `personal` ("Día 23") es opcional. Devuelve un Blob PNG.
 export async function buildCoverImage({ slug, spine, number, sub, quote, personal, format = 'post', variant = 'color', scale }) {
   format = formatOf(format)
-  await ensureBrandFont()
+  await ensureBrandFont({ italic: true })
   const pal = coverPalette(slug, variant)
   const { canvas, ctx } = makeCanvas(W, FORMAT_H[format], scale)
   const f = fit(ctx, { number, sub, quote }, format)
@@ -219,7 +219,7 @@ export function videoTimeline(wordCount) {
 export async function recordCoverVideo(data, { onProgress } = {}) {
   const mime = videoMimeType()
   if (!mime) throw new Error('no-video')
-  await ensureBrandFont()
+  await ensureBrandFont({ italic: true })
   const format = 'story'
   const pal = coverPalette(data.slug, data.variant ?? 'color')
   // A 1×: grabar 2160×3840 en tiempo real es demasiado para un teléfono.

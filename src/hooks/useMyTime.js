@@ -13,6 +13,39 @@ import {
 // la sesión guardada puede tener user_metadata de antes de un cambio hecho en
 // otro aparato.
 const fetchedByUid = new Map()
+// Pedido en curso por usuario: Hoy y Ajustes (o StrictMode) montan el hook a la
+// vez y antes cada uno hacía su propio getUser.
+const inflightByUid = new Map()
+
+// getUser no es gratis en el arranque: va a la red y retiene el lock del token
+// mientras tanto (supabase.js), así que las consultas de Hoy (lectura, perfil)
+// esperaban detrás. La copia de la sesión en memoria (user_metadata) alcanza para
+// pintar; la del servidor solo corrige si cambió en otro aparato, así que se pide
+// después, con la pantalla ya cargada.
+const SERVER_DELAY_MS = 2500
+
+function fetchServerCopy(uid) {
+  if (inflightByUid.has(uid)) return inflightByUid.get(uid)
+  const run = new Promise((resolve) => {
+    const go = () =>
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          const copy = data?.user?.id === uid ? data.user.user_metadata?.[MY_TIME_META_KEY] ?? null : null
+          if (!fetchedByUid.has(uid)) fetchedByUid.set(uid, copy)
+          resolve(fetchedByUid.get(uid))
+        })
+        .catch(() => resolve(undefined))
+        .finally(() => inflightByUid.delete(uid))
+    const idle = () =>
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? window.requestIdleCallback(go, { timeout: 2000 })
+        : go()
+    setTimeout(idle, SERVER_DELAY_MS)
+  })
+  inflightByUid.set(uid, run)
+  return run
+}
 
 // La preferencia de "Mi tiempo", de la cuenta, con su setter. Ajustes y Hoy
 // quedan en sync (un evento avisa cuando cambia en otra pantalla).
@@ -33,14 +66,9 @@ export function useMyTime(uid) {
   useEffect(() => {
     if (!uid || fetchedByUid.has(uid)) return
     let on = true
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        const copy = data?.user?.id === uid ? data.user.user_metadata?.[MY_TIME_META_KEY] ?? null : null
-        fetchedByUid.set(uid, copy)
-        if (on) setServerCopy(copy)
-      })
-      .catch(() => {})
+    fetchServerCopy(uid).then((copy) => {
+      if (on && copy !== undefined) setServerCopy(copy)
+    })
     return () => {
       on = false
     }

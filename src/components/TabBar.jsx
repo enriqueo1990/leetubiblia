@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { NAV_ITEMS, matchesExtra } from './nav.js'
+import { prefetchRoute } from '../lib/routeImports.js'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useHideOnScroll } from '../hooks/useHideOnScroll.js'
 
@@ -34,6 +35,11 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
         end={end}
         className={`flex flex-col items-center justify-center gap-1 py-2 select-none${tapped ? ' tab-tapped' : ''}`}
         onTouchStart={triggerAnim}
+        // Precarga la pantalla al apoyar el dedo o pasar el mouse: el chunk
+        // llega en los ~100 ms que faltan para el click (si la precarga ociosa
+        // de Layout no lo trajo antes).
+        onPointerDown={() => prefetchRoute(to)}
+        onPointerEnter={() => prefetchRoute(to)}
         onClick={triggerAnim}
         style={({ isActive }) => ({
           color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',

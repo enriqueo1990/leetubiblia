@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useReading } from '../hooks/useReading.js'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
@@ -28,8 +28,6 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import PassageList from '../components/PassageList.jsx'
 import { BookIcon, CameraIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
-import BiblePhotoSheet from '../components/BiblePhotoSheet.jsx'
-import MyTimeFlow from '../components/MyTimeFlow.jsx'
 import TodayCard from '../components/TodayCard.jsx'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
 import { BRAND_SERIF } from '../lib/brandFont.js'
@@ -38,18 +36,28 @@ import { shouldInviteMyTime } from '../lib/myTime.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
 import EmptyState from '../components/EmptyState.jsx'
-import ReflectionSheet from '../components/ReflectionSheet.jsx'
 import TodayExtras from '../components/TodayExtras.jsx'
-import ReminderOffer from '../components/ReminderOffer.jsx'
 import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffer.js'
-import GoalOffer from '../components/GoalOffer.jsx'
-import LibraryMoment from '../components/LibraryMoment.jsx'
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
 import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
+import { readCache, writeCache } from '../lib/memCache.js'
+
+// Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
+// la foto, Mi tiempo) o en un momento puntual: van en chunks aparte para que el
+// primer pintado de Hoy no cargue ni evalúe su código (ni el de lo que arrastran:
+// lienzo para compartir, portadas, la hoja de donar). El precache del service
+// worker las incluye igual (vite.config.js), así andan sin red.
+const importReflectionSheet = () => import('../components/ReflectionSheet.jsx')
+const ReflectionSheet = lazy(importReflectionSheet)
+const BiblePhotoSheet = lazy(() => import('../components/BiblePhotoSheet.jsx'))
+const MyTimeFlow = lazy(() => import('../components/MyTimeFlow.jsx'))
+const ReminderOffer = lazy(() => import('../components/ReminderOffer.jsx'))
+const GoalOffer = lazy(() => import('../components/GoalOffer.jsx'))
+const LibraryMoment = lazy(() => import('../components/LibraryMoment.jsx'))
 
 // Pantalla Hoy — la cara de la app (documento maestro §5.1, README pantalla 1).
 // Se ancla en el día que dicta useReading (displayDay): si vas atrasado, el día
@@ -134,7 +142,10 @@ export default function Hoy() {
 
   // "Tu día": tras leer aparece lo que sigue: la nota y la oración. prayerDeck
   // null = sin cargar; prayed = "oré hoy" de este dispositivo (lib/prayedToday).
-  const [prayerDeck, setPrayerDeck] = useState(null)
+  // Arranca con el mazo de esta sesión (memCache) si lo hay: la fila de oración
+  // aparece junto con el resto en vez de saltar después.
+  const [prayerDeck, setPrayerDeck] = useState(() => (user ? readCache(`deck:${user.id}`) ?? null : null))
+  const deckRequested = useRef(false)
   const [prayed, setPrayed] = useState(() => readPrayedToday(user?.id))
 
   const planId = r.plan?.id
@@ -250,16 +261,27 @@ export default function Hoy() {
 
   // Oración de "Tu día": el mazo se trae cuando el día mostrado ya está leído
   // (los propios primero, como en Mi tiempo). Sin red, la fila no aparece.
+  // Se pide una vez por visita (aunque haya copia: se revalida). Sin bandera de
+  // cancelación: en StrictMode el efecto corre dos veces y la segunda ya no pide,
+  // así que la respuesta de la primera tiene que llegar igual; si la pantalla se
+  // desmontó, el setState no hace nada.
   useEffect(() => {
-    if (!user || !shownDone || aheadDay != null || prayerDeck != null) return
-    let on = true
+    if (!user || !shownDone || aheadDay != null || deckRequested.current) return
+    deckRequested.current = true
     getPrayerDeck(user.id)
-      .then((d) => on && setPrayerDeck([...d.filter((p) => p.mine), ...d.filter((p) => !p.mine)]))
-      .catch(() => on && setPrayerDeck([]))
-    return () => {
-      on = false
-    }
-  }, [user, shownDone, aheadDay, prayerDeck])
+      .then((d) => {
+        const ordered = [...d.filter((p) => p.mine), ...d.filter((p) => !p.mine)]
+        writeCache(`deck:${user.id}`, ordered)
+        setPrayerDeck(ordered)
+      })
+      .catch(() => setPrayerDeck((prev) => prev ?? []))
+  }, [user, shownDone, aheadDay])
+
+  // Con el día leído aparece «Escribir una nota»: su hoja se baja ya, para que al
+  // tocarla abra sin espera.
+  useEffect(() => {
+    if (shownDone) importReflectionSheet()
+  }, [shownDone])
   useEffect(() => {
     const sync = () => setPrayed(readPrayedToday(user?.id))
     sync()
@@ -475,6 +497,8 @@ export default function Hoy() {
     // empieza otro plan).
     if (r.completedCount === 0 && isRecentAccount(profile)) recordFunnel('ob_first_mark')
     r.toggleDay(dayShown)
+    // Lo próximo que se ofrece es la nota del día: su hoja, precargada.
+    importReflectionSheet()
   }
 
   // El respiro de la marca: ~2 s de ✓ dibujado antes de que la pantalla siga.
@@ -891,36 +915,42 @@ export default function Hoy() {
 
       {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
           por vez y al final, sin cortar entre la lectura y lo tuyo. */}
-      {showReminderOffer && (
-        <ReminderOffer
-          onStart={() => setReminderOfferSticky(true)}
-          onClose={() => {
-            setReminderOfferSticky(false)
-            setReminderOfferClosed(true)
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showReminderOffer && (
+          <ReminderOffer
+            onStart={() => setReminderOfferSticky(true)}
+            onClose={() => {
+              setReminderOfferSticky(false)
+              setReminderOfferClosed(true)
+            }}
+          />
+        )}
+      </Suspense>
 
-      {showLibraryMoment && (
-        <LibraryMoment
-          slug={libraryMomentSlug ?? librarySuggestion}
-          streak={r.streak}
-          onAdded={(slug) => {
-            setLibraryMomentSlug(slug)
-            setLibraryMomentSticky(true)
-          }}
-          onClose={() => setLibraryMomentClosed(true)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showLibraryMoment && (
+          <LibraryMoment
+            slug={libraryMomentSlug ?? librarySuggestion}
+            streak={r.streak}
+            onAdded={(slug) => {
+              setLibraryMomentSlug(slug)
+              setLibraryMomentSticky(true)
+            }}
+            onClose={() => setLibraryMomentClosed(true)}
+          />
+        )}
+      </Suspense>
 
-      {showGoalOffer && (
-        <GoalOffer
-          goal={donationGoal}
-          moment={moment}
-          streak={r.streak}
-          onClose={() => setGoalOfferClosed(true)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showGoalOffer && (
+          <GoalOffer
+            goal={donationGoal}
+            moment={moment}
+            streak={r.streak}
+            onClose={() => setGoalOfferClosed(true)}
+          />
+        )}
+      </Suspense>
 
       {showIOSInstallCard && (
         <section className="card mt-6 p-4" aria-labelledby="install-ios-title">
@@ -1040,77 +1070,83 @@ export default function Hoy() {
 
       </div>
 
-      {myTimeOpen && dayShown != null && (
-        <MyTimeFlow
-          refs={refsShown ?? []}
-          doneToday={doneShown}
-          onMarkRead={async () => {
-            if (r.completedCount === 0 && isRecentAccount(profile)) recordFunnel('ob_first_mark')
-            r.toggleDay(dayShown)
-          }}
-          note={note}
-          noteEditable={noteEditable}
-          onSaveNote={async (body) => {
-            const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
-            setNote(row)
-          }}
-          prefs={myTime}
-          reflectionsEnabled={reflectionsEnabled}
-          daysRead={r.completedCount}
-          onPhoto={() => {
-            setMyTimeOpen(false)
-            setPhotoOpen(true)
-          }}
-          onClose={() => setMyTimeOpen(false)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {myTimeOpen && dayShown != null && (
+          <MyTimeFlow
+            refs={refsShown ?? []}
+            doneToday={doneShown}
+            onMarkRead={async () => {
+              if (r.completedCount === 0 && isRecentAccount(profile)) recordFunnel('ob_first_mark')
+              r.toggleDay(dayShown)
+            }}
+            note={note}
+            noteEditable={noteEditable}
+            onSaveNote={async (body) => {
+              const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
+              setNote(row)
+            }}
+            prefs={myTime}
+            reflectionsEnabled={reflectionsEnabled}
+            daysRead={r.completedCount}
+            onPhoto={() => {
+              setMyTimeOpen(false)
+              setPhotoOpen(true)
+            }}
+            onClose={() => setMyTimeOpen(false)}
+          />
+        )}
+      </Suspense>
 
-      {photoOpen && (
-        <BiblePhotoSheet
-          data={{
-            passage: passageLine(refsShown, locale),
-            day: shownDay,
-            daysRead: r.completedCount,
-            streak: r.streak,
-            note: note?.body ?? null,
-          }}
-          onClose={() => setPhotoOpen(false)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {photoOpen && (
+          <BiblePhotoSheet
+            data={{
+              passage: passageLine(refsShown, locale),
+              day: shownDay,
+              daysRead: r.completedCount,
+              streak: r.streak,
+              note: note?.body ?? null,
+            }}
+            onClose={() => setPhotoOpen(false)}
+          />
+        )}
+      </Suspense>
 
-      {reflectOpen && shownDay != null && (
-        <ReflectionSheet
-          planName={r.plan ? planName(t, r.plan) : t('common.plan')}
-          dayNumber={shownDay}
-          initialBody={note?.body ?? ''}
-          editable={noteEditable}
-          shareData={
-            note
-              ? {
-                  spine: t('progreso.view.camino'),
-                  number: fmtISODate(localDateISO(note.created_at), locale, { day: 'numeric', month: 'long' }),
-                  sub: t('share.noteSub', {
-                    plan: r.plan ? planName(t, r.plan) : t('common.plan'),
-                    day: shownDay,
-                  }),
-                  quote: note.body,
-                  filename: `mi-camino-${localDateISO(note.created_at)}.png`,
-                }
-              : null
-          }
-          onClose={() => setReflectOpen(false)}
-          onSave={async (body) => {
-            const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
-            setNote(row)
-            setReflectOpen(false)
-          }}
-          onDelete={async () => {
-            await deleteReflection(user.id, planId, shownDay, cycle)
-            setNote(null)
-            setReflectOpen(false)
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {reflectOpen && shownDay != null && (
+          <ReflectionSheet
+            planName={r.plan ? planName(t, r.plan) : t('common.plan')}
+            dayNumber={shownDay}
+            initialBody={note?.body ?? ''}
+            editable={noteEditable}
+            shareData={
+              note
+                ? {
+                    spine: t('progreso.view.camino'),
+                    number: fmtISODate(localDateISO(note.created_at), locale, { day: 'numeric', month: 'long' }),
+                    sub: t('share.noteSub', {
+                      plan: r.plan ? planName(t, r.plan) : t('common.plan'),
+                      day: shownDay,
+                    }),
+                    quote: note.body,
+                    filename: `mi-camino-${localDateISO(note.created_at)}.png`,
+                  }
+                : null
+            }
+            onClose={() => setReflectOpen(false)}
+            onSave={async (body) => {
+              const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
+              setNote(row)
+              setReflectOpen(false)
+            }}
+            onDelete={async () => {
+              await deleteReflection(user.id, planId, shownDay, cycle)
+              setNote(null)
+              setReflectOpen(false)
+            }}
+          />
+        )}
+      </Suspense>
 
       {confirmUnmark && (
         <ConfirmDialog

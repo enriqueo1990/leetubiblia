@@ -12,6 +12,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { getMyGroups, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
+import { readCache, writeCache } from '../lib/memCache.js'
 import { inputStyle } from '../components/formStyles.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import MyNameField from '../components/MyNameField.jsx'
@@ -218,7 +219,9 @@ export default function Grupos() {
   const navigate = useNavigate()
   const location = useLocation()
   const online = useOnlineStatus()
-  const [groups, setGroups] = useState(null)
+  // Copia de esta sesión (memCache): la lista aparece al instante y load() la
+  // refresca. Crear, unirse o salir de un grupo la invalida en db.js.
+  const [groups, setGroups] = useState(() => (user ? readCache(`grupos:${user.id}`) ?? null : null))
   const [error, setError] = useState(false)
   // Quien llegó desde /lideres aterriza con la hoja de crear grupo abierta
   // (components/LeaderIntentRedirect.jsx). La marca se borra del historial para que
@@ -233,7 +236,9 @@ export default function Grupos() {
     if (!user) return
     setError(false)
     try {
-      setGroups(await getMyGroups(user.id))
+      const gs = await getMyGroups(user.id)
+      setGroups(gs)
+      writeCache(`grupos:${user.id}`, gs)
     } catch {
       setError(true)
     }
@@ -251,7 +256,8 @@ export default function Grupos() {
         <HeaderAction label={t('grupos.addGroup')} onClick={() => setSheet('menu')} disabled={!online} />
       </div>
 
-      {error && <RetryError message={t('grupos.loadError')} onRetry={load} />}
+      {/* Sin red pero con copia: datos + el aviso sin conexión del Layout. */}
+      {error && (online || groups === null) && <RetryError message={t('grupos.loadError')} onRetry={load} />}
       {groups === null && !error && (
         <div className="mt-5"><SkeletonCards count={3} /></div>
       )}

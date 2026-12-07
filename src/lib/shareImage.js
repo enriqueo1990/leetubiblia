@@ -17,7 +17,7 @@ const BOTTOM = H - 80
 const LOGO = 54
 
 export async function buildCompletionImage({ planName, daysRead, longestStreak, startedOn, completedOn, t, locale, scale }) {
-  await ensureBrandFont()
+  await ensureBrandFont({ italic: true })
   const pal = coverPalette(null, 'color')
   const { canvas, ctx } = makeCanvas(W, H, scale)
 

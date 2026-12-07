@@ -173,13 +173,17 @@
   animation: knob-bottom-move 1.5s ease-in-out forwards;
 }
 
-/* Transición de pantalla: fade-in suave al navegar entre rutas */
+/* Transición de pantalla: fade-in suave al navegar entre rutas.
+   fill-mode `backwards` (no `both`): al terminar, el <main> no se queda con un
+   transform aplicado. Un transform en un ancestro vuelve a ese ancestro el
+   contenedor de todo lo `position: fixed` de adentro (hojas, diálogos) y obliga
+   a componer la pantalla entera en su propia capa mientras dure. */
 @keyframes screen-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .screen-enter {
-  animation: screen-in 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  animation: screen-in 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
 }
 /* Entrar a un detalle / volver de él: un deslizamiento corto, no un carrusel. */
 @keyframes screen-push-in {
@@ -190,8 +194,8 @@
   from { opacity: 0; transform: translateX(-14px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.screen-push { animation: screen-push-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
-.screen-pop { animation: screen-pop-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+.screen-push { animation: screen-push-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards; }
+.screen-pop { animation: screen-pop-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards; }
 
 @keyframes prayer-card-in {
   from { opacity: 0; transform: translateY(5px); }

@@ -51,7 +51,7 @@ export async function buildCarouselImages({
   variant = 'color',
   scale,
 }) {
-  await ensureBrandFont()
+  await ensureBrandFont({ italic: true })
   const pal = coverPalette(slug, variant)
   const measure = document.createElement('canvas').getContext('2d')
   const refsH = (refs) =>

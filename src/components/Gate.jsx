@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -6,10 +6,23 @@ import { clearPendingPlan, readPendingPlan } from '../lib/pendingPlan.js'
 import { isExtrasDone } from '../lib/sessionFlags.js'
 import LaunchReady from './LaunchReady.jsx'
 import Preparing from './Preparing.jsx'
-import AuthFlow from '../screens/onboarding/AuthFlow.jsx'
-import AskName from '../screens/onboarding/AskName.jsx'
-import ChoosePlanOnboarding from '../screens/onboarding/ChoosePlanOnboarding.jsx'
-import OnboardingExtras from '../screens/onboarding/OnboardingExtras.jsx'
+
+// El onboarding lo ve una sola vez cada cuenta: va en chunks aparte para que quien
+// ya entró no lo baje ni lo evalúe en cada arranque. Mientras llega, el fallback
+// es Preparing, que no pinta nada mientras el splash sigue arriba (LaunchReady
+// recién avisa cuando la pantalla real montó, así el splash la espera).
+const AuthFlow = lazy(() => import('../screens/onboarding/AuthFlow.jsx'))
+const AskName = lazy(() => import('../screens/onboarding/AskName.jsx'))
+const ChoosePlanOnboarding = lazy(() => import('../screens/onboarding/ChoosePlanOnboarding.jsx'))
+const OnboardingExtras = lazy(() => import('../screens/onboarding/OnboardingExtras.jsx'))
+
+function Step({ children }) {
+  return (
+    <Suspense fallback={<Preparing />}>
+      <LaunchReady>{children}</LaunchReady>
+    </Suspense>
+  )
+}
 
 // Decide qué mostrar según el estado de auth + perfil (documento maestro §5.8):
 //   sin sesión            → bienvenida + código por correo
@@ -81,7 +94,7 @@ export default function Gate({ children }) {
   }, [hasActivePlan])
 
   if (loading) return <Preparing />
-  if (!session) return <LaunchReady><AuthFlow /></LaunchReady>
+  if (!session) return <Step><AuthFlow /></Step>
 
   // Hay sesión pero el perfil no cargó ni hay caché: reintento, no cuelgue.
   if (profileError) {
@@ -92,7 +105,7 @@ export default function Gate({ children }) {
   if (!profile) return <Preparing />
 
   // El nombre solo hace falta para los grupos: se pide al llegar por invitación.
-  if (!profile.display_name && joiningFromInvite) return <LaunchReady><AskName /></LaunchReady>
+  if (!profile.display_name && joiningFromInvite) return <Step><AskName /></Step>
   // El plan elegido ANTES de crear la cuenta se aplica aunque los extras ya figuren
   // hechos (p. ej. una segunda cuenta en el mismo dispositivo).
   const hasPendingPlan = Boolean(readPendingPlan())
@@ -103,12 +116,12 @@ export default function Gate({ children }) {
     (!extrasDone || hasPendingPlan)
   ) {
     return (
-      <LaunchReady>
+      <Step>
         <ChoosePlanOnboarding onSkip={() => setPlanStepDone(true)} />
-      </LaunchReady>
+      </Step>
     )
   }
-  if (!extrasDone) return <LaunchReady><OnboardingExtras onDone={() => setExtrasJustDone(true)} /></LaunchReady>
+  if (!extrasDone) return <Step><OnboardingExtras onDone={() => setExtrasJustDone(true)} /></Step>
 
   return <LaunchReady>{children}</LaunchReady>
 }

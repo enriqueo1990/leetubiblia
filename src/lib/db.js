@@ -3,6 +3,7 @@ import { todayLocalISO, dayNumberFor, localDateISO, longestStreak } from './date
 import { totalDaysRead } from './stats.js'
 import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck } from './prayerExpiry.js'
 import { PLAN_ORDER } from './planCatalog.js'
+import { dropCache } from './memCache.js'
 
 // Las funciones puras de fechas y rachas viven en dateMath.js (sin Supabase, para
 // poder probarlas con node:test). Se re-exportan acá para no tocar los imports.
@@ -41,6 +42,10 @@ function missingCompletedOn(error) {
   // Ambos significan lo mismo para este fallback de compatibilidad.
   return error?.code === '42703' || error?.code === 'PGRST204'
 }
+
+// Las escrituras invalidan la caché en memoria de las listas (lib/memCache.js)
+// recién cuando el servidor confirmó: así la próxima visita no pinta un pedido
+// borrado o un grupo que ya no está, y un fallo no tira la copia buena.
 
 // Helpers de datos de solo lectura del catálogo. Las mutaciones de perfil viven
 // en el contexto de auth (updateProfile). Las de progreso/oración/grupos llegan
@@ -113,28 +118,42 @@ export async function getCompletionMap(userId, planId) {
   )
 }
 
-// Fechas de lectura en TODOS los planes salvo el activo. La racha es del usuario,
-// no del plan: si leíste ayer en otro plan, cambiar de plan no la corta. El plan
-// activo se sigue leyendo de su mapa (que se actualiza en vivo al marcar).
-export async function getOtherReadDates(userId, activePlanId) {
-  let { data, error } = await supabase
-    .from('reading_progress')
-    .select('completed_on')
-    .eq('user_id', userId)
-    .neq('plan_id', activePlanId)
-  if (missingCompletedOn(error)) {
-    const legacy = await supabase
-      .from('reading_progress')
-      .select('completed_at')
-      .eq('user_id', userId)
-      .neq('plan_id', activePlanId)
-    data = legacy.data
-    error = legacy.error
+// Progreso del plan activo + fechas de los demás planes en UNA sola consulta (antes
+// eran dos: getCompletionMap + otra con las fechas de los demás planes). La racha
+// es del usuario, no del plan: si leíste ayer en otro plan, cambiar de plan no la
+// corta; por eso hacen falta también esas fechas. Cada viaje
+// a Supabase en el arranque de Hoy cuesta; las filas son chicas (día + fecha), así
+// que traer todas y separarlas acá sale más barato que dos idas y vueltas.
+// Se pagina de a 1000 (el tope de filas de PostgREST): con años de lecturas en
+// varios planes, cortar en silencio dejaría días leídos como no leídos.
+const PROGRESS_PAGE = 1000
+export async function getReadingProgress(userId, activePlanId) {
+  const fetchAll = async (cols) => {
+    const rows = []
+    for (let from = 0; ; from += PROGRESS_PAGE) {
+      const { data, error } = await supabase
+        .from('reading_progress')
+        .select(cols)
+        .eq('user_id', userId)
+        .order('plan_id')
+        .order('day_number')
+        .range(from, from + PROGRESS_PAGE - 1)
+      if (error) return { error }
+      rows.push(...data)
+      if (data.length < PROGRESS_PAGE) return { data: rows }
+    }
   }
+  let { data, error } = await fetchAll('plan_id, day_number, completed_on')
+  if (missingCompletedOn(error)) ({ data, error } = await fetchAll('plan_id, day_number, completed_at'))
   if (error) throw dbError(error)
-  return new Set(
-    (data ?? []).map((r) => r.completed_on ?? (r.completed_at ? localDateISO(r.completed_at) : null)).filter(Boolean)
-  )
+  const completions = new Map()
+  const otherDates = new Set()
+  for (const r of data) {
+    const date = r.completed_on ?? (r.completed_at ? localDateISO(r.completed_at) : null)
+    if (r.plan_id === activePlanId) completions.set(r.day_number, date)
+    else if (date) otherDates.add(date)
+  }
+  return { completions, otherDates }
 }
 
 // Marca un día como leído. Idempotente (UNIQUE user+plan+day; ignora duplicados).
@@ -182,6 +201,7 @@ export async function markDaysRead(userId, planId, hasta) {
     error = legacy.error
   }
   if (error) throw dbError(error)
+  dropCache('reading:')
 }
 
 // Desmarca un día (para el heatmap interactivo de Progreso).
@@ -208,6 +228,7 @@ export async function unmarkDaysFrom(userId, planId, desde) {
     .eq('plan_id', planId)
     .gte('day_number', desde)
   if (error) throw dbError(error)
+  dropCache('reading:')
 }
 
 // Guarda el logro de plan terminado. Idempotente por día (unique user+plan+fecha):
@@ -235,6 +256,7 @@ export async function clearPlanProgress(userId, planId) {
     .eq('user_id', userId)
     .eq('plan_id', planId)
   if (error) throw dbError(error)
+  dropCache('reading:')
 }
 
 // Planes terminados (logros), más recientes primero. Cada registro es una vez que
@@ -352,12 +374,14 @@ export async function getGroupDetail(groupId) {
 export async function createGroup(name) {
   const { data, error } = await supabase.rpc('create_group', { p_name: name })
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
   return data
 }
 
 export async function joinGroupByCode(code) {
   const { data, error } = await supabase.rpc('join_group_by_code', { p_code: code })
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
   // Código inexistente: el RPC puede devolver null o una fila con id null
   // (RETURNS TABLE sin matches). Normalizamos a null para que ningún caller
   // navegue a /grupos/null creyendo que se unió.
@@ -383,6 +407,7 @@ export async function regenerateInviteCode(groupId) {
 export async function removeMember(groupId, userId) {
   const { error } = await supabase.rpc('remove_member', { p_group_id: groupId, p_user_id: userId })
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
 }
 
 // Salir de un grupo (no-owner): borra la propia membresía. La RLS lo permite
@@ -395,6 +420,7 @@ export async function leaveGroup(groupId, userId) {
     .eq('group_id', groupId)
     .eq('user_id', userId)
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
 }
 
 // Elimina el grupo (solo el administrador: lo exige la policy `groups owner delete`).
@@ -403,6 +429,7 @@ export async function leaveGroup(groupId, userId) {
 export async function deleteGroup(groupId) {
   const { data, error } = await supabase.from('groups').delete().eq('id', groupId).select('id')
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
   if (!data?.length) throw new Error('No se pudo eliminar el grupo')
 }
 
@@ -443,25 +470,21 @@ export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   if (error) throw dbError(error)
   // RLS ya limita a pedidos de grupos donde soy miembro. Solo activos: los
   // respondidos viven en Testimonios, no se acumulan en "De mis grupos".
+  // Nombres de autores e intercesiones no dependen entre sí: van en paralelo
+  // (antes eran dos viajes seguidos después del primero).
   const authorIds = [...new Set(data.map((p) => p.user_id))]
-  let names = {}
-  if (authorIds.length) {
-    const { data: profs, error: pe } = await supabase
-      .from('profiles')
-      .select('id, display_name')
-      .in('id', authorIds)
-    if (pe) throw pe
-    names = Object.fromEntries(profs.map((p) => [p.id, p.display_name]))
-  }
-
-  let countMap = {}
-  if (data.length) {
-    const { data: ints } = await supabase
-      .from('prayer_intercessions')
-      .select('prayer_id')
-      .in('prayer_id', data.map((p) => p.id))
-    for (const r of ints ?? []) countMap[r.prayer_id] = (countMap[r.prayer_id] || 0) + 1
-  }
+  const [profRes, intsRes] = await Promise.all([
+    authorIds.length
+      ? supabase.from('profiles').select('id, display_name').in('id', authorIds)
+      : { data: [] },
+    data.length
+      ? supabase.from('prayer_intercessions').select('prayer_id').in('prayer_id', data.map((p) => p.id))
+      : { data: [] },
+  ])
+  if (profRes.error) throw profRes.error
+  const names = Object.fromEntries((profRes.data ?? []).map((p) => [p.id, p.display_name]))
+  const countMap = {}
+  for (const r of intsRes.data ?? []) countMap[r.prayer_id] = (countMap[r.prayer_id] || 0) + 1
   return data.map((p) => ({
     ...p,
     author_name: names[p.user_id] || null,
@@ -489,6 +512,7 @@ export async function createPrayer({ userId, title, description, visibility, gro
   if (categoryId) row.category_id = categoryId
   const { data, error } = await supabase.from('prayer_requests').insert(row).select().single()
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
   return data
 }
 
@@ -500,12 +524,14 @@ export async function updatePrayer(id, patch) {
     .select()
     .single()
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
   return data
 }
 
 export async function deletePrayer(id) {
   const { error } = await supabase.from('prayer_requests').delete().eq('id', id)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Categorías propias de pedidos (migración 0045): dos niveles como mucho.
@@ -528,6 +554,7 @@ export async function createPrayerCategory({ name, parentId = null }) {
     .select('id, name, parent_id, created_at')
     .single()
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
   return data
 }
 
@@ -537,11 +564,13 @@ export async function updatePrayerCategory(id, { name, parentId }) {
     .update({ name: name.trim(), parent_id: parentId ?? null })
     .eq('id', id)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 export async function deletePrayerCategory(id) {
   const { error } = await supabase.from('prayer_categories').delete().eq('id', id)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Eliminar cuenta (Tarea 7 — RPC security definer, ver migración 0006).
@@ -660,6 +689,7 @@ export async function getPrivateAnswer(prayerId) {
 export async function deletePrivateAnswer(prayerId) {
   const { error } = await supabase.from('prayer_answer_private').delete().eq('prayer_id', prayerId)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Historia del pedido: actualizaciones del autor, más antiguas primero
@@ -682,6 +712,7 @@ export async function addPrayerUpdate(prayerId, userId, body) {
     .select()
     .single()
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
   return data
 }
 
@@ -689,6 +720,7 @@ export async function addPrayerUpdate(prayerId, userId, body) {
 export async function deletePrayerUpdate(id) {
   const { error } = await supabase.from('prayer_updates').delete().eq('id', id)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Marca "estoy orando por esto". Idempotente (UNIQUE prayer+user).
@@ -700,6 +732,7 @@ export async function addIntercession(prayerId, userId) {
       { onConflict: 'prayer_id,user_id', ignoreDuplicates: true }
     )
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Retira la propia intercesión.
@@ -710,6 +743,7 @@ export async function removeIntercession(prayerId, userId) {
     .eq('prayer_id', prayerId)
     .eq('user_id', userId)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Pedidos activos propios con más de `days` días sin acompañarse (contados desde
@@ -782,6 +816,7 @@ export async function markPrayerReviewed(id) {
     .update(reviewedPatch(current))
     .eq('id', id)
   if (error) throw dbError(error)
+  dropCache('oracion:', 'deck:')
 }
 
 // Testimonios de un grupo: pedidos compartidos, respondidos y marcados para
@@ -848,6 +883,7 @@ export async function getGroup(groupId) {
 export async function renameGroup(groupId, name) {
   const { error } = await supabase.rpc('rename_group', { p_group_id: groupId, p_name: name })
   if (error) throw dbError(error)
+  dropCache('grupos:', 'oracion:', 'deck:')
 }
 
 // Cada cuánto se junta el grupo: meeting = { every: 1–12, unit: 'week'|'month' }

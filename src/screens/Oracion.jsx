@@ -16,6 +16,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
 import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import SectionLabel from '../components/SectionLabel.jsx'
+import { readCache, writeCache } from '../lib/memCache.js'
 
 // Oración (documento maestro §5.4, README pantalla 4).
 
@@ -133,12 +134,16 @@ export default function Oracion() {
     setSearchParams(key === 'groups' ? { tab: 'grupos' } : {}, { replace: true })
   }
   const backHere = seg === 'groups' ? '/oracion?tab=grupos' : '/oracion'
-  const [mine, setMine] = useState(null)
-  const [groupPrayers, setGroupPrayers] = useState(null)
-  const [groups, setGroups] = useState([])
+  // Lo último que se trajo en esta sesión (memCache): volver a la pestaña pinta la
+  // lista al instante y load() la refresca por detrás. Crear, editar o borrar
+  // invalida la copia en db.js, así nunca se ve un pedido que ya no está.
+  const [cached] = useState(() => (user ? readCache(`oracion:${user.id}`) : undefined))
+  const [mine, setMine] = useState(cached?.mine ?? null)
+  const [groupPrayers, setGroupPrayers] = useState(cached?.groupPrayers ?? null)
+  const [groups, setGroups] = useState(cached?.groups ?? [])
   const [sheet, setSheet] = useState(null) // { mode, prayer?, categoryId? } | null
-  const [categories, setCategories] = useState([])
-  const [categoriesReady, setCategoriesReady] = useState(false)
+  const [categories, setCategories] = useState(cached?.categories ?? [])
+  const [categoriesReady, setCategoriesReady] = useState(cached?.categoriesReady ?? false)
   const [answeredOpen, setAnsweredOpen] = useState(false)
   const [answeredAll, setAnsweredAll] = useState(false)
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
@@ -160,6 +165,13 @@ export default function Oracion() {
       setMine(m)
       setGroupPrayers(g)
       setGroups(gr)
+      writeCache(`oracion:${user.id}`, {
+        mine: m,
+        groupPrayers: g,
+        groups: gr,
+        categories: cats ?? [],
+        categoriesReady: cats !== null,
+      })
     } catch {
       setError(true)
     }
@@ -264,7 +276,9 @@ export default function Oracion() {
 
       <Segmented label={t('oracion.title')} className="mt-5" options={SEGMENTS} value={seg} onChange={changeSeg} />
 
-      {error && <RetryError message={t('oracion.loadError')} onRetry={load} />}
+      {/* Sin red pero con la copia de esta sesión: se muestran los datos y el
+          aviso de sin conexión del Layout, en vez de un error que tapa la lista. */}
+      {error && (online || mine === null) && <RetryError message={t('oracion.loadError')} onRetry={load} />}
 
       {/* Míos */}
       {seg === 'mine' && (

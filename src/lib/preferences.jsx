@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { useTheme } from '../hooks/useTheme.js'
 import { useTextSize } from '../hooks/useTextSize.js'
 import { useAccent } from '../hooks/useAccent.js'
@@ -18,8 +18,36 @@ export function PreferencesProvider({ children }) {
   const accent = useAccent()
   const locale = useLocale()
   const bibleProvider = useBibleProvider()
+  // Cada hook devuelve un objeto nuevo en cada render; se memoriza por sus campos
+  // para que los componentes que llaman a usePreferences() (t()) no se
+  // re-rendericen salvo que cambie una preferencia de verdad.
+  const { themePref, setTheme, resolvedMode } = theme
+  const { textSize: size, setTextSize } = textSize
+  const { accent: accentKey, setAccent, accents } = accent
+  const { locale: lang, setLocale, locales, t } = locale
+  const { bibleProvider: provider, setBibleProvider, bibleProviders } = bibleProvider
+  const value = useMemo(
+    () => ({
+      themePref,
+      setTheme,
+      resolvedMode,
+      textSize: size,
+      setTextSize,
+      accent: accentKey,
+      setAccent,
+      accents,
+      locale: lang,
+      setLocale,
+      locales,
+      t,
+      bibleProvider: provider,
+      setBibleProvider,
+      bibleProviders,
+    }),
+    [themePref, setTheme, resolvedMode, size, setTextSize, accentKey, setAccent, accents, lang, setLocale, locales, t, provider, setBibleProvider, bibleProviders]
+  )
   return (
-    <PreferencesContext.Provider value={{ ...theme, ...textSize, ...accent, ...locale, ...bibleProvider }}>
+    <PreferencesContext.Provider value={value}>
       {children}
     </PreferencesContext.Provider>
   )

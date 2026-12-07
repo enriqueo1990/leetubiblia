@@ -156,20 +156,46 @@ const ROOT_DIV = '<div id="root"></div>'
 const SPLASH_CSS_START = '      #ltb-splash {'
 
 let latestClientBundle = null
+// <link rel="preconnect"> a Supabase de index.html (con su salto de línea).
+const SUPABASE_PRECONNECT = /\n\s*<link rel="preconnect" href="[^"]*" crossorigin data-ltb-supabase \/>/
 
-// Cierre transitivo de imports estáticos desde el entry, PrivateRoot y Hoy:
-// garantiza que el arranque offline tras actualizar incluya cada chunk crítico
-// sin mantener listas manuales ni precachear chunks pesados (heic, Admin, etc.).
+// Cierre transitivo de imports estáticos desde el entry, PrivateRoot, Hoy y las
+// otras tres pestañas (+ el hub de Lecturas): garantiza que el arranque offline
+// tras actualizar incluya cada chunk crítico, y que cambiar de pestaña sin red
+// funcione desde la instalación, sin mantener listas manuales ni precachear
+// chunks pesados (heic, Admin, etc.). Las pestañas se precargan igual en ocioso
+// (src/lib/routeImports.js): tenerlas en el precache evita bajarlas dos veces.
+//
+// Hoy carga sus hojas y ofertas con lazy() (ReflectionSheet, Mi tiempo, la foto…):
+// sus imports dinámicos DIRECTOS también entran, con su cierre estático, para que
+// marcar leído y escribir la nota anden sin red como antes de partirlas.
+const CRITICAL_SCREENS = ['Hoy', 'Oracion', 'Grupos', 'Progreso', 'Lecturas'].map((s) => `/src/screens/${s}.jsx`)
 function criticalPrecacheFiles(bundle) {
   const files = new Set()
   if (!bundle) return files
-  const roots = Object.values(bundle).filter(
+  const chunks = Object.values(bundle).filter((chunk) => chunk.type === 'chunk')
+  // Se busca por los módulos que contiene el chunk y no por facadeModuleId: Rollup
+  // lo deja en null cuando el chunk de una pantalla no tiene una fachada única
+  // (pasó con Hoy al compartir su import con la precarga), y la pantalla quedaba
+  // fuera del precache sin ningún aviso.
+  const holds = (chunk, test) => chunk.moduleIds.some(test)
+  const roots = chunks.filter(
     (chunk) =>
-      chunk.type === 'chunk' &&
-      (chunk.isEntry ||
-        chunk.facadeModuleId?.endsWith('/src/PrivateRoot.jsx') ||
-        chunk.facadeModuleId?.endsWith('/src/screens/Hoy.jsx'))
+      chunk.isEntry ||
+      holds(chunk, (id) => id.endsWith('/src/PrivateRoot.jsx')) ||
+      holds(chunk, (id) => CRITICAL_SCREENS.some((s) => id.endsWith(s))) ||
+      // El onboarding (lazy en Gate.jsx) también: antes viajaba dentro de
+      // PrivateRoot; sin red, una sesión vencida tiene que poder mostrar la bienvenida.
+      holds(chunk, (id) => id.includes('/src/screens/onboarding/'))
   )
+  const hoy = chunks.find((chunk) => holds(chunk, (id) => id.endsWith('/src/screens/Hoy.jsx')))
+  if (!hoy) throw new Error('[pwa-precache] No encuentro el chunk de Hoy en el bundle.')
+  for (const s of CRITICAL_SCREENS) {
+    if (!chunks.some((chunk) => holds(chunk, (id) => id.endsWith(s)))) {
+      throw new Error(`[pwa-precache] No encuentro ${s} en el bundle.`)
+    }
+  }
+  roots.push(...hoy.dynamicImports.map((f) => bundle[f]).filter(Boolean))
   const visit = (fileName) => {
     if (files.has(fileName)) return
     const chunk = bundle[fileName]
@@ -200,7 +226,13 @@ function landingHtmlPlugin() {
       async handler() {
         const root = resolved.root
         const outDir = resolve(root, resolved.build.outDir)
-        const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
+        let html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
+        // Build sin VITE_SUPABASE_URL: Vite deja el %…% literal. Se quita el
+        // preconnect en vez de publicar un href roto.
+        if (html.includes('%VITE_SUPABASE_URL%')) {
+          html = html.replace(SUPABASE_PRECONNECT, '')
+          writeFileSync(resolve(outDir, 'index.html'), html)
+        }
 
         // Plantilla sin splash: se le quita el div y las reglas CSS del splash (se
         // conservan las del fondo de html/body, que evitan el fogonazo blanco).
@@ -213,7 +245,12 @@ function landingHtmlPlugin() {
             '[ltb-landing-html] No encuentro el splash (#ltb-splash) / #root / sus estilos en dist/index.html: ¿cambió index.html?'
           )
         }
-        const template = html.slice(0, cssAt) + html.slice(cssEnd, splashAt) + html.slice(rootAt)
+        // Las landings no hablan con Supabase (Root.jsx): el preconnect de la app
+        // solo gastaría un apretón de manos TLS en datos móviles.
+        const template = (html.slice(0, cssAt) + html.slice(cssEnd, splashAt) + html.slice(rootAt)).replace(
+          SUPABASE_PRECONNECT,
+          ''
+        )
 
         // Reemplazamos SOLO el bloque entre los marcadores SEO:start/SEO:end (el
         // JSON-LD y el resto del <head> se conservan). Si faltan, fallamos ruidoso.
@@ -353,7 +390,10 @@ export default defineConfig({
           // así no entra en el precache ni en el arranque; se baja al usarse
           // (ver src/lib/heic.js) y lo guarda la caché ltb-app-code.
           if (id.includes('heic-to')) return 'heic'
-          if (id.includes('@supabase')) return 'vendor-supabase'
+          // iceberg-js lo arrastra @supabase/storage-js: sin esto caía en `vendor`,
+          // que el entry precarga (modulepreload) aun en las landings, que no usan
+          // Supabase. Con el resto del cliente solo baja cuando se entra a la app.
+          if (id.includes('@supabase') || id.includes('iceberg-js')) return 'vendor-supabase'
           if (id.includes('react')) return 'vendor-react'
           return 'vendor'
         },

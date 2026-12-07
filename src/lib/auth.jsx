@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { supabase } from './supabase.js'
 import { recordDiag } from './diag.js'
 import { unsubscribeFromPush } from './push.js'
 import { clearOfflineData } from './offline.js'
 import { clearSessionFlags } from './sessionFlags.js'
+import { clearCache } from './memCache.js'
 
 // Contexto de autenticación. Expone la sesión, el perfil del usuario y las
 // acciones de auth (magic link, sign out). El onboarding decide qué pantalla
@@ -308,8 +309,12 @@ export function AuthProvider({ children }) {
     return supabase.auth.verifyOtp({ email, token, type: 'email' })
   }, [])
 
+  // Las acciones dependen solo del id (no del objeto sesión, que cambia con cada
+  // renovación del token): así su identidad es estable y los efectos de las
+  // pantallas que las usan no se re-disparan cada hora.
+  const uid = session?.user?.id ?? null
+
   const signOut = useCallback(async () => {
-    const uid = session?.user?.id
     // Desvincular el endpoint mientras la sesión todavía autoriza su DELETE.
     // Así este dispositivo no recibe pedidos privados después de salir.
     if (uid) await unsubscribeFromPush(uid)
@@ -324,47 +329,56 @@ export function AuthProvider({ children }) {
     }
     clearLastUser()
     clearSessionFlags(uid)
+    // Las listas en memoria (pedidos, grupos, lectura) no pasan a la próxima cuenta.
+    clearCache()
     offlineAuthRef.current = false
     setOfflineAuth(false)
     lastUid.current = null
     setProfile(null)
     setProfileError(false)
-  }, [session])
+  }, [uid])
 
   // Actualiza campos del perfil y refresca el estado local.
   const updateProfile = useCallback(
     async (patch) => {
-      if (!session?.user?.id) return { error: new Error('Sin sesión') }
+      if (!uid) return { error: new Error('Sin sesión') }
       const { data, error } = await supabase
         .from('profiles')
         .update(patch)
-        .eq('id', session.user.id)
+        .eq('id', uid)
         .select()
         .single()
       if (!error) {
         setProfile(data)
-        writeCachedProfile(session.user.id, data)
+        writeCachedProfile(uid, data)
       }
       return { data, error }
     },
-    [session]
+    [uid]
   )
 
-  const value = {
-    session,
-    user: session?.user ?? null,
-    profile,
-    loading,
-    profileError,
-    signInWithEmail,
-    verifyEmailCode,
-    signOut,
-    updateProfile,
-    refreshProfile: () => loadProfile(session?.user?.id),
-    offlineAuth,
-    // Había una sesión en este dispositivo y ya no es válida: la bienvenida avisa.
-    sessionExpired: !loading && !session && !!readLastUser(),
-  }
+  const refreshProfile = useCallback(() => loadProfile(uid), [loadProfile, uid])
+
+  // Valor memorizado: el proveedor solo re-renderiza a sus consumidores cuando
+  // cambia algo de esto, no en cada render del árbol de arriba.
+  const value = useMemo(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      profile,
+      loading,
+      profileError,
+      signInWithEmail,
+      verifyEmailCode,
+      signOut,
+      updateProfile,
+      refreshProfile,
+      offlineAuth,
+      // Había una sesión en este dispositivo y ya no es válida: la bienvenida avisa.
+      sessionExpired: !loading && !session && !!readLastUser(),
+    }),
+    [session, profile, loading, profileError, signInWithEmail, verifyEmailCode, signOut, updateProfile, refreshProfile, offlineAuth]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -10,6 +10,10 @@
     <meta name="apple-mobile-web-app-title" content="Lee Tu Biblia" />
     <!-- theme_color inicial; useTheme lo actualiza en vivo según el modo -->
     <meta name="theme-color" content="#FAF8F4" />
+    <!-- Abre la conexión (DNS + TLS) con Supabase mientras baja el JS: la sesión y
+         el perfil del arranque ya no la pagan. Vite reemplaza la variable al
+         construir; las landings lo quitan (vite.config.js, ltb-landing-html). -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin data-ltb-supabase />
     <!-- Único splash de arranque: completa libro, versículo y referencia mientras
          React prepara la pantalla real detrás. Se retira cuando la pantalla está
          lista; la transición CSS evita mostrar contenido incompleto. -->

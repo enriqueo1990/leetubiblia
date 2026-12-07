@@ -3,8 +3,7 @@ import { useAuth } from '../lib/auth.jsx'
 import {
   getPlan,
   getPlanDay,
-  getCompletionMap,
-  getOtherReadDates,
+  getReadingProgress,
   dayNumberFor,
   firstUnreadDay,
   computeDateStreak,
@@ -22,6 +21,7 @@ import {
   getDismissedBehind,
   setDismissedBehind,
 } from '../lib/offline.js'
+import { readCache, writeCache, wasDropped } from '../lib/memCache.js'
 
 // Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
 // calendario (decidido con Enrique, 2026-07-08):
@@ -73,6 +73,43 @@ function rebuildCompletedMap(cached) {
   return map
 }
 
+const cacheKey = (userId, planId) => `reading:${userId}:${planId}`
+
+// Lo que se puede pintar al montar sin esperar a la red. Primero la copia en
+// memoria (al ir y volver entre pestañas, con los Map ya armados); si no hay, el
+// snapshot de disco de offline.js (arranque en frío). Solo vale si es del mismo
+// plan, con el mismo inicio y de HOY: el ancla y las refs dependen de la fecha,
+// y una copia de ayer mostraría la lectura equivocada hasta que llegue la red.
+// Si una escritura de afuera (Ajustes, detalle del plan) invalidó la lectura, el
+// snapshot de disco quedó viejo y no se usa para pintar.
+function initialSnapshot(userId, planId, planStart) {
+  if (!userId || !planId || !planStart) return null
+  const key = cacheKey(userId, planId)
+  const today = todayLocalISO()
+  const mem = readCache(key)
+  if (mem) return mem.planStart === planStart && mem.date === today ? mem : null
+  if (wasDropped(key)) return null
+  const snap = getCachedReading(userId)
+  if (
+    !snap ||
+    snap.planStart !== planStart ||
+    snap.snapshotDate !== today ||
+    snap.plan?.id !== planId ||
+    !Array.isArray(snap.todayRefs)
+  ) {
+    return null
+  }
+  return {
+    plan: snap.plan,
+    todayRefs: snap.todayRefs,
+    completedMap: rebuildCompletedMap(snap.completed),
+    otherDates: new Set(Array.isArray(snap.otherDates) ? snap.otherDates : []),
+    anchorDay: snap.anchorDay ?? null,
+    planStart,
+    date: today,
+  }
+}
+
 // Estado de lectura del plan activo del usuario. Centraliza la regla canónica de
 // day_number y las acciones (marcar/desmarcar, reprogramar). Soporta offline:
 // cachea el contenido de Hoy y encola el marcado para sincronizar al reconectar.
@@ -81,29 +118,32 @@ export function useReading() {
   const planId = profile?.active_plan_id ?? null
   const planStart = profile?.plan_start_date ?? null
 
-  const [plan, setPlan] = useState(null)
-  const [todayRefs, setTodayRefs] = useState(null)
+  // Con copia válida se arranca con datos (loading=false) y load() revalida por
+  // detrás sin volver al esqueleto: Hoy aparece de una tras el splash.
+  const [init] = useState(() => initialSnapshot(user?.id, planId, planStart))
+  const [plan, setPlan] = useState(init?.plan ?? null)
+  const [todayRefs, setTodayRefs] = useState(init?.todayRefs ?? null)
   // Map day_number → fecha local en que se marcó. Sus claves son los "días leídos"
   // (se usa como un Set vía .has/.size) y sus valores alimentan la racha real.
-  const [completedMap, setCompletedMap] = useState(new Map())
+  const [completedMap, setCompletedMap] = useState(() => init?.completedMap ?? new Map())
   // Fechas de lectura de los demás planes (ver readDates). La ref permite que el
   // snapshot offline las incluya sin cambiar la firma de persistSnapshot.
-  const [otherDates, setOtherDatesState] = useState(() => new Set())
-  const otherDatesRef = useRef(new Set())
+  const [otherDates, setOtherDatesState] = useState(() => init?.otherDates ?? new Set())
+  const otherDatesRef = useRef(init?.otherDates ?? new Set())
   const setOtherDates = useCallback((set) => {
     otherDatesRef.current = set
     setOtherDatesState(set)
   }, [])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!init)
   // Para qué usuario+plan ya hay datos en pantalla: las recargas (volver online,
   // reprogramar) no vuelven a mostrar el skeleton, solo la primera carga.
-  const loadedKey = useRef(null)
+  const loadedKey = useRef(init ? cacheKey(user.id, planId) : null)
   const [offline, setOffline] = useState(!isOnline())
   // Nivel de atraso en el que el usuario descartó el banner (0 = no descartado).
   const [dismissedBehind, setDismissedBehindState] = useState(0)
   // Día ancla de Hoy. Se FIJA al cargar (no salta a mitad de sesión al marcar);
   // se recalcula al recargar / reprogramar. Ver computeAnchorDay.
-  const [anchorDay, setAnchorDay] = useState(null)
+  const [anchorDay, setAnchorDay] = useState(init?.anchorDay ?? null)
   // Feedback de reprogramar (requiere conexión): busy y último fallo.
   const [reprogramando, setReprogramando] = useState(false)
   const [reprogramarError, setReprogramarError] = useState(false)
@@ -145,6 +185,19 @@ export function useReading() {
   const persistSnapshot = useCallback(
     (planRow, refs, map, anchor) => {
       if (!user) return
+      // La copia en memoria (otras pantallas que montan useReading) y la de disco
+      // (offline / arranque) se actualizan juntas, también al marcar.
+      if (planId && planRow) {
+        writeCache(cacheKey(user.id, planId), {
+          plan: planRow,
+          todayRefs: refs,
+          completedMap: map,
+          otherDates: otherDatesRef.current,
+          anchorDay: anchor,
+          planStart,
+          date: todayLocalISO(),
+        })
+      }
       cacheReading(user.id, {
         plan: planRow,
         todayRefs: refs,
@@ -162,7 +215,7 @@ export function useReading() {
         snapshotDate: todayLocalISO(),
       })
     },
-    [user, planStart]
+    [user, planId, planStart]
   )
 
   const load = useCallback(async () => {
@@ -170,18 +223,15 @@ export function useReading() {
       setLoading(false)
       return
     }
-    const key = `${user.id}:${planId}`
+    const key = cacheKey(user.id, planId)
     if (loadedKey.current !== key) setLoading(true)
     try {
       // Sincronizar pendientes antes de leer, para no pisar lo encolado.
       await flushQueue(user.id)
 
-      const [planRow, map, others] = await Promise.all([
-        getPlan(planId),
-        getCompletionMap(user.id, planId),
-        // Si solo esto falla no es "sin conexión": se sigue con lo que hay.
-        getOtherReadDates(user.id, planId).catch(() => null),
-      ])
+      const [planRow, progress] = await Promise.all([getPlan(planId), getReadingProgress(user.id, planId)])
+      const map = progress.completions
+      const others = progress.otherDates
       const calDay = dayNumberFor(planStart)
       const anchor = computeAnchorDay(map, calDay, planRow.duration_days)
       let refs = []
