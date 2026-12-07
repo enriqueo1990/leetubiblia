@@ -1,0 +1,143 @@
+/* Lee Tu Biblia · Sistema de diseño — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg-app: #FAF8F4;
+  --surface: #FFFFFF;
+  --surface-alt: #F6F3EE;
+  --segment-track: #EFEBE4;
+  --segment-active: #FFFFFF;
+  --text-primary: #1F1B16;
+  --text-soft: #5C564D;
+  --hairline: #E4DED5;
+  --control-border: #8A8378;
+  --placeholder: #8A8378;
+  --faint: #B9B2A7;
+  --faint-2: #DAD3C8;
+  --danger: #C23B32;
+  --on-danger: #FFFFFF;
+  --scrim: rgba(31, 27, 22, 0.32);
+  --tabbar-bg: rgba(250, 248, 244, 0.82);
+  --accent: #5B9FDF;
+  --accent-action: #2B6CB0;
+  --accent-ink: #436a8f;
+  --accent-tint: rgba(91, 159, 223, 0.15);
+  --accent-tint-nav: rgba(91, 159, 223, 0.13);
+  --on-accent: #FFFFFF;
+  --brand-blue: #2B6CB0;
+  --accent-sky: #5B9FDF;
+  --accent-sky-action: #2B6CB0;
+  --accent-sky-ink: #436a8f;
+  --accent-lavender: #9F8BD4;
+  --accent-lavender-action: #6650A4;
+  --accent-lavender-ink: #6c5e88;
+  --accent-pink: #D585A8;
+  --accent-pink-action: #A63D70;
+  --accent-pink-ink: #8c5b6e;
+  --accent-mint: #57B795;
+  --accent-mint-action: #227A5B;
+  --accent-mint-ink: #417962;
+  --accent-coral: #E2906C;
+  --accent-coral-action: #A84E32;
+  --accent-coral-ink: #94614a;
+  --accent-aqua: #49B0B8;
+  --accent-aqua-action: #1F747C;
+  --accent-aqua-ink: #387477;
+  --accent-sepia: #A88B6A;
+  --accent-sepia-action: #765A3D;
+  --accent-sepia-ink: #715e48;
+  --accent-olive: #8C8A5E;
+  --accent-olive-action: #65682F;
+  --accent-olive-ink: #605e41;
+  --shadow-card: 0 1px 2px rgba(28, 28, 30, 0.05), 0 6px 20px rgba(28, 28, 30, 0.06);
+  --shadow-overlay: 0 10px 40px rgba(28, 28, 30, 0.22);
+}
+[data-theme="dark"] {
+  --bg-app: #131517;
+  --surface: #1C1F22;
+  --surface-alt: #262A2E;
+  --segment-track: #262A2E;
+  --segment-active: #353A40;
+  --text-primary: #F1F1EE;
+  --text-soft: #A4A8AD;
+  --hairline: #2C3136;
+  --control-border: #6B7177;
+  --placeholder: #767C83;
+  --faint: #363B41;
+  --faint-2: #565C63;
+  --danger: #FF6B5E;
+  --on-danger: #131517;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --tabbar-bg: rgba(19, 21, 23, 0.72);
+  --accent: #8FBFEC;
+  --accent-action: #2B6CB0;
+  --accent-ink: #b6d3ed;
+  --accent-tint: rgba(143, 191, 236, 0.18);
+  --accent-tint-nav: rgba(143, 191, 236, 0.18);
+  --on-accent: #FFFFFF;
+  --brand-blue: #2B6CB0;
+  --accent-sky: #8FBFEC;
+  --accent-sky-action: #2B6CB0;
+  --accent-sky-ink: #b6d3ed;
+  --accent-lavender: #BCA9E6;
+  --accent-lavender-action: #6650A4;
+  --accent-lavender-ink: #d1c6e9;
+  --accent-pink: #ECA9C6;
+  --accent-pink-action: #A63D70;
+  --accent-pink-ink: #eec6d6;
+  --accent-mint: #82D0B1;
+  --accent-mint-action: #227A5B;
+  --accent-mint-ink: #aeddc9;
+  --accent-coral: #F1B095;
+  --accent-coral-action: #A84E32;
+  --accent-coral-ink: #f1cab9;
+  --accent-aqua: #79CFD5;
+  --accent-aqua-action: #1F747C;
+  --accent-aqua-ink: #a9dddf;
+  --accent-sepia: #C2A57E;
+  --accent-sepia-action: #765A3D;
+  --accent-sepia-ink: #d5c3ab;
+  --accent-olive: #ABA876;
+  --accent-olive-action: #65682F;
+  --accent-olive-ink: #c7c5a6;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-12: 48px;
+  --radius-cover: 6px;
+  --radius-pill: 8px;
+  --radius-segment: 10px;
+  --radius-input: 14px;
+  --radius-card: 20px;
+  --radius-container: 24px;
+  --radius-full: 9999px;
+  --touch-target: 44px;
+  --tabbar-height: 56px;
+  --avatar: 40px;
+  --empty-icon: 72px;
+  --content-max: 600px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+}
+.display { font-family: var(--font-serif); font-size: 38px; line-height: 1.2; font-weight: 500; letter-spacing: -0.4px; }
+.display-sm { font-family: var(--font-serif); font-size: 31px; line-height: 1.2; font-weight: 500; letter-spacing: -0.3px; }
+.book-text { font-family: var(--font-serif); font-size: 19px; line-height: 1.6; font-weight: 400; }
+.screen-title { font-family: var(--font-sans); font-size: 30px; line-height: 1.2; font-weight: 700; }
+.detail-title { font-family: var(--font-sans); font-size: 24px; line-height: 1.25; font-weight: 700; }
+.section-title { font-family: var(--font-sans); font-size: 20px; line-height: 1.3; font-weight: 600; }
+.stat { font-family: var(--font-sans); font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; }
+.row-title { font-family: var(--font-sans); font-size: 17px; line-height: 1.35; font-weight: 500; }
+.button { font-family: var(--font-sans); font-size: 17px; line-height: 1.3; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; font-weight: 400; }
+.meta { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 13px; line-height: 1.3; font-weight: 600; letter-spacing: 0.025em; }
+.tab-label { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 500; }
+.book-kicker { font-family: var(--font-sans); font-size: 11px; line-height: 1.3; font-weight: 700; letter-spacing: 0.2em; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-roman-v1.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-italic-v1.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lee Tu Biblia · Sistema de diseño</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; padding: 24px; background: var(--bg-app); color: var(--text-primary); font-family: var(--font-sans); }
+  header { display: flex; align-items: center; justify-content: space-between; max-width: 1000px; }
+  h1 { font-size: 1.875rem; margin: 0; }
+  h2 { font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .025em; color: var(--text-soft); margin: 32px 4px 8px; }
+  a { color: var(--accent-ink); }
+  iframe { display: block; width: 100%; max-width: 1000px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--bg-app); }
+  button { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--control-border); background: transparent; color: var(--text-primary); }
+</style></head>
+<body>
+<header><h1>Sistema de diseño</h1><button id="t" type="button">Ver en oscuro</button></header>
+<p style="max-width:640px;color:var(--text-soft)">Reglas de uso en <a href="README.md">README.md</a>; valores en <a href="tokens.json">tokens.json</a>. Vistas previas estáticas: réplica de las clases de la app en <code>components/bundle.css</code>.</p>
+<section><h2>Cover</h2><iframe src="components/Cover/preview.html" height="360" style="width:960px" loading="lazy"></iframe></section>
+<section><h2>DailyReading · <a href="components/DailyReading/README.md">guía</a></h2><iframe src="components/DailyReading/preview.html" height="320" loading="lazy"></iframe></section>
+<section><h2>Button · <a href="components/Button/README.md">guía</a></h2><iframe src="components/Button/preview.html" height="350" loading="lazy"></iframe></section>
+<section><h2>HeaderAction · <a href="components/HeaderAction/README.md">guía</a></h2><iframe src="components/HeaderAction/preview.html" height="130" loading="lazy"></iframe></section>
+<section><h2>Card · <a href="components/Card/README.md">guía</a></h2><iframe src="components/Card/preview.html" height="350" loading="lazy"></iframe></section>
+<section><h2>SectionLabel · <a href="components/SectionLabel/README.md">guía</a></h2><iframe src="components/SectionLabel/preview.html" height="170" loading="lazy"></iframe></section>
+<section><h2>ListRow · <a href="components/ListRow/README.md">guía</a></h2><iframe src="components/ListRow/preview.html" height="320" loading="lazy"></iframe></section>
+<section><h2>EmptyState · <a href="components/EmptyState/README.md">guía</a></h2><iframe src="components/EmptyState/preview.html" height="400" loading="lazy"></iframe></section>
+<section><h2>RetryError · <a href="components/RetryError/README.md">guía</a></h2><iframe src="components/RetryError/preview.html" height="140" loading="lazy"></iframe></section>
+<section><h2>InlineError · <a href="components/InlineError/README.md">guía</a></h2><iframe src="components/InlineError/preview.html" height="140" loading="lazy"></iframe></section>
+<section><h2>TextField · <a href="components/TextField/README.md">guía</a></h2><iframe src="components/TextField/preview.html" height="240" loading="lazy"></iframe></section>
+<section><h2>Segmented · <a href="components/Segmented/README.md">guía</a></h2><iframe src="components/Segmented/preview.html" height="120" loading="lazy"></iframe></section>
+<section><h2>Switch · <a href="components/Switch/README.md">guía</a></h2><iframe src="components/Switch/preview.html" height="120" loading="lazy"></iframe></section>
+<section><h2>StatTile · <a href="components/StatTile/README.md">guía</a></h2><iframe src="components/StatTile/preview.html" height="150" loading="lazy"></iframe></section>
+<section><h2>BackLink · <a href="components/BackLink/README.md">guía</a></h2><iframe src="components/BackLink/preview.html" height="100" loading="lazy"></iframe></section>
+<section><h2>Avatar · <a href="components/Avatar/README.md">guía</a></h2><iframe src="components/Avatar/preview.html" height="130" loading="lazy"></iframe></section>
+<section><h2>Sheet · <a href="components/Sheet/README.md">guía</a></h2><iframe src="components/Sheet/preview.html" height="380" loading="lazy"></iframe></section>
+<section><h2>ConfirmDialog · <a href="components/ConfirmDialog/README.md">guía</a></h2><iframe src="components/ConfirmDialog/preview.html" height="280" loading="lazy"></iframe></section>
+<section><h2>Skeleton · <a href="components/Skeleton/README.md">guía</a></h2><iframe src="components/Skeleton/preview.html" height="190" loading="lazy"></iframe></section>
+<section><h2>TabBar · <a href="components/TabBar/README.md">guía</a></h2><iframe src="components/TabBar/preview.html" height="130" loading="lazy"></iframe></section>
+<script>
+  const btn = document.getElementById('t')
+  btn.onclick = () => {
+    const dark = document.documentElement.dataset.theme !== 'dark'
+    const th = dark ? 'dark' : 'light'
+    document.documentElement.dataset.theme = th
+    btn.textContent = dark ? 'Ver en claro' : 'Ver en oscuro'
+    document.querySelectorAll('iframe').forEach(f => { f.src = f.src.split('?')[0] + '?theme=' + th })
+  }
+</script>
+</body></html>

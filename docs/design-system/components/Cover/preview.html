@@ -1,0 +1,44 @@
+<!-- @dsCard height=340 -->
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") || "light"</script>
+<style>
+  html, body { margin: 0; height: 100%; background: var(--bg-app); }
+  .cover { position: relative; width: 960px; height: 340px; overflow: hidden; background: var(--bg-app); }
+  svg.art { position: absolute; left: 0; top: 0; }
+  .b-action { fill: var(--accent-action); }
+  .b-sky { fill: var(--accent); }
+  .b-ink { fill: var(--text-primary); }
+  .b-tint { fill: var(--accent-tint); }
+  .ray { fill: none; stroke: var(--bg-app); stroke-width: 3; stroke-linecap: round; }
+  .r-card { rx: var(--radius-card); }
+  .r-cont { rx: var(--radius-container); }
+  .name { position: absolute; left: 40px; bottom: 64px; margin: 0; max-width: 440px; font-family: var(--font-serif); font-weight: 500; font-size: 120px; line-height: .95; letter-spacing: -2px; color: var(--text-primary); }
+  .tag { position: absolute; left: 42px; bottom: 32px; margin: 0; max-width: 440px; font-family: var(--font-sans); font-size: 14px; color: var(--text-soft); }
+</style></head>
+<body>
+<div class="cover">
+  <svg class="art" width="960" height="340" viewBox="0 0 960 340" aria-hidden="true">
+    <!--
+      blocks: accent-action 160×300 slab · accent (Cielo) 264×168 bleeding right/top · text-primary 120×156 · accent-tint 128×104
+      arrangement: one tall slab with satellites, right block bleeding off the top-right edge, all right of x=500
+      pattern: «literal motif» row — five concentric half-rounds rising from the slab's foot: la luz de mañana (dirección «Cielo · Luz de mañana») y las páginas abiertas del librito
+      scales: gaps space-4 (16), corners radius-card (20) / radius-container (24), ray stroke 3 = trazo del librito, ray pitch space-6 (24)
+    -->
+    <rect class="b-action r-cont" x="520" y="20" width="160" height="300" />
+    <rect class="b-sky r-card" x="696" y="-20" width="284" height="188" />
+    <rect class="b-ink r-card" x="696" y="184" width="120" height="136" />
+    <rect class="b-tint r-card" x="832" y="184" width="128" height="104" />
+    <g>
+      <path class="ray" d="M548 320 a52 52 0 0 1 104 0" />
+      <path class="ray" d="M524 320 a76 76 0 0 1 152 0" opacity=".85" />
+      <path class="ray" d="M740 168 a88 88 0 0 1 176 0" />
+      <path class="ray" d="M716 168 a112 112 0 0 1 224 0" />
+      <path class="ray" d="M764 168 a64 64 0 0 1 128 0" />
+    </g>
+  </svg>
+  <h1 class="name">Lee Tu<br>Biblia</h1>
+  <p class="tag">Acompaña la lectura diaria en tu Biblia de papel.</p>
+</div>
+</body>
+</html>
