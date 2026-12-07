@@ -86,7 +86,7 @@ export default function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="text-[1.125rem] font-bold text-ink">{title}</h2>
-        {message && <p id={messageId} className="mt-2 text-[0.9375rem] text-ink-soft">{message}</p>}
+        {message && <p id={messageId} className="mt-2 text-body text-ink-soft">{message}</p>}
         <InlineError message={error} className="mt-2" />
         <div className="mt-5 flex gap-3">
           <button

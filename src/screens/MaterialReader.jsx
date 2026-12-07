@@ -62,13 +62,13 @@ import InlineError from '../components/InlineError.jsx'
 function RefLink({ refItem, locale, bibleProvider }) {
   const url = passageUrl(refItem, locale, bibleProvider)
   const label = bookLabel(refItem, locale)
-  if (!url) return <span className="whitespace-nowrap text-[0.9375rem] font-medium text-ink-soft">{label}</span>
+  if (!url) return <span className="whitespace-nowrap text-body font-medium text-ink-soft">{label}</span>
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="whitespace-nowrap text-[0.9375rem] font-medium transition-opacity active:opacity-50"
+      className="whitespace-nowrap text-body font-medium transition-opacity active:opacity-50"
       style={{ color: 'var(--accent-ink)' }}
     >
       {label}
@@ -499,7 +499,7 @@ export default function MaterialReader() {
             className="flex h-11 w-11 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink"
             style={{ fontFamily: BRAND_SERIF }}
           >
-            <span aria-hidden="true" className="text-[0.8125rem] font-medium">
+            <span aria-hidden="true" className="text-label font-medium">
               A<span className="text-[1.125rem]">a</span>
             </span>
           </button>
@@ -517,7 +517,7 @@ export default function MaterialReader() {
           <button
             type="button"
             onClick={() => setIndexOpen(true)}
-            className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-[0.8125rem] font-medium text-ink-soft transition-colors hover:text-accent-ink"
+            className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-label font-medium text-ink-soft transition-colors hover:text-accent-ink"
           >
             <ListIcon size={16} />
             {t('materialReader.index')}
@@ -546,9 +546,9 @@ export default function MaterialReader() {
             <h1 className="text-[1.75rem] font-medium leading-[1.1] tracking-[-0.01em] text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {content.name}
             </h1>
-            {content.author && <p className="mt-1.5 text-[0.9375rem] text-ink-soft">{content.author}</p>}
-            {coverCount && <p className="mt-1 text-[0.8125rem] text-ink-soft">{coverCount}</p>}
-            {locale !== 'es' && <p className="mt-1 text-[0.75rem] text-ink-soft">{t('materiales.inSpanish')}</p>}
+            {content.author && <p className="mt-1.5 text-body text-ink-soft">{content.author}</p>}
+            {coverCount && <p className="mt-1 text-label text-ink-soft">{coverCount}</p>}
+            {locale !== 'es' && <p className="mt-1 text-caption text-ink-soft">{t('materiales.inSpanish')}</p>}
             <BookOrnament className="mt-5" />
           </div>
           <p className="sr-only">{t('materialReader.intro')}</p>
@@ -561,7 +561,7 @@ export default function MaterialReader() {
             lo comunica la barra de abajo. Cada estado se dice una sola vez. */}
         <div className="px-1 text-center">
           <p className="book-kicker">{kicker}</p>
-          {kickerSub && <p className="mt-1 text-[0.8125rem] text-ink-soft">{kickerSub}</p>}
+          {kickerSub && <p className="mt-1 text-label text-ink-soft">{kickerSub}</p>}
           {genre === 'devotional' ? (
             /* El versículo como epígrafe, la cita debajo. */
             <>
@@ -589,7 +589,7 @@ export default function MaterialReader() {
           ) : (
             <h1
               lang="es"
-              className="mt-3 text-[1.875rem] leading-[1.15] tracking-[-0.015em] text-ink"
+              className="mt-3 text-screen leading-[1.15] tracking-[-0.015em] text-ink"
               style={{ fontFamily: BRAND_SERIF, fontWeight: 500, textWrap: 'balance' }}
             >
               {stripRange(entry.question)}
@@ -648,7 +648,7 @@ export default function MaterialReader() {
           /* La firma al pie, como en el libro. Provisoria en texto: va a ser la
              firma manuscrita de Spurgeon (dominio público) cuando esté el escaneo. */
           <div className="mt-6 flex flex-col items-end pr-1">
-            <p className="text-[1.5rem] italic leading-none text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <p className="text-detail italic leading-none text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {content.author}
             </p>
             <p className="mt-2 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-ink-soft">
@@ -668,7 +668,7 @@ export default function MaterialReader() {
             {refGroups(footRefs).map((g, gi) => (
               <p key={gi} className="leading-relaxed">
                 {g.p != null && (
-                  <span className="mr-2 text-[0.8125rem] font-medium tabular-nums text-ink-soft">{g.p}</span>
+                  <span className="mr-2 text-label font-medium tabular-nums text-ink-soft">{g.p}</span>
                 )}
                 {g.refs.map((ref, i) => {
                   const url = passageUrl(ref, locale, bibleProvider)
@@ -683,13 +683,13 @@ export default function MaterialReader() {
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-block py-1 text-[0.9375rem] font-medium transition-opacity active:opacity-50"
+                            className="inline-block py-1 text-body font-medium transition-opacity active:opacity-50"
                             style={{ color: 'var(--accent-ink)' }}
                           >
                             {bookLabel(ref, locale)}
                           </a>
                         ) : (
-                          <span className="text-[0.9375rem] text-ink">{bookLabel(ref, locale)}</span>
+                          <span className="text-body text-ink">{bookLabel(ref, locale)}</span>
                         )}
                         {!last && (
                           <span aria-hidden="true" className="text-ink-soft" style={{ opacity: 0.5 }}>
@@ -709,7 +709,7 @@ export default function MaterialReader() {
         {tomorrow && !pick && (
           <>
             <BookOrnament className="mt-8" />
-            <p className="mb-6 mt-3.5 text-center text-[0.8125rem] leading-snug text-ink-soft">
+            <p className="mb-6 mt-3.5 text-center text-label leading-snug text-ink-soft">
               {t('materialReader.tomorrow', { title: tomorrow.question })}
             </p>
           </>
@@ -718,7 +718,7 @@ export default function MaterialReader() {
       )}
 
       {completed && !isIntro && (
-        <p className="mt-6 text-[0.875rem] text-ink-soft">
+        <p className="mt-6 text-meta text-ink-soft">
           <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
           {t('materialReader.completed')}
         </p>
@@ -740,14 +740,14 @@ export default function MaterialReader() {
           recorre el texto. */}
       <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
         {saveError && (
-          <p className="pb-1 text-[0.75rem]" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="pb-1 text-caption" role="alert" style={{ color: 'var(--danger)' }}>
             {t('materialReader.saveError')}
           </p>
         )}
         {shareError && <InlineError message={t('materialReader.shareError')} className="pb-1" />}
         {pick ? (
           <>
-            <p className="pb-1 text-center text-[0.8125rem] text-ink-soft">{t('share.pickHint')}</p>
+            <p className="pb-1 text-center text-label text-ink-soft">{t('share.pickHint')}</p>
             <button
               type="button"
               onClick={sharePhrase}
@@ -759,7 +759,7 @@ export default function MaterialReader() {
             <button
               type="button"
               onClick={() => setPick(null)}
-              className="block w-full py-2 text-center text-[0.9375rem] font-medium text-ink-soft"
+              className="block w-full py-2 text-center text-body font-medium text-ink-soft"
             >
               {t('common.cancel')}
             </button>
@@ -781,7 +781,7 @@ export default function MaterialReader() {
              ›: avanzar es marcar). */
           <>
             {justMarked && atFrontier && (
-              <p className="moment-in pb-1.5 text-center text-[0.8125rem] font-medium text-ink-soft">
+              <p className="moment-in pb-1.5 text-center text-label font-medium text-ink-soft">
                 <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
                 {t('materialReader.markedNote')}
               </p>

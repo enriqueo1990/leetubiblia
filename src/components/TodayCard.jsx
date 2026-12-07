@@ -51,7 +51,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
                   {row.title}
                 </span>
               )}
-              {row.sub && <span className="mt-0.5 line-clamp-1 text-[0.8125rem] leading-snug text-ink-soft">{row.sub}</span>}
+              {row.sub && <span className="mt-0.5 line-clamp-1 text-label leading-snug text-ink-soft">{row.sub}</span>}
             </span>
             {row.onClick && (
               <RowChevron />
@@ -78,7 +78,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
       })}
       {/* Pie: el cierre del día, adentro de la tarjeta (no flota suelto). */}
       {footer && (
-        <div className="border-t border-hairline px-4 py-3.5 text-[0.9375rem] leading-snug" style={{ backgroundColor: 'var(--accent-tint)' }}>
+        <div className="border-t border-hairline px-4 py-3.5 text-body leading-snug" style={{ backgroundColor: 'var(--accent-tint)' }}>
           {footer}
         </div>
       )}

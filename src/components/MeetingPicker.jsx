@@ -40,7 +40,7 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
   return (
     <div className={className}>
       {showLabel && (
-        <p className="mb-2 block text-[0.875rem] font-medium text-ink" aria-hidden="true">
+        <p className="mb-2 block text-meta font-medium text-ink" aria-hidden="true">
           {t('meeting.label')}
         </p>
       )}

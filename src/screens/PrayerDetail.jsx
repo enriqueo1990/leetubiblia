@@ -75,7 +75,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
     return (
       <section className="card mt-4 p-4" aria-labelledby="answer-title">
         <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answeredQuestion')}</SectionLabel>
-        <p className="text-[0.9375rem] leading-snug text-ink-soft">{t('prayerDetail.answeredQuestionHelp')}</p>
+        <p className="text-body leading-snug text-ink-soft">{t('prayerDetail.answeredQuestionHelp')}</p>
         <button
           type="button"
           onClick={onMarkAnswered}
@@ -122,7 +122,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
   return (
     <section className="card mt-4 p-4" aria-labelledby="answer-title">
       <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answerHeading')}</SectionLabel>
-      <p className="text-[0.9375rem] font-medium text-accent-ink">
+      <p className="text-body font-medium text-accent-ink">
         {t('prayerDetail.answeredOnLong', { date: fmtLongD(data.answered_at || data.created_at) })}
       </p>
 
@@ -133,7 +133,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           </label>
           {/* Quién la va a ver, antes de escribir (si no hay elección). */}
           {!canChoose && (
-            <p className="mt-0.5 text-[0.875rem] leading-snug text-ink-soft">
+            <p className="mt-0.5 text-meta leading-snug text-ink-soft">
               {isShared ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
             </p>
           )}
@@ -153,7 +153,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
                 <span className="text-[1rem] text-ink">{t('prayerSheet.shareWith', { group: groupName })}</span>
                 <Switch on={share} onChange={setShare} label={t('prayerSheet.shareTestimonyLabel', { group: groupName })} />
               </div>
-              <p className="text-[0.875rem] leading-snug text-ink-soft">
+              <p className="text-meta leading-snug text-ink-soft">
                 {share ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
               </p>
             </>
@@ -193,7 +193,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           )}
           {/* Solo se afirma lo que es cierto: privado si el pedido es privado. */}
           {(data.testimony_shared || !isShared || privateReady) && (
-            <p className="mt-3 text-[0.875rem] text-ink-soft">
+            <p className="mt-3 text-meta text-ink-soft">
               {data.testimony_shared
                 ? t('prayerDetail.testimonySharedWith', { group: groupName })
                 : t('prayerDetail.testimonyPrivate')}
@@ -202,7 +202,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           <button
             type="button"
             onClick={() => setWriting(true)}
-            className="mt-1 inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold"
+            className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-semibold"
             style={{ color: 'var(--accent-ink)' }}
           >
             {t('prayerDetail.editAnswer')}
@@ -215,7 +215,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           type="button"
           onClick={onUndo}
           disabled={undoing || !online}
-          className="inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-medium text-ink-soft"
+          className="inline-flex min-h-11 items-center px-1 text-body font-medium text-ink-soft"
           style={{ opacity: undoing || !online ? 0.55 : 1 }}
         >
           {justAnswered ? t('prayerDetail.undoAnswered') : t('prayerDetail.backToActive')}
@@ -436,7 +436,7 @@ export default function PrayerDetail() {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-[0.9375rem] font-medium"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-body font-medium"
             style={{ color: 'var(--accent-ink)' }}
           >
             {t('common.edit')}
@@ -445,7 +445,7 @@ export default function PrayerDetail() {
       </div>
 
       <article className="card mt-5 px-5 py-5">
-        <h1 className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.01em] text-ink">
+        <h1 className="text-detail font-bold leading-[1.2] tracking-[-0.01em] text-ink">
           {data.title}
         </h1>
 
@@ -457,7 +457,7 @@ export default function PrayerDetail() {
         )}
 
         {/* Quién lo ve, siempre a la vista: es un dato íntimo. */}
-        <p className="mt-4 flex items-center gap-1.5 text-[0.9375rem] font-medium text-ink">
+        <p className="mt-4 flex items-center gap-1.5 text-body font-medium text-ink">
           {data.visibility === 'private' ? (
             <>
               <LockIcon size={15} className="shrink-0 text-ink-soft" />
@@ -470,7 +470,7 @@ export default function PrayerDetail() {
             </>
           )}
         </p>
-        <p className="mt-1 text-[0.875rem] leading-snug text-ink-soft">
+        <p className="mt-1 text-meta leading-snug text-ink-soft">
           {displayAuthor} · {fmtLongD(data.created_at)}
         </p>
       </article>
@@ -495,14 +495,14 @@ export default function PrayerDetail() {
           </div>
 
           {!isAuthor && data.status !== 'active' ? (
-            <p className="shrink-0 text-[0.8125rem] text-ink-soft">{t('prayerDetail.answered')}</p>
+            <p className="shrink-0 text-label text-ink-soft">{t('prayerDetail.answered')}</p>
           ) : !isAuthor && i_intercede ? (
             <button
               type="button"
               onClick={toggle}
               disabled={busy || !online}
               aria-pressed="true"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[0.875rem] font-medium text-accent-ink"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-meta font-medium text-accent-ink"
             >
               <CheckIcon size={16} strokeWidth={2.2} /> {t('prayerDetail.youArePraying')}
             </button>
@@ -512,7 +512,7 @@ export default function PrayerDetail() {
               onClick={toggle}
               disabled={busy || !online}
               aria-pressed="false"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-[15px] py-[7px] text-[0.875rem] font-medium"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-[15px] py-[7px] text-meta font-medium"
               style={{
                 backgroundColor: 'var(--accent-tint)',
                 borderColor: 'color-mix(in srgb, var(--accent) 24%, transparent)',
@@ -526,12 +526,12 @@ export default function PrayerDetail() {
         </div>
 
         {!isAuthor && data.status === 'active' && i_intercede && (
-          <p className="mt-2 text-[0.8125rem] text-ink-soft">
+          <p className="mt-2 text-label text-ink-soft">
             {t('prayerDetail.authorWillKnow', { author: data.author_name ?? t('common.someone') })}
           </p>
         )}
         {intercessionError && (
-          <p className="mt-2 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>
+          <p className="mt-2 text-label" role="alert" style={{ color: 'var(--danger)' }}>
             {t('prayerDetail.intercessionError')}{' '}
             <button
               type="button"
@@ -556,7 +556,7 @@ export default function PrayerDetail() {
               {updates.map((u) => (
                 <li key={u.id} className="flex items-start gap-3">
                   <span
-                    className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[0.75rem] font-medium"
+                    className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-caption font-medium"
                     style={{
                       backgroundColor: 'var(--accent-tint)',
                       color: 'var(--accent-ink)',
@@ -566,7 +566,7 @@ export default function PrayerDetail() {
                     {displayAuthor?.[0] || '•'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[0.8125rem] text-ink-soft">
+                    <p className="text-label text-ink-soft">
                       {displayAuthor} · {fmtD(u.created_at)}
                     </p>
                     <p className="mt-[3px] whitespace-pre-line text-[0.9688rem] leading-[1.55] text-ink">{u.body}</p>
@@ -574,7 +574,7 @@ export default function PrayerDetail() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUpdate(u)}
-                        className="mt-1 inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-medium"
+                        className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-medium"
                         style={{ color: 'var(--danger)' }}
                       >
                         {t('ajustes.eliminar')}
@@ -630,7 +630,7 @@ export default function PrayerDetail() {
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 text-[0.9375rem] font-semibold"
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 text-body font-semibold"
               style={{ color: 'var(--accent-ink)' }}
             >
               <PlusIcon size={17} /> {addUpdateLabel}

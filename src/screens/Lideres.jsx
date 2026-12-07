@@ -38,11 +38,11 @@ function Steps({ eyebrow, title, steps, children }) {
         <ol className="mt-8 flex max-w-[600px] flex-col gap-5">
           {steps.map(([head, body], i) => (
             <li key={i} className="flex items-start gap-4">
-              <span className="mt-[1px] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-[0.9375rem] font-bold text-on-accent">
+              <span className="mt-[1px] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-body font-bold text-on-accent">
                 {i + 1}
               </span>
               <span className="pt-1">
-                <span className="block text-[1.0625rem] font-semibold leading-snug text-ink">{head}</span>
+                <span className="block text-row font-semibold leading-snug text-ink">{head}</span>
                 <span className="mt-1 block text-[1rem] leading-snug text-ink-soft [&_b]:font-semibold [&_b]:text-ink">
                   {body}
                 </span>
@@ -167,7 +167,7 @@ export default function Lideres() {
           ],
         ]}
       >
-        <p className="mt-7 max-w-[560px] text-[0.9375rem] leading-relaxed text-ink-soft">
+        <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
           Al entrar al grupo, la app te pregunta si compartís tu lectura. Decí que sí: sin eso
           no ves quién leyó ni la semana de cada uno.
         </p>
@@ -204,7 +204,7 @@ export default function Lideres() {
           ],
         ]}
       >
-        <p className="mt-7 max-w-[560px] text-[0.9375rem] leading-relaxed text-ink-soft">
+        <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
           Tip: mandá estos cuatro pasos al chat junto con el link de invitación.
         </p>
       </Steps>
@@ -300,7 +300,7 @@ export default function Lideres() {
               Empezar gratis
             </AppLink>
           </div>
-          <p className="mt-4 text-[0.875rem] text-ink-soft">
+          <p className="mt-4 text-meta text-ink-soft">
             ¿Querés ver todo lo que hace la app?{' '}
             <Link to="/ayuda" className="font-semibold text-accent-ink hover:underline">
               Guía completa

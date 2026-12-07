@@ -17,6 +17,9 @@ initAppUpdate()
 // La TWA de Play trae ?source=twa solo en la primera carga: se marca antes de
 // que cualquier redirección del router lo pierda.
 isStoreApp()
+// Safari en iOS solo aplica :active si el documento escucha toques: sin esto,
+// la respuesta al toque de index.css no se ve en iPhone.
+if (typeof document !== 'undefined') document.addEventListener('touchstart', () => {}, { passive: true })
 
 // PreferencesProvider va por fuera de Auth: aplica tema/acento al instante y
 // también sin sesión (onboarding). La sincronización con profiles ocurre dentro

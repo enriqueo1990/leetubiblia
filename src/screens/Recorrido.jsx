@@ -57,8 +57,8 @@ export default function Recorrido() {
   return (
     <div className="pt-2">
       {back}
-      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('recorrido.title')}</h1>
-      <p className="mt-1 text-[0.9375rem] text-ink-soft">{t('recorrido.subtitle')}</p>
+      <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('recorrido.title')}</h1>
+      <p className="mt-1 text-body text-ink-soft">{t('recorrido.subtitle')}</p>
 
       {stats === null ? (
         <div className="mt-6">
@@ -101,13 +101,13 @@ export default function Recorrido() {
                       {planName(t, { slug: c.plan_slug, name: c.plan_name })}
                     </p>
                     <span
-                      className="shrink-0 text-[0.75rem] font-medium"
+                      className="shrink-0 text-caption font-medium"
                       style={{ color: 'var(--accent-ink)' }}
                     >
                       ✓ {fmtDate(c.completed_on)}
                     </span>
                   </div>
-                  <p className="mt-1 text-[0.8125rem] text-ink-soft">
+                  <p className="mt-1 text-label text-ink-soft">
                     {t('recorrido.planStats', { read: c.days_read, total: c.total_days, streak: c.longest_streak })}
                   </p>
                 </li>
@@ -115,7 +115,7 @@ export default function Recorrido() {
             </ul>
           ) : (
             <div className="card mt-3 p-4">
-              <p className="text-[0.9375rem] leading-relaxed text-ink-soft">{t('recorrido.noPlansYet')}</p>
+              <p className="text-body leading-relaxed text-ink-soft">{t('recorrido.noPlansYet')}</p>
             </div>
           )}
         </>

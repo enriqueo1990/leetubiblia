@@ -132,8 +132,8 @@ function FeatureGrid({ items, tone, wide = false }) {
         <div key={f.name} className="flex items-start gap-4">
           <IconBadge tone={tone}>{f.icon}</IconBadge>
           <div>
-            <p className="text-[1.0625rem] font-semibold text-ink">{f.name}</p>
-            <p className="mt-1 text-[0.9375rem] leading-snug text-ink-soft">{f.desc}</p>
+            <p className="text-row font-semibold text-ink">{f.name}</p>
+            <p className="mt-1 text-body leading-snug text-ink-soft">{f.desc}</p>
           </div>
         </div>
       ))}
@@ -148,7 +148,7 @@ function TabHead({ eyebrow, title, intro, tone }) {
       <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
       <SectionTitle className="mt-4 max-w-[560px]">{title}</SectionTitle>
       {intro && (
-        <p className="mt-5 max-w-[560px] text-[1.0625rem] leading-relaxed text-ink-soft">{intro}</p>
+        <p className="mt-5 max-w-[560px] text-row leading-relaxed text-ink-soft">{intro}</p>
       )}
     </>
   )
@@ -201,7 +201,7 @@ export default function Ayuda() {
               <a
                 key={href}
                 href={href}
-                className={`info-cta inline-flex min-h-11 items-center rounded-pill px-4 text-[0.875rem] font-semibold ${hue} ${hue === 'hb-ajustes' ? 'border border-hairline' : ''}`}
+                className={`info-cta inline-flex min-h-11 items-center rounded-pill px-4 text-meta font-semibold ${hue} ${hue === 'hb-ajustes' ? 'border border-hairline' : ''}`}
               >
                 {label}
               </a>
@@ -271,7 +271,7 @@ export default function Ayuda() {
                   <p className="text-[1.0312rem] font-semibold text-ink">{p.name}</p>
                   <p className="mt-0.5 text-[0.9062rem] leading-snug text-ink-soft">{p.desc}</p>
                 </div>
-                <span className="shrink-0 whitespace-nowrap text-[0.8125rem] font-semibold text-accent-ink">
+                <span className="shrink-0 whitespace-nowrap text-label font-semibold text-accent-ink">
                   {p.dur}
                 </span>
               </li>
@@ -295,12 +295,12 @@ export default function Ayuda() {
           <div className="mt-7 max-w-[760px] space-y-6">
             {MATERIALES.map((g) => (
               <div key={g.group}>
-                <p className="text-[0.8125rem] font-semibold text-ink-soft">{g.group}</p>
+                <p className="text-label font-semibold text-ink-soft">{g.group}</p>
                 <div className="mt-2.5 flex flex-wrap gap-2.5">
                   {g.items.map((m) => (
                     <span
                       key={m}
-                      className="rounded-pill border border-hairline px-4 py-2 text-[0.875rem] font-medium text-ink-soft"
+                      className="rounded-pill border border-hairline px-4 py-2 text-meta font-medium text-ink-soft"
                     >
                       {m}
                     </span>
@@ -398,7 +398,7 @@ export default function Ayuda() {
               </AppLink>
             )}
           </div>
-          <p className="mt-5 text-[0.875rem] text-ink-soft">
+          <p className="mt-5 text-meta text-ink-soft">
             ¿Querés la versión corta?{' '}
             <Link to="/info" className="font-semibold text-accent-ink">
               Mirá la presentación

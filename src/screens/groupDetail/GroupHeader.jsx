@@ -108,7 +108,7 @@ export default function GroupHeader({
       ) : (
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="line-clamp-2 break-words text-[1.875rem] font-bold leading-tight tracking-tight text-ink">{group.name}</h1>
+            <h1 className="line-clamp-2 break-words text-screen font-bold leading-tight tracking-tight text-ink">{group.name}</h1>
             {isOwner && (
               <button
                 type="button"
@@ -130,12 +130,12 @@ export default function GroupHeader({
             style={{ backgroundColor: 'var(--accent-action)', minWidth: 44 }}
           >
             <ShareIcon size={18} />
-            <span className="hidden text-[0.9375rem] font-semibold lg:inline">{t('groupDetail.invite')}</span>
+            <span className="hidden text-body font-semibold lg:inline">{t('groupDetail.invite')}</span>
           </button>
         </div>
       )}
 
-      <p className="mt-2 text-[0.875rem] text-ink-soft">
+      <p className="mt-2 text-meta text-ink-soft">
         {membersCount === 1
           ? t('groupDetail.onlyYou')
           : `${t('groupDetail.walkingTogether', { count: membersCount })}${isOwner ? t('groupDetail.adminSuffix') : ''}`}
@@ -147,14 +147,14 @@ export default function GroupHeader({
         <button
           type="button"
           onClick={() => setMeetingOpen(true)}
-          className={`-my-2 flex min-h-11 items-center gap-1.5 text-left text-[0.875rem] ${phrase ? 'text-ink-soft' : 'font-semibold text-accent-ink'}`}
+          className={`-my-2 flex min-h-11 items-center gap-1.5 text-left text-meta ${phrase ? 'text-ink-soft' : 'font-semibold text-accent-ink'}`}
         >
           {phrase ? t('meeting.meets', { when: phrase }) : t('meeting.pick')}
           {phrase && <PencilIcon size={14} style={{ opacity: 0.5 }} aria-hidden="true" />}
           {phrase && <span className="sr-only">{t('meeting.editAria')}</span>}
         </button>
       ) : (
-        phrase && <p className="mt-1 text-[0.875rem] text-ink-soft">{t('meeting.meets', { when: phrase })}</p>
+        phrase && <p className="mt-1 text-meta text-ink-soft">{t('meeting.meets', { when: phrase })}</p>
       )}
 
       {meetingOpen && (

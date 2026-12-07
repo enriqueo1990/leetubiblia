@@ -36,11 +36,11 @@ function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children }) {
         <button type="button" onClick={onClick} className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
           <span className="min-w-0 flex-1">
             <span
-              className={`line-clamp-2 text-[1.0625rem] leading-[1.3] ${dimmed ? 'font-normal text-ink-soft' : 'font-medium text-ink'}`}
+              className={`line-clamp-2 text-row leading-[1.3] ${dimmed ? 'font-normal text-ink-soft' : 'font-medium text-ink'}`}
             >
               {p.title}
             </span>
-            <span className="mt-0.5 block text-[0.875rem] leading-[1.4] text-ink-soft">
+            <span className="mt-0.5 block text-meta leading-[1.4] text-ink-soft">
               {/* La única marca en color: el pedido pide que lo vuelvas a mirar. */}
               {mark && (
                 <>
@@ -95,7 +95,7 @@ function Chip({ on, onClick, children, count, label }) {
       className="flex min-h-11 shrink-0 items-center"
     >
       <span
-        className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium"
+        className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-meta font-medium"
         style={
           on
             ? { backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)', boxShadow: 'inset 0 0 0 1.5px var(--accent-ink)' }
@@ -231,7 +231,7 @@ export default function Oracion() {
   return (
     <div className="pt-2">
       <div className="flex items-center justify-between">
-        <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
+        <h1 className="text-screen font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
         <button
           type="button"
           aria-label={t('oracion.new')}
@@ -241,7 +241,7 @@ export default function Oracion() {
           style={{ color: 'var(--accent-ink)', minWidth: 44, opacity: online ? 1 : 0.45 }}
         >
           <PlusIcon size={20} />
-          <span className="hidden text-[0.9375rem] font-semibold lg:inline">{t('oracion.new')}</span>
+          <span className="hidden text-body font-semibold lg:inline">{t('oracion.new')}</span>
         </button>
       </div>
 
@@ -256,10 +256,10 @@ export default function Oracion() {
           style={{ backgroundColor: 'var(--accent-tint)', boxShadow: 'none' }}
         >
           <span className="min-w-0">
-            <span className="block text-[1.5rem] font-medium leading-tight text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <span className="block text-detail font-medium leading-tight text-ink" style={{ fontFamily: BRAND_SERIF }}>
               {t('orar.cta')}
             </span>
-            <span className="mt-1 block text-[0.875rem] text-ink-soft">{t('orar.ctaToday', { count: forToday })}
+            <span className="mt-1 block text-meta text-ink-soft">{t('orar.ctaToday', { count: forToday })}
               {asking > 0 && ` · ${t('orar.ctaAsking', { count: asking })}`}</span>
           </span>
           <span
@@ -305,7 +305,7 @@ export default function Oracion() {
                   <button
                     type="button"
                     onClick={() => setCatFilter(null)}
-                    className="flex min-h-11 shrink-0 items-center gap-0.5 pr-1 text-[0.9375rem] font-medium"
+                    className="flex min-h-11 shrink-0 items-center gap-0.5 pr-1 text-body font-medium"
                     style={{ color: 'var(--accent-ink)' }}
                   >
                     <span aria-hidden="true">‹</span> {t('category.all')}
@@ -358,7 +358,7 @@ export default function Oracion() {
             </EmptyState>
           )}
           {filterCat && activeShown.length === 0 && answeredShown.length === 0 && (
-            <p className="px-1 py-6 text-center text-[0.9375rem] text-ink-soft">{t('category.emptyHere')}</p>
+            <p className="px-1 py-6 text-center text-body text-ink-soft">{t('category.emptyHere')}</p>
           )}
           {activeShown.length > 0 && (
             <ul className="card divide-y divide-hairline">
@@ -379,7 +379,7 @@ export default function Oracion() {
               type="button"
               onClick={() => setCatSheet({})}
               disabled={!online}
-              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold disabled:opacity-50"
+              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-body font-semibold disabled:opacity-50"
               style={{ color: 'var(--accent-ink)' }}
             >
               + {t('category.new')}
@@ -394,7 +394,7 @@ export default function Oracion() {
                 aria-expanded={answeredOpen}
                 className="card mt-6 flex min-h-[3.5rem] w-full items-center justify-between px-4 text-left"
               >
-                <span className="text-[1.25rem] font-bold tracking-tight text-ink">
+                <span className="text-section font-bold tracking-tight text-ink">
                   {t('oracion.answeredSection')}{' '}
                   <span className="font-normal text-ink-soft">· {answeredShown.length}</span>
                 </span>
@@ -421,7 +421,7 @@ export default function Oracion() {
                       <button
                         type="button"
                         onClick={() => setAnsweredAll(true)}
-                        className="flex min-h-11 w-full items-center justify-center text-[0.875rem] font-semibold text-accent-ink"
+                        className="flex min-h-11 w-full items-center justify-center text-meta font-semibold text-accent-ink"
                       >
                         {t('oracion.answeredAll', { count: answeredShown.length })}
                       </button>

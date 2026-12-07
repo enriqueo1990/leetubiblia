@@ -117,9 +117,9 @@ export default function AvatarCropper({ file, busy, error = null, onCancel, onCo
             }}
           />
         </div>
-        <p className="mt-3 text-center text-[0.8125rem] text-ink-soft">{t('ajustes.photo.cropHint')}</p>
+        <p className="mt-3 text-center text-label text-ink-soft">{t('ajustes.photo.cropHint')}</p>
         <label className="mt-3 flex w-full max-w-[280px] items-center gap-3">
-          <span aria-hidden="true" className="text-[0.8125rem] text-ink-soft">−</span>
+          <span aria-hidden="true" className="text-label text-ink-soft">−</span>
           <input
             type="range"
             min={MIN_ZOOM}

@@ -45,11 +45,11 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
       <div className="min-w-0 flex-1">
         {added ? (
           <>
-            <p className="text-[0.9375rem] font-semibold leading-snug text-ink">{t('library.momentAdded')}</p>
+            <p className="text-body font-semibold leading-snug text-ink">{t('library.momentAdded')}</p>
             <button
               type="button"
               onClick={onClose}
-              className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-[0.875rem] font-semibold"
+              className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-meta font-semibold"
               style={{ color: 'var(--accent-ink)' }}
             >
               {t('library.momentOk')}
@@ -63,7 +63,7 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
             <h3 id="library-moment-title" className="mt-1 text-[1rem] font-semibold leading-snug text-ink">
               {t('library.momentTitle')}
             </h3>
-            <p className="mt-0.5 text-[0.8125rem] leading-snug text-ink-soft">
+            <p className="mt-0.5 text-label leading-snug text-ink-soft">
               {m?.name}: {m?.description}
               {locale !== 'es' && ` ${t('materiales.inSpanish')}.`}
             </p>
@@ -72,12 +72,12 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
                 type="button"
                 onClick={add}
                 disabled={saving}
-                className="-ml-1 flex min-h-11 items-center px-1 text-[0.875rem] font-semibold"
+                className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold"
                 style={{ color: 'var(--accent-ink)', opacity: saving ? 0.6 : 1 }}
               >
                 {saving ? t('common.saving') : t('library.addToShelf')}
               </button>
-              <button type="button" onClick={later} className="flex min-h-11 items-center px-1 text-[0.875rem] font-medium text-ink-soft">
+              <button type="button" onClick={later} className="flex min-h-11 items-center px-1 text-meta font-medium text-ink-soft">
                 {t('library.notNow')}
               </button>
             </div>

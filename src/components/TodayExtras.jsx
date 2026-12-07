@@ -98,18 +98,18 @@ export default function TodayExtras() {
               ))}
             </div>
             <p className="mt-3.5 text-[1rem] font-semibold leading-snug text-ink">{t('library.cardTitle')}</p>
-            <p className="mt-1 text-[0.875rem] leading-snug text-ink-soft">{t('library.cardText')}</p>
+            <p className="mt-1 text-meta leading-snug text-ink-soft">{t('library.cardText')}</p>
           </Link>
           <div className="mt-2 flex items-center justify-between">
             <Link
               to="/materiales"
               state={{ from }}
-              className="-ml-1 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold"
+              className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold"
               style={{ color: 'var(--accent-ink)' }}
             >
               {t('library.cardCta')} ›
             </Link>
-            <button type="button" onClick={snoozeCard} className="flex min-h-11 items-center px-1 text-[0.875rem] font-medium text-ink-soft">
+            <button type="button" onClick={snoozeCard} className="flex min-h-11 items-center px-1 text-meta font-medium text-ink-soft">
               {t('library.notNow')}
             </button>
           </div>

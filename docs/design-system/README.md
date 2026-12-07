@@ -58,7 +58,7 @@ Dos voces:
 - **Sans del sistema** (`sans`: -apple-system / SF Pro / Inter) para todo lo funcional: listas, botones, formularios, Ajustes. Sigue Dynamic Type en iOS y la opción «Letra más grande» de la app (112,5 % / 125 %): todo el texto va en rem.
 - **Newsreader** (`serif`) es la **voz del libro**: solo en momentos de lectura — la referencia del día (`display` / `display-sm`), títulos de momentos (Mi tiempo, Orar ahora, Novedades), portadas, el lector de la Biblioteca (`book-text`, `book-kicker`) e imágenes compartidas. Nunca para etiquetar cosas funcionales. Se carga solo cuando hace falta y queda en caché para usarse sin conexión; mientras carga, Georgia.
 
-Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 bold · detalle `detail-title` 24 · sección `section-title` 20 · fila `row-title` 17 medio · dato `meta` 14 · rótulo `label` 13 mayúsculas. Pisos: **13 px** para datos, **15 px** para acciones. La jerarquía se hace con peso y tracking, no con más tamaños. Nombres largos en 2 líneas, no truncados. Cifras con `stat` (dígitos tabulares).
+Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 bold · detalle `detail-title` 24 · sección `section-title` 20 · fila `row-title` 17 medio · dato `meta` 14 · rótulo `label` 13 mayúsculas. En el código son clases de Tailwind: `text-screen`, `text-detail`, `text-section`, `text-row`, `text-body` (15), `text-meta`, `text-label` y `text-caption` (12, solo rótulos de pestaña). No usar `text-[…rem]` sueltos. Pisos: **13 px** para datos, **15 px** para acciones. La jerarquía se hace con peso y tracking, no con más tamaños. Nombres largos en 2 líneas, no truncados. Cifras con `stat` (dígitos tabulares).
 
 ## Espacio y forma
 
@@ -71,6 +71,7 @@ Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 
 
 ## Movimiento
 
+- **Respuesta al toque** en todo lo tocable: el botón de bloque se hunde a 0,98 (120 ms), una tarjeta que es enlace a 0,99 y el resto (filas, enlaces, íconos, pestañas) baja a opacidad 0,6 mientras se apoya el dedo. Switch y Segmented responden cambiando de estado. Un elemento con su propio `active:` de Tailwind conserva el suyo.
 - Transiciones de color 400 ms `cubic-bezier(0.4, 0, 0.2, 1)`; entrada de pantalla 320 ms (fade + 6 px).
 - **Marcar leído** es el pico del día: el check se dibuja (450 ms), el botón respira una vez (`btn-settle`, 500 ms) y una línea cálida entra después. Al volver, el estado leído es quieto.
 - Íconos de pestaña con un gesto corto al tocarlos (página que pasa, corazón que se llena, persona que llega).

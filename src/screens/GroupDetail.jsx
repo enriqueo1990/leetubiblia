@@ -476,7 +476,7 @@ export default function GroupDetail() {
           style={{ backgroundColor: 'var(--surface-alt)', borderColor: 'var(--control-border)' }}
           role="status"
         >
-          <p className="text-[0.8125rem] leading-snug text-ink-soft">{t('groupDetail.partialLoadError')}</p>
+          <p className="text-label leading-snug text-ink-soft">{t('groupDetail.partialLoadError')}</p>
           <button
             type="button"
             onClick={load}

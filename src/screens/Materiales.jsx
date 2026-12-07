@@ -92,8 +92,8 @@ export default function Materiales() {
     <div className="pt-2">
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
-      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('library.title')}</h1>
-      <p className="mt-2 px-1 text-[0.875rem] text-ink-soft">{t('library.subtitle')}</p>
+      <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('library.title')}</h1>
+      <p className="mt-2 px-1 text-meta text-ink-soft">{t('library.subtitle')}</p>
 
       {shelf.length > 0 && (
         <section className="mt-7">
@@ -101,14 +101,14 @@ export default function Materiales() {
               cambia): en ese modo cada libro muestra «Quitar», con la misma
               confirmación que el Índice del lector. */}
           <div className="mb-3 flex items-center justify-between px-1">
-            <h2 className="text-[1.0625rem] font-semibold text-ink">
-              {t('library.shelf')} <span className="ml-1 text-[0.8125rem] font-normal tabular-nums text-ink-soft">{shelf.length}</span>
+            <h2 className="text-row font-semibold text-ink">
+              {t('library.shelf')} <span className="ml-1 text-label font-normal tabular-nums text-ink-soft">{shelf.length}</span>
             </h2>
             <button
               type="button"
               onClick={() => setEditing((e) => !e)}
               aria-pressed={editing}
-              className="-my-2 -mr-1 min-h-11 px-1 text-[0.9375rem] font-semibold"
+              className="-my-2 -mr-1 min-h-11 px-1 text-body font-semibold"
               style={{ color: 'var(--accent-ink)' }}
             >
               {editing ? t('common.done') : t('common.edit')}
@@ -129,7 +129,7 @@ export default function Materiales() {
                   <div className="mt-2.5 h-1 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--hairline)' }}>
                     <div className="h-full rounded-full" style={{ width: `${Math.max(progress * 100, 2)}%`, backgroundColor: 'var(--accent)' }} />
                   </div>
-                  <p className={`mt-1.5 font-medium leading-snug text-ink ${wide ? 'text-[0.8125rem]' : 'text-[0.75rem]'}`}>
+                  <p className={`mt-1.5 font-medium leading-snug text-ink ${wide ? 'text-label' : 'text-caption'}`}>
                     {done ? `✓ ${t('materiales.completedReview')}` : currentEntryLabel(t, m.slug, position)}
                   </p>
                 </>
@@ -172,15 +172,15 @@ export default function Materiales() {
       {groups.length > 0 && (
         <section className="mt-10">
           <div className="flex items-baseline justify-between px-1">
-            <h2 className="text-[1.0625rem] font-semibold text-ink">{shelf.length ? t('library.toAdd') : t('library.startHere')}</h2>
-            <span className="text-[0.8125rem] text-ink-soft">{t('library.tapToSee')}</span>
+            <h2 className="text-row font-semibold text-ink">{shelf.length ? t('library.toAdd') : t('library.startHere')}</h2>
+            <span className="text-label text-ink-soft">{t('library.tapToSee')}</span>
           </div>
           {/* Por tradición, como en la landing: cada estante con su nombre y de
               dónde viene, y debajo de cada tapa el nombre y el año. */}
           {groups.map((g) => (
             <div key={g.id} className="mt-5 border-t pt-4" style={{ borderColor: 'var(--hairline)' }}>
-              <h3 className="px-1 text-[0.9375rem] font-semibold text-ink">{t(`library.group.${g.id}.title`)}</h3>
-              <p className="mt-0.5 px-1 text-[0.8125rem] leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
+              <h3 className="px-1 text-body font-semibold text-ink">{t(`library.group.${g.id}.title`)}</h3>
+              <p className="mt-0.5 px-1 text-label leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
               <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
                 {g.items.map((m) => {
                   const year = materialTheme(m.slug).year
@@ -194,10 +194,10 @@ export default function Materiales() {
                     >
                       <BookCover slug={m.slug} size="sm" />
                       {/* La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
-                      <span className="mt-2 block text-[0.8125rem] font-medium leading-snug text-ink">
+                      <span className="mt-2 block text-label font-medium leading-snug text-ink">
                         {t(`library.count.${m.unit ?? 'question'}`, { count: m.total })}
                       </span>
-                      {year && <span className="mt-0.5 block text-[0.75rem] tabular-nums text-ink-soft">{year}</span>}
+                      {year && <span className="mt-0.5 block text-caption tabular-nums text-ink-soft">{year}</span>}
                     </button>
                   )
                 })}
@@ -293,7 +293,7 @@ function PreviewSheet({ slug, from, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="block w-full py-2 text-center text-[0.9375rem] font-medium text-ink-soft"
+              className="block w-full py-2 text-center text-body font-medium text-ink-soft"
             >
               {t('library.momentOk')}
             </button>
@@ -306,7 +306,7 @@ function PreviewSheet({ slug, from, onClose }) {
       }
     >
       {added && (
-        <p role="status" className="mb-4 text-[0.9375rem] font-semibold leading-snug text-ink">
+        <p role="status" className="mb-4 text-body font-semibold leading-snug text-ink">
           <span aria-hidden="true" style={{ color: 'var(--accent-ink)' }}>✓ </span>
           {t('library.momentAdded')}
         </p>
@@ -323,16 +323,16 @@ function PreviewSheet({ slug, from, onClose }) {
               <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-ink-soft">
                 {t(`library.group.${group}.title`)}
               </p>
-              <p className="mt-1 text-[0.8125rem] leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
+              <p className="mt-1 text-label leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
             </>
           )}
-          <p className="mt-2 text-[0.9375rem] font-medium leading-snug text-ink">
+          <p className="mt-2 text-body font-medium leading-snug text-ink">
             {[th.year, m && t(`library.count.${m.unit ?? 'question'}`, { count: m.total })].filter(Boolean).join(' · ')}
           </p>
-          {locale !== 'es' && <p className="mt-0.5 text-[0.75rem] text-ink-soft">{t('materiales.inSpanish')}</p>}
+          {locale !== 'es' && <p className="mt-0.5 text-caption text-ink-soft">{t('materiales.inSpanish')}</p>}
         </div>
       </div>
-      <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink-soft">{m?.description}</p>
+      <p className="mt-4 text-body leading-relaxed text-ink-soft">{m?.description}</p>
       {/* Reserva el lugar de la muestra mientras carga: sin esto la hoja crece
           después de abierta y el botón de abajo salta. */}
       {content === null && (

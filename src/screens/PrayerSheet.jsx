@@ -15,7 +15,7 @@ function FieldLabel({ children, optional, htmlFor }) {
   const { t } = usePreferences()
   const Tag = htmlFor ? 'label' : 'p'
   return (
-    <Tag htmlFor={htmlFor} className="mb-1.5 mt-4 block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
+    <Tag htmlFor={htmlFor} className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
       {children}
       {optional && <span className="font-normal lowercase"> ({t('common.optional')})</span>}
     </Tag>
@@ -221,7 +221,7 @@ export default function PrayerSheet({
       {editing && prayer?.visibility === 'shared' && (
         <div className="mb-1 mt-1 flex items-center gap-2.5">
           <Avatars people={intercessors} size={26} surface="var(--bg-app)" />
-          <span className="text-[0.8125rem] text-ink-soft">
+          <span className="text-label text-ink-soft">
             {intercessors.length > 0
               ? t('prayerSheet.prayingForThis', { count: intercessors.length })
               : t('prayerSheet.noneYet')}
@@ -256,7 +256,7 @@ export default function PrayerSheet({
 
       <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
       <Segmented label={t('prayerSheet.fieldVisibility')} options={VIS} value={visibility} onChange={setVisibility} />
-      <p className="mt-2 text-[0.8125rem] leading-snug text-ink-soft" role="status" aria-live="polite">
+      <p className="mt-2 text-label leading-snug text-ink-soft" role="status" aria-live="polite">
         {visibility === 'private'
           ? t('prayerSheet.visibilityPrivateHelp')
           : groupId
@@ -285,7 +285,7 @@ export default function PrayerSheet({
               </button>
             ))
           ) : (
-            <p className="px-4 py-3 text-[0.9375rem] text-ink-soft">
+            <p className="px-4 py-3 text-body text-ink-soft">
               {t('prayerSheet.noGroups')}
             </p>
           )}
@@ -351,7 +351,7 @@ export default function PrayerSheet({
               <button
                 type="button"
                 onClick={() => setNewCat({ name: '', parentId: null })}
-                className="-ml-1 flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold"
+                className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold"
                 style={{ color: 'var(--accent-ink)' }}
               >
                 + {t('category.new')}
@@ -360,7 +360,7 @@ export default function PrayerSheet({
                 <button
                   type="button"
                   onClick={() => setNewCat({ name: '', parentId: selectedCat.id })}
-                  className="flex min-h-11 items-center px-1 text-[0.9375rem] font-medium text-ink-soft"
+                  className="flex min-h-11 items-center px-1 text-body font-medium text-ink-soft"
                 >
                   + {t('category.newInside', { parent: selectedCat.name })}
                 </button>
@@ -372,7 +372,7 @@ export default function PrayerSheet({
 
       <FieldLabel>{t('prayerSheet.fieldDuration')}</FieldLabel>
       <Segmented label={t('prayerSheet.fieldDuration')} options={DURATION} value={duration} onChange={setDuration} />
-      <p className="mt-2 text-[0.8125rem] leading-snug text-ink-soft">
+      <p className="mt-2 text-label leading-snug text-ink-soft">
         {t(duration === 'forever' ? 'prayerSheet.durationHelpForever' : 'prayerSheet.durationHelp')}
       </p>
 
@@ -389,7 +389,7 @@ export default function PrayerSheet({
         </>
       )}
 
-      {error && <p className="mt-3 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <p className="mt-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
 
       {confirmShare && (
         <ConfirmDialog

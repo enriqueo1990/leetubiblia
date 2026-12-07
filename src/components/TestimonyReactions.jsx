@@ -62,7 +62,7 @@ export default function TestimonyReactions({ prayerId, initial, isAuthor = false
               aria-label={t(`testimonyReactions.${kind}`) + (n > 0 ? `, ${n}` : '')}
               title={t(`testimonyReactions.${kind}`)}
               onClick={() => pick(kind)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border px-3.5 text-[0.875rem] font-medium transition-colors disabled:cursor-default"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border px-3.5 text-meta font-medium transition-colors disabled:cursor-default"
               style={{
                 backgroundColor: on ? 'var(--accent-tint)' : 'transparent',
                 borderColor: on ? 'var(--accent-ink)' : 'var(--control-border)',

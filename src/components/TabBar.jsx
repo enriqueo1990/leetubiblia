@@ -44,7 +44,7 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
           <>
             <Icon size={25} />
             <span
-              className="text-[0.75rem]"
+              className="text-caption"
               style={{ fontWeight: isActive || extra ? 600 : 500 }}
             >
               {t(labelKey)}

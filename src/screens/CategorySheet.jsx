@@ -66,7 +66,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
         </button>
       }
     >
-      <label htmlFor="category-name" className="mb-1.5 mt-4 block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
+      <label htmlFor="category-name" className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
         {t('category.fieldName')}
       </label>
       <input
@@ -84,11 +84,11 @@ export default function CategorySheet({ category, categories, presetParentId = n
 
       {parents.length > 0 && (
         <>
-          <p className="mb-1.5 mt-4 block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
+          <p className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
             {t('category.fieldParent')}
           </p>
           {hasChildren ? (
-            <p className="text-[0.875rem] leading-snug text-ink-soft">{t('category.hasChildrenHelp')}</p>
+            <p className="text-meta leading-snug text-ink-soft">{t('category.hasChildrenHelp')}</p>
           ) : (
             <div className="card divide-y divide-hairline" role="radiogroup" aria-label={t('category.fieldParent')}>
               {[{ id: null, name: t('category.noParent') }, ...parents].map((c) => (
@@ -106,7 +106,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
               ))}
             </div>
           )}
-          <p className="mt-2 text-[0.8125rem] leading-snug text-ink-soft">{t('category.levelsHelp')}</p>
+          <p className="mt-2 text-label leading-snug text-ink-soft">{t('category.levelsHelp')}</p>
         </>
       )}
 
@@ -121,7 +121,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
         </button>
       )}
 
-      {error && <p className="mt-3 text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
+      {error && <p className="mt-3 text-label" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
 
       {confirmDelete && (
         <ConfirmDialog

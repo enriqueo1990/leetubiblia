@@ -22,15 +22,15 @@ export default function AppUpdateBanner() {
       aria-live="polite"
     >
       <p className="text-[1rem] font-semibold text-ink">{t('appUpdate.title')}</p>
-      <p className="mt-1 text-[0.8125rem] leading-snug text-ink-soft">{t('appUpdate.text')}</p>
+      <p className="mt-1 text-label leading-snug text-ink-soft">{t('appUpdate.text')}</p>
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={applyAppUpdate} className="btn btn-primary flex-1 px-3 py-2 text-[0.9375rem]">
+        <button type="button" onClick={applyAppUpdate} className="btn btn-primary flex-1 px-3 py-2 text-body">
           {t('appUpdate.apply')}
         </button>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="btn btn-secondary flex-1 px-3 py-2 text-[0.9375rem]"
+          className="btn btn-secondary flex-1 px-3 py-2 text-body"
         >
           {t('appUpdate.later')}
         </button>

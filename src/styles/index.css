@@ -311,8 +311,33 @@
 
   /* Botones base — el sistema visual (§4.4 / Design Tokens) */
   .btn {
-    @apply w-full rounded-card text-center transition-colors duration-[400ms] ease-soft;
+    @apply w-full rounded-card text-center;
     min-height: 44px;
+    /* El color cambia lento (estado leído/no leído); el apretón, rápido. */
+    transition:
+      background-color 400ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 400ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 120ms ease-out;
+  }
+
+  /* ── Respuesta al toque ──────────────────────────────────────────
+     Todo lo tocable contesta al dedo, como en iOS: el botón de bloque se
+     hunde apenas, una tarjeta que es enlace se achica un punto, y el resto
+     (filas, enlaces de texto, íconos, pestañas) baja la opacidad mientras
+     se apoya el dedo. Si un elemento ya declara su propio `active:` en
+     Tailwind, manda el suyo. Switch y Segmented no se atenúan: su respuesta
+     es cambiar de estado. (En iOS, :active necesita un touchstart en el
+     documento: ver main.jsx.) */
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  a.card:active:not([class*='active:']),
+  button.card:active:not(:disabled):not([class*='active:']) {
+    transform: scale(0.99);
+  }
+  a:active:not(.btn):not(.card):not([class*='active:']),
+  button:active:not(:disabled):not(.btn):not(.card):not([class*='active:']):not([role='switch']):not([role='radio']) {
+    opacity: 0.6;
   }
   .btn:disabled {
     cursor: not-allowed;

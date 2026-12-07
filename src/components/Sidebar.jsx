@@ -42,7 +42,7 @@ export default function Sidebar() {
                     <>
                       <Icon size={22} />
                       <span
-                        className="text-[0.9375rem]"
+                        className="text-body"
                         style={{ fontWeight: isActive || extra ? 600 : 500 }}
                       >
                         {t(labelKey)}
@@ -67,7 +67,7 @@ export default function Sidebar() {
           {({ isActive }) => (
             <>
               <GearIcon size={22} />
-              <span className="text-[0.9375rem]" style={{ fontWeight: isActive ? 600 : 500 }}>
+              <span className="text-body" style={{ fontWeight: isActive ? 600 : 500 }}>
                 {t('nav.ajustes')}
               </span>
             </>

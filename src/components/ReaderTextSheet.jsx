@@ -38,7 +38,7 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           className={btn}
           style={{ backgroundColor: 'var(--surface-alt)', fontFamily: BRAND_SERIF }}
         >
-          <span className="text-[1.5rem] font-medium">A</span>
+          <span className="text-detail font-medium">A</span>
         </button>
       </div>
       <p role="status" className="sr-only">
@@ -49,7 +49,7 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           {sample}
         </p>
       )}
-      <p className="mt-4 text-[0.8125rem] leading-snug text-ink-soft">{t('materialReader.textSizeNote')}</p>
+      <p className="mt-4 text-label leading-snug text-ink-soft">{t('materialReader.textSizeNote')}</p>
     </Sheet>
   )
 }

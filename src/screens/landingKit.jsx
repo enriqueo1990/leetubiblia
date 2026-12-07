@@ -222,7 +222,7 @@ export function BackToIndex() {
   return (
     <a
       href="#indice"
-      className={`mt-10 inline-flex min-h-11 items-center text-[0.875rem] font-medium text-ink-soft transition-colors hover:text-accent-ink ${FOCUS}`}
+      className={`mt-10 inline-flex min-h-11 items-center text-meta font-medium text-ink-soft transition-colors hover:text-accent-ink ${FOCUS}`}
     >
       ↑ Volver al índice
     </a>
@@ -274,8 +274,8 @@ export function InAppBrowserBand({ inline = false }) {
       role="note"
       className={
         inline
-          ? 'mb-5 mt-6 rounded-2xl bg-accent-tint px-4 py-3 text-[0.9375rem] leading-snug text-ink'
-          : 'bg-accent-tint px-6 py-3 text-center text-[0.875rem] leading-snug text-ink'
+          ? 'mb-5 mt-6 rounded-2xl bg-accent-tint px-4 py-3 text-body leading-snug text-ink'
+          : 'bg-accent-tint px-6 py-3 text-center text-meta leading-snug text-ink'
       }
     >
       Estás en el navegador de otra app (Instagram, Facebook, TikTok…) y desde ahí no se puede instalar Lee Tu Biblia.

@@ -103,7 +103,7 @@ export default function Privacidad() {
           <h1 className="lk-h2 mt-4 max-w-[560px]">
             Tu vida con Dios es <em>tuya</em>
           </h1>
-          <p className="mt-2 text-[0.8125rem] text-ink-soft">Última actualización: {ACTUALIZADO}</p>
+          <p className="mt-2 text-label text-ink-soft">Última actualización: {ACTUALIZADO}</p>
           <p className="mt-5 max-w-[600px] text-[1.0312rem] leading-relaxed text-ink-soft">
             Lo que leés, lo que anotás y por lo que orás te pertenece. Acá te
             contamos —en simple— qué guardamos, qué es privado y cómo tenés el
@@ -153,8 +153,8 @@ export default function Privacidad() {
               <div key={d.title} className="flex items-start gap-4">
                 <IconBadge tone={d.tone}>{d.icon}</IconBadge>
                 <div>
-                  <h3 className="text-[1.0625rem] font-semibold text-ink">{d.title}</h3>
-                  <p className="mt-1 text-[0.9375rem] leading-snug text-ink-soft">{d.desc}</p>
+                  <h3 className="text-row font-semibold text-ink">{d.title}</h3>
+                  <p className="mt-1 text-body leading-snug text-ink-soft">{d.desc}</p>
                 </div>
               </div>
             ))}
@@ -243,13 +243,13 @@ export default function Privacidad() {
           <h2 className="lk-display mx-auto max-w-[14ch]">
             ¿Alguna duda?
           </h2>
-          <p className="mx-auto mt-4 max-w-[440px] text-[1.0625rem] leading-relaxed text-ink-soft">
+          <p className="mx-auto mt-4 max-w-[440px] text-row leading-relaxed text-ink-soft">
             Escribinos y con gusto te respondemos sobre tus datos o cualquier
             cosa de la app.
           </p>
           <a
             href={`mailto:${CONTACTO}`}
-            className="info-cta mt-6 inline-block text-[1.0625rem] font-semibold text-accent-ink hover:underline"
+            className="info-cta mt-6 inline-block text-row font-semibold text-accent-ink hover:underline"
           >
             {CONTACTO}
           </a>

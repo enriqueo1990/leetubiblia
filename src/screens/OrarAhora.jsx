@@ -281,7 +281,7 @@ export default function OrarAhora() {
         <div className="prayer-card-enter flex flex-1 flex-col justify-center py-7 lg:mx-auto lg:w-full lg:max-w-[440px]">
           <article className="card flex min-h-[360px] flex-col items-center justify-center px-6 py-7 text-center">
             <div className="flex flex-col items-center justify-center gap-5">
-              <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-accent-ink">
+              <p className="text-caption font-semibold uppercase tracking-wide text-accent-ink">
                 {t('orar.groupsPrompt.eyebrow')}
               </p>
               <div className="mx-auto max-w-[340px] space-y-3">
@@ -317,16 +317,16 @@ export default function OrarAhora() {
           <span aria-hidden="true" className="text-[1.75rem]" style={{ color: 'var(--accent-ink)' }}>
             ✦
           </span>
-          <h1 className="mt-4 text-[1.5rem] font-bold tracking-tight text-ink">
+          <h1 className="mt-4 text-detail font-bold tracking-tight text-ink">
             {t('orar.done.title', { count: completedCount })}
           </h1>
-          <p className="mt-2 max-w-[300px] text-[0.9375rem] leading-relaxed text-ink-soft">
+          <p className="mt-2 max-w-[300px] text-body leading-relaxed text-ink-soft">
             {interceded > 0 ? t('orar.done.shared') : t('orar.done.quiet')}
           </p>
           {/* Lo que marqué respondido en esta ronda: contar cómo, cuando quiera. */}
           {answeredHere.length > 0 && (
             <div className="mt-7 w-full max-w-[360px] text-left">
-              <p className="mb-2 px-1 text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
+              <p className="mb-2 px-1 text-label font-semibold uppercase tracking-wide text-ink-soft">
                 {t('orar.done.answeredLabel')}
               </p>
               <ul className="card divide-y divide-hairline">
@@ -341,8 +341,8 @@ export default function OrarAhora() {
                       }
                       className="flex min-h-[3.5rem] w-full flex-col justify-center px-4 py-2 text-left"
                     >
-                      <span className="line-clamp-2 text-[1.0625rem] font-medium leading-[1.3] text-ink">{a.title}</span>
-                      <span className="mt-0.5 text-[0.875rem] font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>
+                      <span className="line-clamp-2 text-row font-medium leading-[1.3] text-ink">{a.title}</span>
+                      <span className="mt-0.5 text-meta font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>
                     </button>
                   </li>
                 ))}
@@ -414,7 +414,7 @@ export default function OrarAhora() {
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="mx-auto mt-1 flex min-h-11 items-center px-2 text-[0.875rem] font-semibold text-accent-ink"
+          className="mx-auto mt-1 flex min-h-11 items-center px-2 text-meta font-semibold text-accent-ink"
         >
           {t('orar.prayAll', { count: fullCount })}
         </button>
@@ -426,7 +426,7 @@ export default function OrarAhora() {
         className="prayer-card-enter flex flex-1 flex-col justify-center gap-3 py-7 lg:mx-auto lg:w-full lg:max-w-[440px]"
       >
         {eyebrow && (
-          <p className="text-center text-[0.75rem] font-semibold uppercase tracking-wide text-accent-ink">
+          <p className="text-center text-caption font-semibold uppercase tracking-wide text-accent-ink">
             {eyebrow}
           </p>
         )}
@@ -440,7 +440,7 @@ export default function OrarAhora() {
               <div className="mx-auto max-w-[340px] space-y-4">
                 <h1 className="text-[1.625rem] font-bold leading-tight tracking-tight text-ink">{p.title}</h1>
                 {p.description && (
-                  <p className="whitespace-pre-line text-[1.0625rem] leading-relaxed text-ink">{p.description}</p>
+                  <p className="whitespace-pre-line text-row leading-relaxed text-ink">{p.description}</p>
                 )}
                 {reason && (
                   <p className="text-[1rem] leading-relaxed text-ink-soft">
@@ -459,10 +459,10 @@ export default function OrarAhora() {
                   <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                     {t('prayerDetail.updates')}
                   </p>
-                  <p className="mt-2 whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-soft">
+                  <p className="mt-2 whitespace-pre-line text-body leading-relaxed text-ink-soft">
                     {p.latest_update.body}
                   </p>
-                  <p className="mt-2 text-[0.75rem] text-ink-soft">
+                  <p className="mt-2 text-caption text-ink-soft">
                     {fmtD(p.latest_update.created_at)}
                   </p>
                 </div>
@@ -471,7 +471,7 @@ export default function OrarAhora() {
           </div>
         </article>
         <p
-          className={`text-center text-[0.8125rem] text-ink-soft transition-all duration-[700ms] ease-soft ${
+          className={`text-center text-label text-ink-soft transition-all duration-[700ms] ease-soft ${
             leaving ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
           }`}
         >
@@ -520,7 +520,7 @@ export default function OrarAhora() {
                 type="button"
                 onClick={openTell}
                 disabled={!online || leaving}
-                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft disabled:opacity-50"
+                className="min-h-11 text-body font-medium text-ink-soft disabled:opacity-50"
               >
                 {t('prayerDetail.addUpdate')}
               </button>
@@ -528,7 +528,7 @@ export default function OrarAhora() {
                 type="button"
                 onClick={markAnswered}
                 disabled={!online || leaving}
-                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft disabled:opacity-50"
+                className="min-h-11 text-body font-medium text-ink-soft disabled:opacity-50"
               >
                 {t('orar.wasAnswered')}
               </button>
@@ -536,7 +536,7 @@ export default function OrarAhora() {
                 type="button"
                 onClick={() => advance(null, 'skip')}
                 disabled={leaving}
-                className="min-h-11 text-[0.9375rem] font-medium text-ink-soft"
+                className="min-h-11 text-body font-medium text-ink-soft"
               >
                 {t('orar.skip')}
               </button>
@@ -547,13 +547,13 @@ export default function OrarAhora() {
               type="button"
               onClick={() => advance(null, 'skip')}
               disabled={leaving}
-              className="mt-1 block min-h-11 w-full text-center text-[0.9375rem] font-medium text-ink-soft"
+              className="mt-1 block min-h-11 w-full text-center text-body font-medium text-ink-soft"
             >
               {t('orar.skip')}
             </button>
           )}
           {actionError && (
-            <p className="mt-2 text-center text-[0.8125rem]" role="alert" style={{ color: 'var(--danger)' }}>
+            <p className="mt-2 text-center text-label" role="alert" style={{ color: 'var(--danger)' }}>
               {t('orar.actionError')}
             </p>
           )}
@@ -577,7 +577,7 @@ export default function OrarAhora() {
             </button>
           }
         >
-          <p className="mb-3 text-[1.0625rem] font-medium leading-[1.3] text-ink">{telling.title}</p>
+          <p className="mb-3 text-row font-medium leading-[1.3] text-ink">{telling.title}</p>
           <textarea
             autoFocus
             value={tellBody}

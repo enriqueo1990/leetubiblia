@@ -54,7 +54,7 @@ const desc = {
   'text-primary':'Tinta principal: títulos y texto sobre bg-app, surface y surface-alt.',
   'text-soft':'Tinta secundaria: metadata de filas, rótulos de sección, textos de apoyo, ícono de pestaña inactiva. Sobre bg-app, surface y surface-alt.',
   hairline:'Divisores entre filas y el filete de la barra de pestañas. Decorativo: no lleva el 3:1 de un control.',
-  'control-border':'Borde de campos, del botón secundario y del switch apagado (≥3:1 sobre las superficies).',
+  'control-border':'Borde de campos, del botón secundario y del switch apagado. ≥3:1 sobre bg-app y surface en ambos temas; en oscuro sobre surface-alt queda en 2,9:1 (valor del código, sin retocar).',
   placeholder:'Pista dentro de un campo vacío y el nombre del plan en el header de Hoy. Queda en ~3,5:1 en claro y ~3,9:1 en oscuro: solo para texto no esencial.',
   faint:'Trazos muy suaves (puntos de un calendario sin actividad). No para texto.',
   'faint-2':'Un paso más visible que faint para marcas suaves. No para texto.',
@@ -145,6 +145,9 @@ const tokens = {
     { name:'content-max', value:'600px', usage:'Ancho de columna (max-w-content). En pantallas grandes crece el aire, no el contenido.' },
   ]},
 }
+// Nombre de la clase de Tailwind de cada estilo (tailwind.config.js → fontSize).
+const twClass = { 'screen-title':'text-screen', 'detail-title':'text-detail', 'section-title':'text-section', 'row-title':'text-row', body:'text-body', meta:'text-meta', label:'text-label', 'tab-label':'text-caption' }
+for (const g of tokens.type.groups) for (const st of g.styles) if (twClass[st.name]) st.usage += ` Tailwind: ${twClass[st.name]}.`
 fs.writeFileSync(`${S}/tokens.json`, JSON.stringify(tokens, null, 2))
 
 // tokens.css as compiled
@@ -158,7 +161,7 @@ css += `:root {\n${[...tokens.spacing.tokens,...tokens.radius.tokens,...tokens.s
 for (const g of tokens.type.groups) for (const s of g.styles) {
   css += `.${s.name} { font-family: var(--font-${g.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${s.letterSpacing?` letter-spacing: ${s.letterSpacing};`:''} }\n`
 }
-for (const f of tokens.type.fonts) css += `@font-face { font-family: "${f.family}"; src: url("../${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style}; font-display: swap; }\n`
+for (const f of tokens.type.fonts) css += `@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style}; font-display: swap; }\n`
 fs.writeFileSync(`${S}/tokens.css`, css)
 
 console.log(report.filter(r=>r.startsWith('FAIL')).join('\n'))
