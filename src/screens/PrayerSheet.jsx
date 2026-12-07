@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Sheet from '../components/Sheet.jsx'
 import Segmented from '../components/Segmented.jsx'
-import Switch from '../components/Switch.jsx'
 import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -29,7 +28,6 @@ export default function PrayerSheet({
   groups,
   presetGroupId,
   presetCategoryId = null,
-  focusTestimony = false,
   onClose,
   onSaved,
   onDeleted,
@@ -58,16 +56,11 @@ export default function PrayerSheet({
   const initialGroupId =
     prayer?.shared_group_id ?? presetGroupId ?? (groups?.length === 1 ? groups[0].id : null)
   const [groupId, setGroupId] = useState(initialGroupId)
-  // El estado ya no se edita acá: se marca respondido (o se vuelve a activo)
-  // desde el detalle, en un solo lugar.
-  const status = prayer?.status ?? 'active'
+  // El estado y la respuesta («¿Cómo respondió Dios?») ya no se editan acá: viven
+  // en el detalle, en un solo lugar (revisión 2026-12-07, etapa 2).
   const [duration, setDuration] = useState(prayer?.duration_type ?? 'forever')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [testimony, setTestimony] = useState(prayer?.testimony ?? '')
-  const [testimonyShared, setTestimonyShared] = useState(
-    focusTestimony || prayer?.testimony_shared || false
-  )
   const [intercessors, setIntercessors] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmShare, setConfirmShare] = useState(false)
@@ -79,7 +72,6 @@ export default function PrayerSheet({
   const [newCat, setNewCat] = useState(null) // { name, parentId } mientras se crea una
   const [catBusy, setCatBusy] = useState(false)
   const titleRef = useRef(null)
-  const testimonyRef = useRef(null)
 
   // En creación, esperar a que la animación del sheet termine antes de enfocar
   // el input — evita que el teclado compita con el slide-up en mobile.
@@ -89,14 +81,6 @@ export default function PrayerSheet({
     return () => clearTimeout(id)
   }, [editing])
 
-  useEffect(() => {
-    if (!editing || !focusTestimony) return
-    const id = setTimeout(() => {
-      testimonyRef.current?.scrollIntoView({ block: 'center' })
-      testimonyRef.current?.focus()
-    }, 350)
-    return () => clearTimeout(id)
-  }, [editing, focusTestimony])
 
   useEffect(() => {
     if (user) getPrayerCategories(user.id).then(setCategories)
@@ -131,12 +115,9 @@ export default function PrayerSheet({
     title !== (prayer?.title ?? '') ||
     description !== (prayer?.description ?? '') ||
     visibility !== (prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')) ||
-    status !== (prayer?.status ?? 'active') ||
     groupId !== initialGroupId ||
     categoryId !== initialCategoryId ||
-    duration !== (prayer?.duration_type ?? 'forever') ||
-    testimony !== (prayer?.testimony ?? '') ||
-    testimonyShared !== (focusTestimony || prayer?.testimony_shared || false)
+    duration !== (prayer?.duration_type ?? 'forever')
 
   // El autor ve quiénes oran por su pedido compartido (modelo pull: así "se
   // entera" sin push). Se carga sobre el pedido tal como está guardado.
@@ -179,26 +160,16 @@ export default function PrayerSheet({
     setError(null)
     try {
       if (editing) {
-        // El testimonio solo aplica a una compartida respondida; si vuelve a
-        // activa o a privada, se limpia lo compartido.
-        const canTestimony = visibility === 'shared' && status === 'answered'
         const patch = {
           title: title.trim(),
           description: description.trim() || null,
           visibility,
           shared_group_id: needsGroup ? groupId : null,
-          status,
-          // answered_at: sella al pasar a respondido; lo limpia al volver a activo.
-          answered_at:
-            status === 'answered'
-              ? prayer.answered_at ?? new Date().toISOString()
-              : null,
-          testimony: canTestimony ? testimony.trim() || null : null,
-          testimony_shared: canTestimony && testimonyShared,
-          testimony_shared_at:
-            canTestimony && testimonyShared
-              ? prayer.testimony_shared_at ?? new Date().toISOString()
-              : null,
+          // Si deja de ser compartido o cambia de grupo, la respuesta deja de
+          // mostrarse: lo que se aprobó para un grupo no pasa a otro sin decidirlo.
+          ...(visibility !== 'shared' || groupId !== prayer.shared_group_id
+            ? { testimony_shared: false, testimony_shared_at: null }
+            : {}),
           ...(categories ? { category_id: categoryId } : {}),
           duration_type: duration,
           // Al cambiar duración en edición, recalcula desde ahora.
@@ -407,34 +378,6 @@ export default function PrayerSheet({
 
       {editing && (
         <>
-          {needsGroup && status === 'answered' && (
-            <div className="card mt-4 p-4">
-              <div className="flex w-full items-center justify-between gap-3">
-                <span className="text-[1rem] text-ink">{t('prayerSheet.shareWith', { group: groupName })}</span>
-                <Switch
-                  on={testimonyShared}
-                  onChange={setTestimonyShared}
-                  label={t('prayerSheet.shareTestimonyLabel', { group: groupName })}
-                />
-              </div>
-              <div className="mt-3 border-t border-hairline pt-3">
-                <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
-                  {t('prayerSheet.fewWords')} <span className="font-normal lowercase">({t('common.optional')})</span>
-                </p>
-                <textarea
-                  ref={testimonyRef}
-                  aria-label={t('prayerSheet.fewWords')}
-                  rows={3}
-                  value={testimony}
-                  onChange={(e) => setTestimony(e.target.value)}
-                  placeholder={t('prayerSheet.testimonyPlaceholder')}
-                  className="mt-2 w-full resize-none rounded-input px-3 py-2.5 text-[0.9375rem] outline-none"
-                  style={inputStyle}
-                />
-              </div>
-            </div>
-          )}
-
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
@@ -452,9 +395,11 @@ export default function PrayerSheet({
         <ConfirmDialog
           title={t('prayerSheet.confirmShareTitle', { group: groupName })}
           message={
-            editing && prayer?.visibility !== 'shared'
+            (editing && prayer?.visibility !== 'shared'
               ? t('prayerSheet.confirmShareMsgPrivate', { group: groupName })
-              : t('prayerSheet.confirmShareMsg', { group: groupName })
+              : t('prayerSheet.confirmShareMsg', { group: groupName })) +
+            // Si ya tiene una respuesta escrita, el grupo también va a poder leerla.
+            (editing && prayer?.testimony?.trim() ? ` ${t('prayerSheet.confirmShareAnswerNote')}` : '')
           }
           confirmLabel={t('prayerSheet.share')}
           busy={busy}

@@ -157,6 +157,16 @@ Respondidos · 12                          ⌄   plegado
 
 **Etapa 2. Un solo cierre del pedido**
 
+> **Hecha el 7 dic** (sin subir todavía). `editor-teologico` ajustó los textos
+> para dejar lugar al «no» y al «todavía no». `legal-privacidad` encontró que,
+> con RLS por fila, los miembros de un grupo pueden leer `testimony` aunque
+> `testimony_shared` sea false. Arreglo provisorio: en pedidos compartidos la
+> respuesta siempre se comparte y se avisa antes de escribir; «Volver a activo»
+> y el cambio de grupo dejan de mostrarla; al compartir un pedido con respuesta,
+> el diálogo lo avisa. **Pendiente (migración, con el «sí» de Enrique):** tabla
+> `prayer_answer_private` solo del autor para el texto no compartido, y una línea
+> en la política de privacidad.
+
 - Tarjeta «Respuesta» en el detalle: un único «¿Cómo respondió Dios?», que sirve
   para privados (las columnas ya existen) y se comparte con un switch si el
   pedido es compartido.

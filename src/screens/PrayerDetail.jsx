@@ -31,6 +31,172 @@ import TestimonyReactions from '../components/TestimonyReactions.jsx'
 // Lo abren los miembros desde "De mis grupos"; el autor lo ve sin el botón pero
 // con el conteo de quiénes oran (así "se entera" sin push, modelo pull).
 
+// Tarjeta «Respuesta» (revisión 2026-12-07, etapa 2): el único lugar para cerrar
+// el ciclo del pedido. Activo → «¿Ya fue respondido?» con el botón para marcarlo.
+// Respondido → «¿Cómo respondió Dios?», que sirve también para pedidos privados
+// (queda solo para el autor). En un pedido compartido la respuesta se comparte
+// con el grupo y se avisa ANTES de escribir: con RLS por fila, los miembros pueden
+// leer la columna `testimony` aunque no se muestre, así que no se ofrece «guardar
+// sin compartir» hasta tener una tabla aparte (revisión de legal-privacidad).
+// «Volver a activo» siempre a mano.
+function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingAnswered, markAnsweredError, onUndo, undoing, undoError, justAnswered, onSaved }) {
+  const { t } = usePreferences()
+  const isShared = data.visibility === 'shared'
+  const groupName = data.group?.name ?? t('common.grupo')
+  const hasText = !!data.testimony?.trim()
+  const [writing, setWriting] = useState(false)
+  const [text, setText] = useState(data.testimony ?? '')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(false)
+
+  if (!isAuthor) {
+    if (data.status !== 'answered' || !data.testimony_shared || !hasText) return null
+    return (
+      <section className="card mt-4 px-5 py-5" aria-labelledby="answer-title">
+        <SectionLabel id="answer-title" inside className="mb-0">{t('prayerDetail.answerHeading')}</SectionLabel>
+        <p className="mt-2.5 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{data.testimony}</p>
+        {data.reactions && (
+          <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor={false} />
+        )}
+      </section>
+    )
+  }
+
+  if (data.status === 'active') {
+    return (
+      <section className="card mt-4 p-4" aria-labelledby="answer-title">
+        <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answeredQuestion')}</SectionLabel>
+        <p className="text-[0.9375rem] leading-snug text-ink-soft">{t('prayerDetail.answeredQuestionHelp')}</p>
+        <button
+          type="button"
+          onClick={onMarkAnswered}
+          disabled={markingAnswered || !online}
+          className="btn btn-secondary mt-3"
+          style={{ opacity: markingAnswered || !online ? 0.55 : 1 }}
+        >
+          {markingAnswered ? t('prayerDetail.markingAnswered') : t('prayerDetail.markAnswered')}
+        </button>
+        {markAnsweredError && <InlineError message={t('prayerDetail.markAnsweredError')} className="mt-2 text-center" />}
+      </section>
+    )
+  }
+
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    setSaveError(false)
+    const body = text.trim() || null
+    const shared = isShared && !!body
+    const patch = {
+      testimony: body,
+      testimony_shared: shared,
+      testimony_shared_at: shared ? data.testimony_shared_at ?? new Date().toISOString() : null,
+    }
+    try {
+      await updatePrayer(data.id, patch)
+      onSaved(patch)
+      setWriting(false)
+    } catch {
+      setSaveError(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const showEditor = writing || !hasText
+  return (
+    <section className="card mt-4 p-4" aria-labelledby="answer-title">
+      <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answerHeading')}</SectionLabel>
+      <p className="text-[0.9375rem] font-medium text-accent-ink">
+        {t('prayerDetail.answeredOnLong', { date: fmtLongD(data.answered_at || data.created_at) })}
+      </p>
+
+      {showEditor ? (
+        <div className="mt-3">
+          <label htmlFor="answer-text" className="block text-[1rem] font-semibold text-ink">
+            {t('prayerDetail.howAnswered')}
+          </label>
+          {/* Quién la va a ver, antes de escribir. */}
+          <p className="mt-0.5 text-[0.875rem] leading-snug text-ink-soft">
+            {isShared ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
+          </p>
+          <textarea
+            id="answer-text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
+            rows={4}
+            placeholder={t('prayerSheet.testimonyPlaceholder')}
+            className="mt-2 w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
+            style={inputStyle}
+          />
+          {saveError && <InlineError message={t('common.saveError')} className="mt-2" />}
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving || !online || (!text.trim() && !hasText)}
+              aria-busy={saving}
+              className="btn btn-primary"
+            >
+              {saving ? t('common.saving') : t('common.save')}
+            </button>
+            {hasText && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWriting(false)
+                  setText(data.testimony ?? '')
+                  setSaveError(false)
+                }}
+                className="btn btn-secondary"
+              >
+                {t('common.cancel')}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{data.testimony}</p>
+          {data.testimony_shared && data.reactions && (
+            <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor />
+          )}
+          {/* Solo se afirma lo que es cierto: privado si el pedido es privado. */}
+          {(data.testimony_shared || !isShared) && (
+            <p className="mt-3 text-[0.875rem] text-ink-soft">
+              {data.testimony_shared
+                ? t('prayerDetail.testimonySharedWith', { group: groupName })
+                : t('prayerDetail.testimonyPrivate')}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setWriting(true)}
+            className="mt-1 inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-semibold"
+            style={{ color: 'var(--accent-ink)' }}
+          >
+            {t('prayerDetail.editAnswer')}
+          </button>
+        </>
+      )}
+
+      <div className="mt-3 border-t border-hairline pt-1">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={undoing || !online}
+          className="inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-medium text-ink-soft"
+          style={{ opacity: undoing || !online ? 0.55 : 1 }}
+        >
+          {justAnswered ? t('prayerDetail.undoAnswered') : t('prayerDetail.backToActive')}
+        </button>
+        {undoError && <InlineError message={t('common.saveError')} className="mt-1" />}
+      </div>
+    </section>
+  )
+}
+
 export default function PrayerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -44,7 +210,6 @@ export default function PrayerDetail() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [focusTestimony, setFocusTestimony] = useState(false)
   const [groups, setGroups] = useState([])
   // Historia del pedido: composer del autor + confirmación de borrado.
   // "Actualizar" desde Oración abre directo el composer de novedades.
@@ -61,7 +226,6 @@ export default function PrayerDetail() {
   const [undoError, setUndoError] = useState(false)
   const [intercessionError, setIntercessionError] = useState(false)
   const [deleteUpdateError, setDeleteUpdateError] = useState(false)
-  const [testimonyPromptDismissed, setTestimonyPromptDismissed] = useState(false)
 
   const load = useCallback(async () => {
     setError(null)
@@ -120,7 +284,8 @@ export default function PrayerDetail() {
   const { intercessors, intercessor_count: count, i_intercede } = data
   const isAuthor = data.user_id === user?.id
   const updates = data.updates ?? []
-  const addUpdateLabel = t(data.status === 'answered' ? 'prayerDetail.addAnsweredUpdate' : 'prayerDetail.addUpdate')
+  // Cómo respondió Dios vive solo en la tarjeta «Respuesta»; las novedades son «cómo sigue».
+  const addUpdateLabel = t('prayerDetail.addUpdate')
   const displayAuthor = isAuthor ? t('common.you') : data.author_name ?? t('common.someone')
 
   let countLabel
@@ -132,9 +297,26 @@ export default function PrayerDetail() {
     countLabel = isAuthor ? t('prayerDetail.noneYet') : t('prayerDetail.beFirst')
   }
 
+  const answerCard = (
+    <AnswerCard
+      key={`${data.id}-${data.status}`}
+      data={data}
+      isAuthor={isAuthor}
+      online={online}
+      fmtLongD={fmtLongD}
+      onMarkAnswered={markAnswered}
+      markingAnswered={markingAnswered}
+      markAnsweredError={markAnsweredError}
+      onUndo={undoAnswered}
+      undoing={undoing}
+      undoError={undoError}
+      justAnswered={justAnswered}
+      onSaved={(patch) => setData((d) => ({ ...d, ...patch }))}
+    />
+  )
+
   async function handleSheetSaved() {
     setEditing(false)
-    setFocusTestimony(false)
     try {
       await load()
     } catch {
@@ -197,8 +379,11 @@ export default function PrayerDetail() {
     setUndoing(true)
     setUndoError(false)
     try {
-      await updatePrayer(data.id, { status: 'active', answered_at: null })
-      setData((d) => ({ ...d, status: 'active', answered_at: null }))
+      // Al volver a activo, la respuesta deja de mostrarse al grupo (si se vuelve a
+      // marcar respondido, se comparte de nuevo solo al guardarla).
+      const patch = { status: 'active', answered_at: null, testimony_shared: false, testimony_shared_at: null }
+      await updatePrayer(data.id, patch)
+      setData((d) => ({ ...d, ...patch }))
       setJustAnswered(false)
     } catch {
       setUndoError(true)
@@ -252,66 +437,9 @@ export default function PrayerDetail() {
         <p className="mt-1 text-[0.875rem] leading-snug text-ink-soft">
           {displayAuthor} · {fmtLongD(data.created_at)}
         </p>
-
-        {data.status === 'answered' && (
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[0.875rem] font-medium text-accent-ink">
-              {t('oracion.answeredOn', { date: fmtLongD(data.answered_at || data.created_at) })}
-            </p>
-            {/* Volver a activo, siempre a mano (ya no vive en el formulario). */}
-            {isAuthor && (
-              <button
-                type="button"
-                onClick={undoAnswered}
-                disabled={undoing || !online}
-                className="inline-flex min-h-11 shrink-0 items-center px-1 text-[0.9375rem] font-medium"
-                style={{ color: 'var(--accent-ink)', opacity: undoing || !online ? 0.55 : 1 }}
-              >
-                {justAnswered ? t('prayerDetail.undoAnswered') : t('prayerDetail.backToActive')}
-              </button>
-            )}
-          </div>
-        )}
-        {isAuthor && data.status === 'answered' && undoError && (
-          <InlineError message={t('common.saveError')} className="mt-1" />
-        )}
-
-        {isAuthor && data.status === 'active' && (
-          <>
-            <button
-              type="button"
-              onClick={markAnswered}
-              disabled={markingAnswered || !online}
-              className="btn btn-secondary mt-5"
-              style={{ opacity: markingAnswered || !online ? 0.55 : 1, color: 'var(--accent-ink)', borderColor: 'var(--accent-ink)' }}
-            >
-              {markingAnswered ? t('prayerDetail.markingAnswered') : t('prayerDetail.markAnswered')}
-            </button>
-            {markAnsweredError && (
-              <InlineError message={t('prayerDetail.markAnsweredError')} className="mt-2 text-center" />
-            )}
-          </>
-        )}
       </article>
 
-      {data.status === 'answered' && data.testimony && (isAuthor || data.testimony_shared) && (
-        <section className="card mt-4 px-5 py-5" aria-labelledby="testimony-title">
-          <SectionLabel id="testimony-title" inside className="mb-0">
-            {t('prayerDetail.testimonyHeading')}
-          </SectionLabel>
-          <p className="mt-2.5 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{data.testimony}</p>
-          {data.testimony_shared && data.reactions && (
-            <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor={isAuthor} />
-          )}
-          {isAuthor && (
-            <p className="mt-3 text-[0.8125rem] text-ink-soft">
-              {data.testimony_shared
-                ? t('prayerDetail.testimonySharedWith', { group: data.group?.name ?? t('common.grupo') })
-                : t('prayerDetail.testimonyPrivate')}
-            </p>
-          )}
-        </section>
-      )}
+      {data.status === 'answered' && answerCard}
 
       {/* Interacción del pedido: quién ora + gesto de oración. Un pedido privado no
           la tiene: nadie más lo ve. */}
@@ -380,50 +508,6 @@ export default function PrayerDetail() {
         )}
       </section>
       )}
-
-      {isAuthor &&
-        data.status === 'answered' &&
-        data.visibility === 'shared' &&
-        !data.testimony_shared &&
-        !data.testimony &&
-        !testimonyPromptDismissed && (
-          <section className="card mt-7 p-4" aria-labelledby="testimony-prompt-title">
-            <div className="flex items-start gap-3">
-              <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-                style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
-                aria-hidden="true"
-              >
-                <CheckIcon size={21} strokeWidth={2.2} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 id="testimony-prompt-title" className="text-[1.0625rem] font-semibold text-ink">
-                  {t('prayerDetail.testimonyPrompt.title')}
-                </h2>
-                <p className="mt-1 text-[0.875rem] leading-snug text-ink-soft">
-                  {t('prayerDetail.testimonyPrompt.text')}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn btn-secondary mt-4"
-              onClick={() => {
-                setFocusTestimony(true)
-                setEditing(true)
-              }}
-            >
-              {t('prayerDetail.testimonyPrompt.action')}
-            </button>
-            <button
-              type="button"
-              className="mt-1 min-h-11 w-full text-center text-[0.9375rem] font-medium text-ink-soft"
-              onClick={() => setTestimonyPromptDismissed(true)}
-            >
-              {t('prayerDetail.testimonyPrompt.later')}
-            </button>
-          </section>
-        )}
 
       {(updates.length > 0 || isAuthor) && (
         <section className="card mt-4 p-4" aria-labelledby="updates-title">
@@ -519,16 +603,14 @@ export default function PrayerDetail() {
         </section>
       )}
 
+      {data.status === 'active' && answerCard}
+
       {editing && (
         <PrayerSheet
           mode="edit"
           prayer={data}
           groups={groups}
-          focusTestimony={focusTestimony}
-          onClose={() => {
-            setEditing(false)
-            setFocusTestimony(false)
-          }}
+          onClose={() => setEditing(false)}
           onSaved={handleSheetSaved}
           onDeleted={() => navigate(location.state?.from?.to ?? '/oracion')}
         />
