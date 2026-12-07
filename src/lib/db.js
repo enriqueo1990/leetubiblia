@@ -620,12 +620,13 @@ export async function getPrayerDetail(prayerId, userId) {
     .single()
   if (error) throw dbError(error)
 
-  const [names, intercessors, updates] = await Promise.all([
+  const [names, intercessors, updates, privateAnswer] = await Promise.all([
     namesFor([p.user_id]),
     getIntercessors(prayerId),
     // Sin la migración 0026 la tabla no existe: el detalle degrada sin historia
     // en vez de romperse entero.
     getPrayerUpdates(prayerId).catch(() => []),
+    p.user_id === userId ? getPrivateAnswer(prayerId) : Promise.resolve(undefined),
   ])
   const rx = p.testimony && p.testimony_shared ? await getTestimonyReactions([p.id], userId) : null
   return {
@@ -636,7 +637,29 @@ export async function getPrayerDetail(prayerId, userId) {
     i_intercede: intercessors.some((x) => x.user_id === userId),
     updates,
     reactions: rx ? rx.get(p.id) : null,
+    // Respuesta sin compartir (0046), solo para el autor. undefined = la tabla no
+    // existe todavía (la app sigue con el modo provisorio); null = no hay.
+    private_answer: privateAnswer,
   }
+}
+
+// Respuestas que no se comparten (migración 0046): viven en una tabla que solo
+// lee el autor. El trigger de la base muda solo a esta tabla cualquier texto que
+// se guarde en prayer_requests.testimony sin compartir; acá solo se lee y se borra.
+// Devuelve el texto, null si no hay, o undefined si la tabla todavía no existe.
+export async function getPrivateAnswer(prayerId) {
+  const { data, error } = await supabase
+    .from('prayer_answer_private')
+    .select('body')
+    .eq('prayer_id', prayerId)
+    .maybeSingle()
+  if (error) return undefined
+  return data?.body ?? null
+}
+
+export async function deletePrivateAnswer(prayerId) {
+  const { error } = await supabase.from('prayer_answer_private').delete().eq('prayer_id', prayerId)
+  if (error) throw dbError(error)
 }
 
 // Historia del pedido: actualizaciones del autor, más antiguas primero

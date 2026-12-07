@@ -44,7 +44,7 @@ const DATOS = [
     icon: <HeartIcon size={22} />,
     title: 'Tu oración',
     tone: 'oracion',
-    desc: 'Tus pedidos, sus novedades y quién está orando. Cada pedido es privado salvo que vos elijas compartirlo con un grupo.',
+    desc: 'Tus pedidos, sus novedades, cómo respondió Dios y quién está orando. Cada pedido es privado salvo que vos elijas compartirlo con un grupo.',
   },
   {
     icon: <PeopleIcon size={22} />,
@@ -176,6 +176,9 @@ export default function Privacidad() {
                   Por defecto, <b className="font-semibold text-accent-ink">nada de lo tuyo es visible para otros</b>.
                   Tu diario es siempre privado. Tus pedidos de oración son
                   privados hasta que vos decidís compartir uno con un grupo.
+                  Lo que escribís sobre cómo respondió Dios también queda solo
+                  para vos, aunque el pedido sea compartido, salvo que elijas
+                  mostrárselo al grupo. Se borra junto con el pedido o tu cuenta.
                 </p>
                 <p>
                   En un grupo, <b className="font-semibold text-accent-ink">cada persona elige qué comparte</b>:

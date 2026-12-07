@@ -19,6 +19,7 @@ import {
   deletePrayerUpdate,
   markPrayerReviewed,
   updatePrayer,
+  deletePrivateAnswer,
 } from '../lib/db.js'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
@@ -26,6 +27,7 @@ import { inputStyle } from '../components/formStyles.js'
 import InlineError from '../components/InlineError.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 import TestimonyReactions from '../components/TestimonyReactions.jsx'
+import Switch from '../components/Switch.jsx'
 
 // Detalle de un pedido compartido con "Estoy orando por esto" (Fase 2, F2-A).
 // Lo abren los miembros desde "De mis grupos"; el autor lo ve sin el botón pero
@@ -34,18 +36,25 @@ import TestimonyReactions from '../components/TestimonyReactions.jsx'
 // Tarjeta «Respuesta» (revisión 2026-12-07, etapa 2): el único lugar para cerrar
 // el ciclo del pedido. Activo → «¿Ya fue respondido?» con el botón para marcarlo.
 // Respondido → «¿Cómo respondió Dios?», que sirve también para pedidos privados
-// (queda solo para el autor). En un pedido compartido la respuesta se comparte
-// con el grupo y se avisa ANTES de escribir: con RLS por fila, los miembros pueden
-// leer la columna `testimony` aunque no se muestre, así que no se ofrece «guardar
-// sin compartir» hasta tener una tabla aparte (revisión de legal-privacidad).
+// (queda solo para el autor). En un pedido compartido, un switch (apagado por
+// defecto) decide si la ve el grupo. Lo no compartido vive en la tabla
+// prayer_answer_private (0046), que solo lee el autor; un trigger lo garantiza.
+// Sin esa migración, la RLS por fila dejaría leer la columna `testimony` a todo
+// el grupo: en ese caso (private_answer === undefined) la respuesta de un pedido
+// compartido siempre se comparte y se avisa antes de escribir.
 // «Volver a activo» siempre a mano.
 function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingAnswered, markAnsweredError, onUndo, undoing, undoError, justAnswered, onSaved }) {
   const { t } = usePreferences()
   const isShared = data.visibility === 'shared'
   const groupName = data.group?.name ?? t('common.grupo')
-  const hasText = !!data.testimony?.trim()
+  const privateReady = data.private_answer !== undefined
+  const current = data.testimony_shared ? data.testimony ?? '' : data.private_answer ?? data.testimony ?? ''
+  const hasText = !!current.trim()
+  const canChoose = isShared && privateReady
   const [writing, setWriting] = useState(false)
-  const [text, setText] = useState(data.testimony ?? '')
+  const [text, setText] = useState(current)
+  // Ante la duda, menos exposición: arranca sin compartir.
+  const [share, setShare] = useState(hasText ? !!data.testimony_shared : false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
 
@@ -86,15 +95,21 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
     setSaving(true)
     setSaveError(false)
     const body = text.trim() || null
-    const shared = isShared && !!body
+    const shared = isShared && !!body && (canChoose ? share : true)
     const patch = {
       testimony: body,
       testimony_shared: shared,
       testimony_shared_at: shared ? data.testimony_shared_at ?? new Date().toISOString() : null,
     }
     try {
+      if (!body && privateReady && data.private_answer) await deletePrivateAnswer(data.id)
+      // El trigger de la base muda a la tabla privada lo que no se comparte.
       await updatePrayer(data.id, patch)
-      onSaved(patch)
+      onSaved(
+        privateReady
+          ? { ...patch, testimony: shared ? body : null, private_answer: shared ? null : body }
+          : patch
+      )
       setWriting(false)
     } catch {
       setSaveError(true)
@@ -116,10 +131,12 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           <label htmlFor="answer-text" className="block text-[1rem] font-semibold text-ink">
             {t('prayerDetail.howAnswered')}
           </label>
-          {/* Quién la va a ver, antes de escribir. */}
-          <p className="mt-0.5 text-[0.875rem] leading-snug text-ink-soft">
-            {isShared ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
-          </p>
+          {/* Quién la va a ver, antes de escribir (si no hay elección). */}
+          {!canChoose && (
+            <p className="mt-0.5 text-[0.875rem] leading-snug text-ink-soft">
+              {isShared ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
+            </p>
+          )}
           <textarea
             id="answer-text"
             value={text}
@@ -130,6 +147,17 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
             className="mt-2 w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
             style={inputStyle}
           />
+          {canChoose && (
+            <>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="text-[1rem] text-ink">{t('prayerSheet.shareWith', { group: groupName })}</span>
+                <Switch on={share} onChange={setShare} label={t('prayerSheet.shareTestimonyLabel', { group: groupName })} />
+              </div>
+              <p className="text-[0.875rem] leading-snug text-ink-soft">
+                {share ? t('prayerDetail.answerSharedHelp', { group: groupName }) : t('prayerDetail.testimonyPrivate')}
+              </p>
+            </>
+          )}
           {saveError && <InlineError message={t('common.saveError')} className="mt-2" />}
           <div className="mt-3 flex gap-2">
             <button
@@ -146,7 +174,8 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
                 type="button"
                 onClick={() => {
                   setWriting(false)
-                  setText(data.testimony ?? '')
+                  setText(current)
+                  setShare(!!data.testimony_shared)
                   setSaveError(false)
                 }}
                 className="btn btn-secondary"
@@ -158,12 +187,12 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
         </div>
       ) : (
         <>
-          <p className="mt-3 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{data.testimony}</p>
+          <p className="mt-3 whitespace-pre-line text-[1rem] leading-[1.6] text-ink">{current}</p>
           {data.testimony_shared && data.reactions && (
             <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor />
           )}
           {/* Solo se afirma lo que es cierto: privado si el pedido es privado. */}
-          {(data.testimony_shared || !isShared) && (
+          {(data.testimony_shared || !isShared || privateReady) && (
             <p className="mt-3 text-[0.875rem] text-ink-soft">
               {data.testimony_shared
                 ? t('prayerDetail.testimonySharedWith', { group: groupName })
@@ -383,7 +412,14 @@ export default function PrayerDetail() {
       // marcar respondido, se comparte de nuevo solo al guardarla).
       const patch = { status: 'active', answered_at: null, testimony_shared: false, testimony_shared_at: null }
       await updatePrayer(data.id, patch)
-      setData((d) => ({ ...d, ...patch }))
+      setData((d) => ({
+        ...d,
+        ...patch,
+        // Con 0046, el trigger mudó a la tabla privada el texto que estaba compartido.
+        ...(d.private_answer !== undefined && d.testimony_shared
+          ? { testimony: null, private_answer: d.testimony }
+          : {}),
+      }))
       setJustAnswered(false)
     } catch {
       setUndoError(true)

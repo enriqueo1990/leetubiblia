@@ -163,9 +163,11 @@ Respondidos · 12                          ⌄   plegado
 > `testimony_shared` sea false. Arreglo provisorio: en pedidos compartidos la
 > respuesta siempre se comparte y se avisa antes de escribir; «Volver a activo»
 > y el cambio de grupo dejan de mostrarla; al compartir un pedido con respuesta,
-> el diálogo lo avisa. **Pendiente (migración, con el «sí» de Enrique):** tabla
-> `prayer_answer_private` solo del autor para el texto no compartido, y una línea
-> en la política de privacidad.
+> el diálogo lo avisa. **Resuelto el mismo día con la migración 0046**
+> (aplicada con el «sí» de Enrique): tabla `prayer_answer_private`, que solo lee
+> el autor, y un trigger que muda ahí todo texto no compartido. Con eso vuelve el
+> switch «Compartir con el grupo», apagado por defecto. Se sumó una línea a la
+> política de privacidad.
 
 - Tarjeta «Respuesta» en el detalle: un único «¿Cómo respondió Dios?», que sirve
   para privados (las columnas ya existen) y se comparte con un switch si el
