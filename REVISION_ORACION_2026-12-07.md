@@ -130,6 +130,9 @@ Respondidos · 12                          ⌄   plegado
 
 **Etapa 1. Arreglos sin cambiar la estructura (una tarde)**
 
+> **Hecha el 7 dic** (rama `app-2027`), salvo plegar Respondidos, que queda para
+> la etapa 3. Los filtros ya van en una sola fila.
+
 - Chips con tokens que existen, borde visible, número separado, `aria-label` y
   el activo en tinte (no relleno sólido).
 - Candado solo en los privados; sin ícono en «De mis grupos»; respondidos solo

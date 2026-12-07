@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { HeartIcon, CheckIcon, PlusIcon } from '../components/icons.jsx'
+import { HeartIcon, CheckIcon, PlusIcon, LockIcon, PeopleIcon } from '../components/icons.jsx'
 import BackLink from '../components/BackLink.jsx'
 import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -224,35 +224,50 @@ export default function PrayerDetail() {
       </div>
 
       <article className="card mt-5 px-5 py-5">
-        <h1 className="text-[1.3125rem] font-medium leading-[1.35] text-ink">
+        <h1 className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.01em] text-ink">
           {data.title}
         </h1>
 
-        {data.description && (
+        {/* La descripción solo si agrega algo (no repetir el título). */}
+        {data.description && data.description.trim().toLowerCase() !== data.title.trim().toLowerCase() && (
           <p className="mt-2.5 whitespace-pre-line text-[1rem] leading-[1.6] text-ink-soft">
             {data.description}
           </p>
         )}
 
-        <p className="mt-4 text-[0.8438rem] leading-snug text-ink-soft">
+        {/* Quién lo ve, siempre a la vista: es un dato íntimo. */}
+        <p className="mt-4 flex items-center gap-1.5 text-[0.9375rem] font-medium text-ink">
+          {data.visibility === 'private' ? (
+            <>
+              <LockIcon size={15} className="shrink-0 text-ink-soft" />
+              {t('prayerDetail.onlyYou')}
+            </>
+          ) : (
+            <>
+              <PeopleIcon size={16} className="shrink-0 text-ink-soft" />
+              {t('prayerDetail.sharedWith', { group: data.group?.name ?? t('common.grupo') })}
+            </>
+          )}
+        </p>
+        <p className="mt-1 text-[0.875rem] leading-snug text-ink-soft">
           {displayAuthor} · {fmtLongD(data.created_at)}
-          {data.group?.name ? ` · ${data.group.name}` : ''}
         </p>
 
         {data.status === 'answered' && (
           <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[0.8125rem] font-medium text-accent-ink">
+            <p className="text-[0.875rem] font-medium text-accent-ink">
               {t('oracion.answeredOn', { date: fmtLongD(data.answered_at || data.created_at) })}
             </p>
-            {isAuthor && justAnswered && (
+            {/* Volver a activo, siempre a mano (ya no vive en el formulario). */}
+            {isAuthor && (
               <button
                 type="button"
                 onClick={undoAnswered}
                 disabled={undoing || !online}
-                className="inline-flex min-h-11 shrink-0 items-center px-1 text-[0.875rem] font-medium"
+                className="inline-flex min-h-11 shrink-0 items-center px-1 text-[0.9375rem] font-medium"
                 style={{ color: 'var(--accent-ink)', opacity: undoing || !online ? 0.55 : 1 }}
               >
-                {t('prayerDetail.undoAnswered')}
+                {justAnswered ? t('prayerDetail.undoAnswered') : t('prayerDetail.backToActive')}
               </button>
             )}
           </div>
@@ -303,7 +318,7 @@ export default function PrayerDetail() {
       {data.visibility !== 'private' && (
       <section className="card mt-4 p-4" aria-labelledby="praying-title">
         <SectionLabel id="praying-title" inside className="mb-3">
-          {t('nav.oracion')}
+          {t('prayerDetail.whoPrays')}
         </SectionLabel>
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -431,7 +446,7 @@ export default function PrayerDetail() {
                     {displayAuthor?.[0] || '•'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[0.7812rem] text-ink-soft">
+                    <p className="text-[0.8125rem] text-ink-soft">
                       {displayAuthor} · {fmtD(u.created_at)}
                     </p>
                     <p className="mt-[3px] whitespace-pre-line text-[0.9688rem] leading-[1.55] text-ink">{u.body}</p>
@@ -439,7 +454,7 @@ export default function PrayerDetail() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUpdate(u)}
-                        className="mt-1 inline-flex min-h-11 items-center px-1 text-[0.75rem] font-medium"
+                        className="mt-1 inline-flex min-h-11 items-center px-1 text-[0.9375rem] font-medium"
                         style={{ color: 'var(--danger)' }}
                       >
                         {t('ajustes.eliminar')}

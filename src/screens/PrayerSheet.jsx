@@ -6,7 +6,6 @@ import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { fmtDate } from '../i18n/dates.js'
 import { createPrayer, updatePrayer, deletePrayer, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
 import { inputStyle } from '../components/formStyles.js'
 
@@ -36,15 +35,11 @@ export default function PrayerSheet({
   onDeleted,
 }) {
   const { user } = useAuth()
-  const { t, locale } = usePreferences()
+  const { t } = usePreferences()
   const editing = mode === 'edit'
   const VIS = [
     { key: 'private', label: t('prayerSheet.vis.private') },
     { key: 'shared', label: t('prayerSheet.vis.shared') },
-  ]
-  const STATUS = [
-    { key: 'active', label: t('prayerSheet.status.active') },
-    { key: 'answered', label: t('prayerSheet.status.answered') },
   ]
   const DURATION = [
     { key: 'day', label: t('prayerSheet.duration.day') },
@@ -63,7 +58,9 @@ export default function PrayerSheet({
   const initialGroupId =
     prayer?.shared_group_id ?? presetGroupId ?? (groups?.length === 1 ? groups[0].id : null)
   const [groupId, setGroupId] = useState(initialGroupId)
-  const [status, setStatus] = useState(prayer?.status ?? 'active')
+  // El estado ya no se edita acá: se marca respondido (o se vuelve a activo)
+  // desde el detalle, en un solo lugar.
+  const status = prayer?.status ?? 'active'
   const [duration, setDuration] = useState(prayer?.duration_type ?? 'forever')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -233,11 +230,6 @@ export default function PrayerSheet({
     }
   }
 
-  const answeredDate =
-    editing && status === 'answered' && prayer?.answered_at
-      ? fmtDate(prayer.answered_at, locale, { day: 'numeric', month: 'long' })
-      : null
-
   return (
     <Sheet
       title={editing ? t('prayerSheet.editTitle') : t('prayerSheet.newTitle')}
@@ -290,6 +282,44 @@ export default function PrayerSheet({
         className="w-full resize-none rounded-input px-4 py-3 text-[1rem] outline-none"
         style={inputStyle}
       />
+
+      <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
+      <Segmented label={t('prayerSheet.fieldVisibility')} options={VIS} value={visibility} onChange={setVisibility} />
+      <p className="mt-2 text-[0.8125rem] leading-snug text-ink-soft" role="status" aria-live="polite">
+        {visibility === 'private'
+          ? t('prayerSheet.visibilityPrivateHelp')
+          : groupId
+            ? t('prayerSheet.visibilitySharedHelp', { group: groupName })
+            : groups?.length
+              ? t('prayerSheet.visibilityPickGroup')
+              : t('prayerSheet.visibilitySharedNoGroup')}
+      </p>
+
+      {needsGroup && (
+        <div className="card mt-3 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldGroup')}>
+          {groups?.length ? (
+            groups.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="radio"
+                aria-checked={g.id === groupId}
+                onClick={() => setGroupId(g.id)}
+                className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
+              >
+                <span className="text-[1rem] text-ink">{g.name}</span>
+                {g.id === groupId && (
+                  <span style={{ color: 'var(--accent-ink)' }}>✓</span>
+                )}
+              </button>
+            ))
+          ) : (
+            <p className="px-4 py-3 text-[0.9375rem] text-ink-soft">
+              {t('prayerSheet.noGroups')}
+            </p>
+          )}
+        </div>
+      )}
 
       {categories && (
         <>
@@ -375,54 +405,8 @@ export default function PrayerSheet({
         {t(duration === 'forever' ? 'prayerSheet.durationHelpForever' : 'prayerSheet.durationHelp')}
       </p>
 
-      <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
-      <Segmented label={t('prayerSheet.fieldVisibility')} options={VIS} value={visibility} onChange={setVisibility} />
-      <p className="mt-2 text-[0.8125rem] leading-snug text-ink-soft" role="status" aria-live="polite">
-        {visibility === 'private'
-          ? t('prayerSheet.visibilityPrivateHelp')
-          : groupId
-            ? t('prayerSheet.visibilitySharedHelp', { group: groupName })
-            : groups?.length
-              ? t('prayerSheet.visibilityPickGroup')
-              : t('prayerSheet.visibilitySharedNoGroup')}
-      </p>
-
-      {needsGroup && (
-        <div className="card mt-3 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldGroup')}>
-          {groups?.length ? (
-            groups.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                role="radio"
-                aria-checked={g.id === groupId}
-                onClick={() => setGroupId(g.id)}
-                className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
-              >
-                <span className="text-[1rem] text-ink">{g.name}</span>
-                {g.id === groupId && (
-                  <span style={{ color: 'var(--accent-ink)' }}>✓</span>
-                )}
-              </button>
-            ))
-          ) : (
-            <p className="px-4 py-3 text-[0.9375rem] text-ink-soft">
-              {t('prayerSheet.noGroups')}
-            </p>
-          )}
-        </div>
-      )}
-
       {editing && (
         <>
-          <FieldLabel>{t('prayerSheet.fieldStatus')}</FieldLabel>
-          <Segmented label={t('prayerSheet.fieldStatus')} options={STATUS} value={status} onChange={setStatus} />
-          {answeredDate && (
-            <p className="mt-2 text-[0.8125rem]" style={{ color: 'var(--accent-ink)' }}>
-              ✓ {t('prayerSheet.answeredOn', { date: answeredDate })}
-            </p>
-          )}
-
           {needsGroup && status === 'answered' && (
             <div className="card mt-4 p-4">
               <div className="flex w-full items-center justify-between gap-3">
@@ -434,7 +418,7 @@ export default function PrayerSheet({
                 />
               </div>
               <div className="mt-3 border-t border-hairline pt-3">
-                <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-soft">
+                <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">
                   {t('prayerSheet.fewWords')} <span className="font-normal lowercase">({t('common.optional')})</span>
                 </p>
                 <textarea
