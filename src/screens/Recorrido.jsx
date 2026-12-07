@@ -57,7 +57,7 @@ export default function Recorrido() {
   return (
     <div className="pt-2">
       {back}
-      <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{t('recorrido.title')}</h1>
+      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('recorrido.title')}</h1>
       <p className="mt-1 text-[0.9375rem] text-ink-soft">{t('recorrido.subtitle')}</p>
 
       {stats === null ? (

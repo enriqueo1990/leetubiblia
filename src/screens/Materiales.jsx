@@ -92,7 +92,7 @@ export default function Materiales() {
     <div className="pt-2">
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
-      <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{t('library.title')}</h1>
+      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('library.title')}</h1>
       <p className="mt-2 px-1 text-[0.875rem] text-ink-soft">{t('library.subtitle')}</p>
 
       {shelf.length > 0 && (

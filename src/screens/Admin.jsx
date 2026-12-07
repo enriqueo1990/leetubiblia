@@ -907,7 +907,7 @@ export default function Admin() {
       <div className={o ? 'lg:pl-[250px]' : ''}>
         <div className="mx-auto max-w-[560px] px-5 pb-16 pt-6 lg:max-w-[1080px] lg:px-10 lg:pt-10">
           <div className={o ? 'lg:hidden' : ''}>{back}</div>
-          <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink lg:mt-0 lg:text-[1.875rem]">Panel</h1>
+          <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink lg:mt-0">Panel</h1>
           <p className="mt-1 text-[0.9375rem] text-ink-soft">Números de Lee Tu Biblia. Solo para vos.</p>
 
           {o ? <AdminNav items={navItems} active={active} onSelect={goTo} /> : null}

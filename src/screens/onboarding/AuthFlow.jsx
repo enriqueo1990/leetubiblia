@@ -297,7 +297,7 @@ export default function AuthFlow() {
         >
           ‹ {t('common.back')}
         </button>
-        <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">
+        <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">
           {t('onboarding.install.title')}
         </h1>
         <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.install.text')}</p>
@@ -357,7 +357,7 @@ export default function AuthFlow() {
         >
           ‹ {t('common.back')}
         </button>
-        <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">
+        <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">
           {t('onboarding.auth.exploreTitle')}
         </h1>
         <p className="mt-2 text-[1rem] text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
@@ -502,7 +502,7 @@ export default function AuthFlow() {
       >
         ‹ {t('common.back')}
       </button>
-      <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">
+      <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">
         {isSignup ? t('onboarding.auth.createTitle') : t('onboarding.auth.login')}
       </h1>
       {signupContext && (

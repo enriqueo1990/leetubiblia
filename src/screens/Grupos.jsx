@@ -246,7 +246,7 @@ export default function Grupos() {
     <div className="pt-2">
       {/* Acción primaria en el header, como en Oración: el contenido empieza bajo el título. */}
       <div className="flex items-center justify-between">
-        <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">{t('nav.grupos')}</h1>
+        <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">{t('nav.grupos')}</h1>
         <button
           type="button"
           aria-label={t('grupos.addGroup')}

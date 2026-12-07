@@ -62,7 +62,7 @@ export default function GroupTestimonies() {
     <div className="pt-2">
       <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
 
-      <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{t('groupDetail.testimonies')}</h1>
+      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('groupDetail.testimonies')}</h1>
       <p className="mt-1 text-[0.9375rem] text-ink-soft">{t('groupTestimonies.subtitle')}</p>
 
       {error && <RetryError message={error} onRetry={load} />}

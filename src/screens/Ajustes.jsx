@@ -551,12 +551,12 @@ export default function Ajustes() {
       {section ? (
         <>
           <BackLink to="/ajustes" label={t('nav.ajustes')} />
-          <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{titles[section]}</h1>
+          <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{titles[section]}</h1>
         </>
       ) : (
         <>
           <BackLink to="/" label={t('nav.hoy')} />
-          <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{t('nav.ajustes')}</h1>
+          <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('nav.ajustes')}</h1>
         </>
       )}
 

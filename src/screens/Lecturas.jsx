@@ -53,7 +53,7 @@ export default function Lecturas() {
   return (
     <div className="pt-2">
       <BackLink to="/" label={t('nav.hoy')} />
-      <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">{t('nav.lecturas')}</h1>
+      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">{t('nav.lecturas')}</h1>
 
       {/* Orden: Tu plan → También hoy → Materiales (primero lo que se lee hoy, el
           catálogo al final). Una sola columna también en desktop: dos columnas en

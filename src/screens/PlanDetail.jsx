@@ -180,7 +180,7 @@ export default function PlanDetail() {
     <div className="pt-2">
       <BackLink to="/planes" label={t('nav.planes')} />
 
-      <h1 className="mt-3 text-[1.625rem] font-bold tracking-tight text-ink">
+      <h1 className="mt-3 text-[1.875rem] font-bold tracking-tight text-ink">
         {plan ? planName(t, plan) : t('common.plan')}
       </h1>
       {plan && (

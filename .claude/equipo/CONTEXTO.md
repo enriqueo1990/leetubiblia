@@ -36,6 +36,10 @@ propios mínimos; se sostiene con donaciones.
 - En pantallas de detalle: secciones en tarjeta con encabezado en mayúsculas y
   los botones dentro de su contexto. El minimalismo sin etiquetas confunde.
 - Listas: una sola forma de fila en toda la pantalla (ej. `PrayerRow` en Oración).
+- Filas de lista: título 17 px peso medio (no negrita), metadata 14 px gris que
+  baja de línea antes que cortarse. Piso de texto: 13 px en datos, 15 px en acciones.
+- Escala de títulos: pantalla 30 bold (`text-[1.875rem]`) · detalle 24 · sección 20 ·
+  fila 17 · dato 14 · rótulo 13 en mayúsculas.
 
 ## Tono
 

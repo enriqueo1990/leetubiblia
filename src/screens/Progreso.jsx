@@ -89,7 +89,7 @@ export default function Progreso() {
   return (
     <div className="pt-2">
       {/* Pantalla top-level (4º ítem de la nav primaria desde 2026-07): sin miga. */}
-      <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">{t('nav.progreso')}</h1>
+      <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">{t('nav.progreso')}</h1>
 
       {/* Mientras carga se reserva la línea del subtítulo: el selector no salta al llegar. */}
       {r.loading && <div className="mt-1 min-h-[21px]" aria-hidden="true" />}

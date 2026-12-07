@@ -108,7 +108,7 @@ export default function GroupHeader({
       ) : (
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[1.625rem] font-bold tracking-tight text-ink">{group.name}</h1>
+            <h1 className="line-clamp-2 break-words text-[1.875rem] font-bold leading-tight tracking-tight text-ink">{group.name}</h1>
             {isOwner && (
               <button
                 type="button"

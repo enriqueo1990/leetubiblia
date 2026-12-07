@@ -230,7 +230,7 @@ export default function Oracion() {
   return (
     <div className="pt-2">
       <div className="flex items-center justify-between">
-        <h1 className="text-[1.625rem] font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
+        <h1 className="text-[1.875rem] font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
         <button
           type="button"
           aria-label={t('oracion.new')}
