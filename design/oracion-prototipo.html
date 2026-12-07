@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oración — prototipo de la revisión (7 dic 2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-app:#FAF8F4;--surface:#fff;--segment-track:#EFEBE4;--text:#1F1B16;--soft:#5C564D;
+  --hair:#E4DED5;--control:#8A8378;--accent:#5B9FDF;--action:#2B6CB0;
+  --ink:color-mix(in srgb,var(--accent) 60%,var(--text));
+  --tint:color-mix(in srgb,var(--accent) 15%,transparent);
+  --shadow:0 1px 2px rgba(28,28,30,.05),0 6px 20px rgba(28,28,30,.06);
+  --serif:"Newsreader",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);background:#E9E6E0;color:var(--text);padding:28px 24px 48px}
+header.page{max-width:1640px;margin:0 auto 22px}
+header.page h1{font-size:22px;font-weight:700}
+header.page p{color:var(--soft);font-size:14px;margin-top:4px;max-width:900px;line-height:1.5}
+.board{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;max-width:1640px;margin:0 auto}
+.col{width:375px}
+.col h2{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:0 4px 4px}
+.col .why{font-size:13px;color:var(--soft);margin:0 4px 10px;line-height:1.45;min-height:56px}
+.phone{width:375px;height:812px;background:var(--bg-app);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:14px 24px 24px;scrollbar-width:none}
+.tabbar{height:64px;border-top:1px solid var(--hair);display:flex;justify-content:space-around;align-items:center;background:rgba(250,248,244,.92);font-size:11px;color:var(--soft)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar .on{color:var(--ink);font-weight:600}
+svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;height:54px}
+.top h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.newbtn{display:flex;align-items:center;gap:4px;color:var(--ink);font-weight:600;font-size:15px;border:0;background:none;padding:10px 4px}
+.pray{margin-top:10px;background:var(--tint);border-radius:20px;padding:12px 14px 12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.pray b{font-family:var(--serif);font-weight:500;font-size:21px;display:block;line-height:1.15}
+.pray small{font-size:13px;color:var(--soft)}
+.heart{width:44px;height:44px;border-radius:50%;background:var(--action);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px}
+.seg{margin-top:14px;background:var(--segment-track);border-radius:14px;padding:4px;display:flex}
+.seg button{flex:1;border:0;background:none;height:38px;border-radius:10px;font-size:15px;color:var(--soft);font-family:inherit}
+.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;align-items:center;min-height:44px}
+.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);background:none;font:500 13px var(--sans);color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer}
+.chip .n{color:var(--soft);font-weight:400}
+.chip.on{background:var(--tint);border:1.5px solid var(--ink);color:var(--ink)}
+.chip.on .n{color:var(--ink)}
+.chip.ghost{border-style:dashed;color:var(--soft)}
+.edit{margin-left:auto;flex:none;font-size:13px;color:var(--soft);display:flex;align-items:center;gap:5px;background:none;border:0;padding:8px 2px}
+.label{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin:22px 4px 8px}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;padding:11px 10px 11px 16px;border-top:1px solid var(--hair);cursor:pointer}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}
+.row .t b{font-size:16px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .t span{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.dim .t b{color:var(--soft)}
+.chev{color:var(--faint,#B9B2A7);font-size:18px}
+.again{flex:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--tint);border-radius:999px;padding:5px 10px}
+/* Escala de títulos (7 dic): pantalla 30 · detalle 24 · sección 20 · fila 17 · dato 14 · rótulo 13 */
+.card.fold{background:none;box-shadow:none;border-radius:0;overflow:visible;margin-top:26px;display:flex;justify-content:space-between;align-items:center;padding:6px 4px;min-height:44px;font-size:20px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
+.fold svg{font-size:20px;color:var(--soft)}
+.fold .n{color:var(--soft);font-weight:400}
+.foot{text-align:center;margin-top:14px}
+.link{font-size:15px;font-weight:600;color:var(--ink);background:none;border:0;padding:10px}
+/* Orar ahora */
+.focus{flex:1;display:flex;flex-direction:column;padding:14px 24px 24px}
+.focus .bar{display:flex;justify-content:space-between;align-items:center;height:44px;color:var(--soft);font-size:15px}
+.dots{display:flex;gap:5px;justify-content:center;margin:6px 0 30px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--hair)}
+.dots i.on{background:var(--accent);width:18px;border-radius:4px}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);text-align:center}
+.focus h3{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.2;text-align:center;margin:14px 8px 10px}
+.focus .ask{text-align:center;color:var(--soft);font-size:16px;line-height:1.45;margin:0 12px}
+.lastnote{margin:24px 0 0;background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);font-size:15px;line-height:1.45}
+.lastnote small{display:block;font-size:13px;color:var(--soft);margin-bottom:4px}
+.btn{height:52px;border-radius:20px;border:0;font:600 17px var(--sans);width:100%;cursor:pointer}
+.btn.primary{background:var(--action);color:#fff}
+.btn.secondary{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--control)}
+.minis{display:flex;justify-content:space-between;margin-top:6px}
+.minis button{flex:1;background:none;border:0;font:500 14px var(--sans);color:var(--ink);min-height:44px;padding:0 4px}
+.minis button+button{border-left:1px solid var(--hair)}
+/* Detalle */
+.back{display:flex;justify-content:space-between;align-items:center;height:44px;color:var(--ink);font-size:16px}
+.dcard{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:18px 18px 16px;margin-top:12px}
+.dcard h4{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+.dtitle{font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.desc{font-size:16px;color:var(--soft);margin-top:6px;line-height:1.45}
+.privacy{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:14px;font-weight:500;color:var(--text);background:var(--segment-track);border-radius:999px;padding:5px 11px}
+.meta{font-size:14px;color:var(--soft);margin-top:10px;line-height:1.55}
+.note{border-left:2px solid var(--hair);padding:2px 0 2px 12px;margin-bottom:12px;font-size:15px;line-height:1.45}
+.note small{display:block;font-size:13px;color:var(--soft)}
+.help{font-size:14px;color:var(--soft);line-height:1.45;margin-bottom:12px}
+.quiet{background:none;border:0;font:500 15px var(--sans);color:var(--soft);padding:10px 0 0;width:100%}
+/* Formulario */
+.sheet{position:absolute;inset:44px 0 0;background:var(--bg-app);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(28,28,30,.18);display:flex;flex-direction:column}
+.sheetbar{height:56px;display:flex;align-items:center;justify-content:center;position:relative;font-weight:600;font-size:17px}
+.sheetbar span{position:absolute;left:20px;color:var(--soft);font-size:20px}
+.form{flex:1;overflow-y:auto;padding:0 20px 20px}
+.flabel{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin:16px 2px 7px;display:block}
+.flabel i{font-style:normal;text-transform:none;font-weight:400;letter-spacing:0}
+.input{width:100%;border:1px solid var(--control);border-radius:14px;background:#fff;padding:13px 15px;font:16px var(--sans);color:var(--text)}
+textarea.input{height:84px;resize:none}
+.vishelp{font-size:13px;color:var(--soft);margin:8px 2px 0;line-height:1.4}
+.groups{margin-top:8px}
+.groups .row{padding:12px 16px}
+.check{color:var(--ink);font-weight:700}
+.sum .row .t b{font-size:16px;font-weight:500}
+.sum .val{font-size:15px;color:var(--soft)}
+.sheetfoot{padding:12px 20px 26px;background:linear-gradient(to top,var(--bg-app) 70%,rgba(250,248,244,0))}
+.mode{display:inline-flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:12px;box-shadow:var(--shadow)}
+.mode button{border:0;background:none;font:600 14px var(--sans);color:var(--soft);padding:9px 14px;border-radius:9px;cursor:pointer}
+.mode button.on{background:var(--action);color:#fff}
+/* Tipografía de filas (aprobada 7 dic): 17 px medium / 14 px, metadata que baja de línea */
+.row{padding:13px 10px 13px 16px;min-height:60px}
+.row .t b{font-size:17px;font-weight:500;line-height:1.3;letter-spacing:-.005em}
+.row .t span{font-size:14px;margin-top:3px;display:block;white-space:normal;line-height:1.4}
+.row .t span svg{vertical-align:-2px;margin-right:3px}
+.row.dim .t b{font-weight:400}
+.againmark{font-weight:600}
+.sum .row .t b{font-size:17px}
+.more-btn{font-size:16px}
+.chipsWrap{position:relative}
+.chipsWrap.more::after{content:"";position:absolute;right:0;top:0;bottom:0;width:36px;background:linear-gradient(to right,rgba(250,248,244,0),var(--bg-app));pointer-events:none}
+.search{width:100%;margin-top:8px;height:42px;border-radius:12px;border:1px solid var(--control);background:#fff;padding:0 14px 0 38px;font:15px var(--sans);color:var(--text);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235C564D' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:12px 50%}
+.nw{font-style:normal;white-space:nowrap}
+.againmark{font-style:normal;white-space:nowrap;font-weight:600;color:var(--ink)}
+.againmark::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px}
+.more-btn{display:block;width:100%;border:0;border-top:1px solid var(--hair);background:none;font:600 15px var(--sans);color:var(--ink);padding:14px;cursor:pointer}
+.legend{max-width:1640px;margin:28px auto 0;display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--soft)}
+.legend b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<svg style="display:none">
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V8M19 20V4"/></symbol>
+</svg>
+
+<header class="page">
+  <div class="mode"><button data-m="few" class="on" onclick="setMode('few')">Pocos pedidos (5)</button><button data-m="many" onclick="setMode('many')">Muchos pedidos (32 + 41 respondidos)</button></div>
+  <h1>Oración — prototipo de la revisión</h1>
+  <p>Cómo quedaría con las tres etapas del reporte (REVISION_ORACION_2026-12-07.md). Es interactivo: tocá los filtros, «Respondidos», los pedidos (abren su detalle en la tercera pantalla), «Orar ahora», y en el formulario «Solo yo / Un grupo». Datos de ejemplo.</p>
+</header>
+
+<div class="board">
+
+  <!-- 1. LISTA -->
+  <div class="col">
+    <h2>1 · Lista</h2>
+    <p class="why">Orar ahora más bajo y único relleno fuerte. Filtros en una fila. Sin bloque «Para volver a orar»: la marca «Volver a mirar» va en la línea de abajo y esos pedidos suben primero. Candado solo en lo privado. Respondidos plegado.</p>
+    <div class="phone">
+      <div class="scroll" id="list">
+        <div class="top"><h1>Oración</h1><button class="newbtn" onclick="go('form')"><svg><use href="#plus"/></svg>Nuevo</button></div>
+        <div class="pray" onclick="go('focus')">
+          <div><b>Orar ahora</b><small id="praySub">5 para hoy · 2 te preguntan</small></div>
+          <div class="heart"><svg><use href="#heart"/></svg></div>
+        </div>
+        <div class="seg"><button class="on">Míos</button><button>De mis grupos</button></div>
+        <div class="chipsWrap" id="chipsWrap"><div class="chips" id="chips" onscroll="this.parentNode.classList.toggle('more',this.scrollLeft+this.clientWidth<this.scrollWidth-4)"></div></div>
+        <div id="searchWrap" style="display:none"><input id="q" class="search" placeholder="Buscar en tus pedidos" oninput="query=this.value;renderRows()"></div>
+        <div class="card" id="rows" style="margin-top:6px"></div>
+        <div class="card fold" id="foldBtn" onclick="toggleAnswered()"><span>Respondidos <span class="n" id="ansN">· 2</span></span><svg id="foldIco"><use href="#down"/></svg></div>
+        <div class="card" id="answered" style="display:none;margin-top:8px"></div>
+      </div>
+      <div class="tabbar"><span><svg><use href="#book"/></svg>Hoy</span><span class="on"><svg><use href="#heart"/></svg>Oración</span><span><svg><use href="#people"/></svg>Grupos</span><span><svg><use href="#chart"/></svg>Progreso</span></div>
+    </div>
+  </div>
+
+  <!-- 2. ORAR AHORA -->
+  <div class="col">
+    <h2>2 · Orar ahora</h2>
+    <p class="why">La revisión vive acá. Cuando vuelve un pedido tuyo, la ficha pregunta cómo sigue y deja cerrar el ciclo: seguir, contar o marcar respondido. Mazo del día acotado.</p>
+    <div class="phone">
+      <div class="focus">
+        <div class="bar"><span>✕</span><span>2 de 5</span><span style="width:12px"></span></div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <p class="kicker">Tu pedido · hace un mes</p>
+        <h3>Salud de mi mamá</h3>
+        <p class="ask">Hace un mes que lo orás.<br>¿Cómo sigue?</p>
+        <div class="lastnote"><small>Lo último que contaste · 2 nov</small>Empezó el tratamiento nuevo, la vemos con más ánimo.</div>
+        <div style="flex:1"></div>
+        <button class="btn primary">Seguir orando</button>
+        <div class="minis"><button>Contar cómo sigue</button><button>Fue respondido</button><button>Pasar</button></div>
+      </div>
+      <div class="tabbar"><span><svg><use href="#book"/></svg>Hoy</span><span class="on"><svg><use href="#heart"/></svg>Oración</span><span><svg><use href="#people"/></svg>Grupos</span><span><svg><use href="#chart"/></svg>Progreso</span></div>
+    </div>
+  </div>
+
+  <!-- 3. DETALLE -->
+  <div class="col">
+    <h2>3 · Detalle</h2>
+    <p class="why">Privacidad siempre a la vista. Secciones en tarjeta con encabezado. Lo frecuente («Contar cómo sigue») es botón; «respondido» va en su tarjeta, con un solo cuadro que sirve también para lo privado.</p>
+    <div class="phone">
+      <div class="scroll" id="detail"></div>
+      <div class="tabbar"><span><svg><use href="#book"/></svg>Hoy</span><span class="on"><svg><use href="#heart"/></svg>Oración</span><span><svg><use href="#people"/></svg>Grupos</span><span><svg><use href="#chart"/></svg>Progreso</span></div>
+    </div>
+  </div>
+
+  <!-- 4. FORMULARIO -->
+  <div class="col">
+    <h2>4 · Nuevo pedido</h2>
+    <p class="why">Tres decisiones: qué, detalles y quién lo ve (ahora tercero, no último). Categoría y «Volver a preguntarme» como filas-resumen que abren su hoja. Sin «Estado». Entra en una pantalla.</p>
+    <div class="phone" style="background:#cfcac2">
+      <div class="sheet">
+        <div class="sheetbar"><span>✕</span>Nuevo pedido</div>
+        <div class="form">
+          <label class="flabel">¿Por qué estás orando?</label>
+          <input class="input" placeholder="Ej.: la salud de mi mamá">
+          <label class="flabel">Detalles <i>(opcional)</i></label>
+          <textarea class="input" placeholder="Lo que quieras recordar…"></textarea>
+          <label class="flabel">¿Quién lo ve?</label>
+          <div class="seg" style="margin-top:0" id="vis"><button class="on" onclick="vis(0)">Solo yo</button><button onclick="vis(1)">Un grupo</button></div>
+          <p class="vishelp" id="visHelp">Solo vos podés verlo.</p>
+          <div class="card groups" id="groups" style="display:none">
+            <div class="row"><div class="t"><b style="font-weight:500">Jóvenes IBG</b></div><span class="check">✓</span></div>
+            <div class="row"><div class="t"><b style="font-weight:500">Matrimonios</b></div></div>
+          </div>
+          <div class="card sum" style="margin-top:18px">
+            <div class="row"><div class="t"><b>Categoría</b></div><span class="val">Sin categoría</span><svg class="chev"><use href="#chev"/></svg></div>
+            <div class="row"><div class="t"><b>Volver a preguntarme</b></div><span class="val">Cada mes</span><svg class="chev"><use href="#chev"/></svg></div>
+          </div>
+        </div>
+        <div class="sheetfoot"><button class="btn primary">Guardar pedido</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><b>Un solo relleno fuerte</b> por pantalla (corazón / botón primario)</span>
+  <span><b>Chips de filtro</b> con borde visible y número aparte</span>
+  <span><b>Textos</b> de 13 px como mínimo</span>
+  <span><b>Sin migraciones nuevas</b></span>
+</div>
+<div class="legend">
+  <span><b>Con muchos pedidos:</b></span>
+  <span>buscador a partir de 12</span>
+  <span>los que piden «Volver a mirar» primero, con la marca en la línea gris</span>
+  <span>15 a la vista + «Ver N más»</span>
+  <span>Respondidos plegado, 8 a la vista</span>
+  <span>chips con fundido al borde si no entran</span>
+  <span>Orar ahora: mazo del día acotado</span>
+</div>
+
+<script>
+const LOCK='<svg><use href="#lock"/></svg>';
+// ---- Dos juegos de datos: pocos (como hoy) y muchos (prueba de carga) ----
+const FEW={
+ cats:[{id:'iglesia',name:'Hermanos de la iglesia'},{id:'familia',name:'Familia'}],
+ sub:{iglesia:[{id:'fernandez',name:'Fernández'}]},
+ names:{iglesia:'Iglesia',familia:'Familia',fernandez:'Fernández'},
+ p:[
+ {id:1,t:'Salud de mi mamá',priv:true,cat:'familia',date:'11 jul',again:true,desc:'Que el tratamiento nuevo le haga bien y tenga paz.',notes:[['2 nov','Empezó el tratamiento nuevo, la vemos con más ánimo.']]},
+ {id:2,t:'Por la familia',priv:true,cat:'fernandez',parent:'iglesia',date:'7 dic',desc:'',notes:[]},
+ {id:3,t:'Mi tiempo a solas con Dios',priv:true,cat:null,date:'6 nov',again:true,desc:'Constancia a la mañana, antes del trabajo.',notes:[]},
+ {id:4,t:'Sabiduría para una decisión pastoral',priv:false,group:'Jóvenes IBG',cat:'iglesia',date:'13 jul',orando:3,desc:'',notes:[]},
+ {id:5,t:'Paciencia con mis hijos',priv:false,group:'Matrimonios',cat:'familia',date:'11 jul',orando:1,desc:'',notes:[['20 nov','Esta semana fue mejor, gracias por orar.']]},
+ ],
+ ans:[['Reconciliación con un amigo','9 jul'],['Trabajo para mi hermano','6 jul']],
+};
+const MANY=(()=>{
+ const cats=[{id:'familia',name:'Familia'},{id:'iglesia',name:'Hermanos de la iglesia'},{id:'ministerio',name:'Ministerio'},{id:'trabajo',name:'Trabajo'},{id:'amigos',name:'Amigos'},{id:'misiones',name:'Misiones'},{id:'pais',name:'Mi país'}];
+ const sub={familia:[{id:'padres',name:'Mamá y papá'},{id:'hijos',name:'Hijos'}],iglesia:[{id:'fernandez',name:'Fernández'},{id:'gomez',name:'Gómez'},{id:'jovenes',name:'Jóvenes'}],ministerio:[{id:'celula',name:'Célula de los martes'}]};
+ const names={familia:'Familia',iglesia:'Iglesia',ministerio:'Ministerio',trabajo:'Trabajo',amigos:'Amigos',misiones:'Misiones',pais:'Mi país',padres:'Mamá y papá',hijos:'Hijos',fernandez:'Fernández',gomez:'Gómez',jovenes:'Jóvenes',celula:'Célula'};
+ const parentOf={padres:'familia',hijos:'familia',fernandez:'iglesia',gomez:'iglesia',jovenes:'iglesia',celula:'ministerio'};
+ const T=[
+  ['Salud de mi mamá','padres',1],['Que papá vuelva a la iglesia después de tantos años alejado','padres',1],['Paciencia con mis hijos','hijos',0],
+  ['Que Tomás encuentre buenos amigos en la escuela nueva','hijos',1],['Por la familia','fernandez',0],['Trabajo para Rubén Gómez','gomez',1],
+  ['La operación de la abuela de los Gómez, el jueves','gomez',0],['Campamento de jóvenes de enero: inscripciones y lluvia','jovenes',0],
+  ['Sabiduría para una decisión pastoral','iglesia',0],['Unidad en el liderazgo de la iglesia','iglesia',1],['Nuevos líderes para la célula','celula',0],
+  ['Que los vecinos del barrio vuelvan a la célula','celula',0],['Preparación de la serie sobre Romanos','ministerio',0],['Mi tiempo a solas con Dios',null,1],
+  ['Claridad sobre el cambio de trabajo','trabajo',1],['Relación con mi jefe','trabajo',0],['El proyecto nuevo del equipo','trabajo',0],
+  ['Martín, que atraviesa la depresión','amigos',1],['Laura y su embarazo de riesgo','amigos',0],['La boda de Sofi y Juan','amigos',0],
+  ['Familia misionera en el norte de Salta','misiones',0],['Traducción bíblica en la comunidad wichí','misiones',0],['Iglesia perseguida en Nigeria','misiones',1],
+  ['Gobernantes y elecciones','pais',0],['Los que no tienen trabajo en mi ciudad','pais',0],['Gratitud por la provisión de este año',null,0],
+  ['Que pueda perdonar de verdad a mi hermano',null,1],['Constancia en la lectura del plan cronológico',null,0],['Por el matrimonio de mis amigos Pablo y Carla, que están pasando una crisis','amigos',1],
+  ['Salud de mi suegra','familia',0],['Mi sobrina que empieza la facultad','familia',0],['Que se abra una puerta para el ministerio con niños','ministerio',0],
+ ];
+ const dates=['7 dic','2 dic','28 nov','20 nov','14 nov','6 nov','30 oct','19 oct','3 oct','21 sep','13 jul','11 jul'];
+ const groups=['Jóvenes IBG','Matrimonios','Célula de los martes'];
+ const p=T.map((x,i)=>({id:100+i,t:x[0],cat:x[1],parent:parentOf[x[1]],priv:i%3!==1,group:groups[i%3],orando:(i%4)+1,date:dates[i%dates.length],again:!!x[2],desc:'',notes:i%5===0?[['20 nov','Sigue igual, pero con más paz.']]:[]}));
+ const ansT=['Reconciliación con un amigo','Trabajo para mi hermano','Que mamá salga bien de la operación','Visa para el viaje misionero','Un auto para la familia','Departamento nuevo','Que Martín vuelva a la iglesia','El parto de Laura','Que se resuelva la deuda','Sanidad de la rodilla'];
+ const ans=Array.from({length:41},(_,i)=>[ansT[i%ansT.length]+(i>=ansT.length?' ('+(2025-Math.floor(i/10))+')':''),dates[i%dates.length]]);
+ return {cats,sub,names,p,ans};
+})();
+let D=FEW,filter='all',sel=1,query='',showAll=false,ansAll=false;
+const LIMIT=15,ANS_LIMIT=8;
+const catName=id=>D.names[id];
+function inCat(p,id){return id==='all'||p.cat===id||p.parent===id}
+function count(id){return D.p.filter(p=>inCat(p,id)).length}
+function parentOfFilter(){return D.sub[filter]?filter:Object.keys(D.sub).find(k=>D.sub[k].some(s=>s.id===filter))}
+function renderChips(){
+  const el=document.getElementById('chips');
+  const parent=parentOfFilter();
+  if(parent){
+    el.innerHTML=`<button class="chip" onclick="setF('all')">‹ Todos</button>`+
+      `<button class="chip ${filter===parent?'on':''}" onclick="setF('${parent}')">${catName(parent)} <span class="n">· ${count(parent)}</span></button>`+
+      D.sub[parent].map(s=>`<button class="chip ${filter===s.id?'on':''}" onclick="setF('${s.id}')">${s.name} <span class="n">· ${count(s.id)}</span></button>`).join('')+
+      `<button class="edit" aria-label="Editar categoría"><svg><use href="#pencil"/></svg></button>`;
+  } else {
+    el.innerHTML=[{id:'all',name:'Todos'},...D.cats].map(c=>`<button class="chip ${filter===c.id?'on':''}" onclick="setF('${c.id}')">${c.name} <span class="n">· ${count(c.id)}</span></button>`).join('')+
+      `<button class="chip ghost" aria-label="Nueva categoría">+</button>`;
+  }
+  // Pista de que la fila sigue: degradado a la derecha si hay más chips.
+  document.getElementById('chipsWrap').classList.toggle('more',el.scrollWidth>el.clientWidth+4);
+}
+function meta(p){
+  const bits=[p.date];
+  if(p.cat&&p.cat!==filter) bits.push(catName(p.cat));
+  if(!p.priv&&p.orando) bits.push(`${p.orando} orando`);
+  const mark=p.again?'<em class="againmark">Volver a mirar</em> · ':'';
+  return mark+(p.priv?LOCK:'')+bits.map(b=>`<i class="nw">${b}</i>`).join(' · ');
+}
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function renderRows(){
+  const total=D.p.length;
+  // Con muchos pedidos aparece el buscador.
+  document.getElementById('searchWrap').style.display=total>12?'block':'none';
+  let list=D.p.filter(p=>inCat(p,filter)&&(!query||norm(p.t).includes(norm(query))));
+  // Los que te preguntan cómo siguen van primero.
+  list=[...list.filter(p=>p.again),...list.filter(p=>!p.again)];
+  const visible=showAll||query?list:list.slice(0,LIMIT);
+  document.getElementById('rows').innerHTML=visible.map(p=>`
+    <div class="row" onclick="open_(${p.id})">
+      <div class="t"><b>${p.t}</b><span>${meta(p)}</span></div>
+      <svg class="chev"><use href="#chev"/></svg>
+    </div>`).join('')+(list.length>visible.length?`<button class="more-btn" onclick="showAll=true;renderRows()">Ver ${list.length-visible.length} pedidos más</button>`:'')
+    ||`<p style="padding:18px;color:var(--soft);font-size:15px;text-align:center">${query?'Ningún pedido coincide con «'+query+'».':'Todavía no hay pedidos acá.'}</p>`;
+  const again=D.p.filter(p=>p.again).length;
+  document.getElementById('praySub').textContent=`${Math.min(5,total)} para hoy · ${Math.min(again,5)} te ${Math.min(again,5)===1?'pregunta':'preguntan'}`;
+  document.getElementById('ansN').textContent='· '+D.ans.length;
+  const av=ansAll?D.ans:D.ans.slice(0,ANS_LIMIT);
+  document.getElementById('answered').innerHTML=av.map(a=>`<div class="row dim"><div class="t"><b>${a[0]}</b><span>${a[1]}</span></div><svg class="chev"><use href="#chev"/></svg></div>`).join('')+
+    (D.ans.length>av.length?`<button class="more-btn" onclick="ansAll=true;renderRows()">Ver los ${D.ans.length} respondidos</button>`:'');
+}
+function setMode(m){
+  D=m==='many'?MANY:FEW;filter='all';query='';showAll=false;ansAll=false;sel=D.p[0].id;
+  document.getElementById('q').value='';
+  document.querySelectorAll('.mode button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  renderChips();renderRows();renderDetail();document.getElementById('list').scrollTop=0;
+}
+function setF(id){filter=id;showAll=false;renderChips();renderRows();document.getElementById('chips').scrollLeft=0}
+function toggleAnswered(){const a=document.getElementById('answered');const open=a.style.display==='none';a.style.display=open?'block':'none';document.getElementById('foldIco').style.transform=open?'rotate(180deg)':'none'}
+function open_(id){sel=id;renderDetail();document.getElementById('detail').scrollTop=0;flash('detail')}
+function renderDetail(){
+  const p=D.p.find(x=>x.id===sel);
+  const privacy=p.priv?`${LOCK} Solo vos lo ves`:`<svg><use href="#people"/></svg> Compartido con ${p.group}`;
+  const cat=p.cat?(p.parent?catName(p.parent)+' › '+catName(p.cat):catName(p.cat)):'Sin categoría';
+  document.getElementById('detail').innerHTML=`
+    <div class="back"><span>‹ Oración</span><span>Editar</span></div>
+    <div class="dcard">
+      <p class="dtitle">${p.t}</p>
+      ${p.desc&&p.desc!==p.t?`<p class="desc">${p.desc}</p>`:''}
+      <span class="privacy">${privacy}</span>
+      <p class="meta">Desde el ${p.date} · ${cat}<br>Te lo vuelve a preguntar cada mes</p>
+    </div>
+    ${p.priv?'':`<div class="dcard"><h4>Quiénes oran</h4><p style="font-size:15px">${p.orando} ${p.orando===1?'persona ora':'personas oran'} por esto</p></div>`}
+    <div class="dcard"><h4>Novedades</h4>
+      ${p.notes.map(n=>`<div class="note"><small>${n[0]}</small>${n[1]}</div>`).join('')||'<p class="help">Contá cómo sigue: te va a ayudar a ver cómo obra Dios.</p>'}
+      <button class="btn secondary" style="height:46px;font-size:16px">+ Contar cómo sigue</button>
+    </div>
+    <div class="dcard"><h4>¿Ya fue respondido?</h4>
+      <p class="help">Cuando Dios responda, marcalo y contá cómo fue. ${p.priv?'Queda guardado solo para vos.':'Si querés, lo compartís con tu grupo.'}</p>
+      <button class="quiet" style="color:var(--ink);font-weight:600">Marcar como respondido</button>
+    </div>`;
+}
+function vis(i){
+  [...document.querySelectorAll('#vis button')].forEach((b,j)=>b.classList.toggle('on',i===j));
+  document.getElementById('groups').style.display=i?'block':'none';
+  document.getElementById('visHelp').textContent=i?'Todos los miembros del grupo que elijas van a poder verlo.':'Solo vos podés verlo.';
+}
+function flash(id){const el=document.getElementById(id).closest('.phone');el.animate([{boxShadow:'0 0 0 4px #5B9FDF'},{boxShadow:'0 20px 50px rgba(0,0,0,.18)'}],{duration:700})}
+function go(w){flash(w==='form'?'groups':w==='focus'?'praySub':'list');if(w==='focus')document.querySelectorAll('.phone')[1].animate([{boxShadow:'0 0 0 4px #5B9FDF'},{boxShadow:'0 20px 50px rgba(0,0,0,.18)'}],{duration:700})}
+setMode('few');
+</script>
+</body>
+</html>
