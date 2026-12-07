@@ -32,7 +32,7 @@ export default function Sidebar() {
                 <NavLink
                   to={to}
                   end={end}
-                  className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5 transition-colors duration-300 ease-soft"
+                  className="flex min-h-11 items-center gap-3 rounded-inner px-3 py-2.5 transition-colors duration-300 ease-soft"
                   style={({ isActive }) => ({
                     color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',
                     backgroundColor: isActive || extra ? 'var(--accent-tint-nav)' : 'transparent',
@@ -58,7 +58,7 @@ export default function Sidebar() {
       <nav className="mt-auto border-t border-hairline pt-3">
         <NavLink
           to="/ajustes"
-          className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5 transition-colors duration-300 ease-soft"
+          className="flex min-h-11 items-center gap-3 rounded-inner px-3 py-2.5 transition-colors duration-300 ease-soft"
           style={({ isActive }) => ({
             color: isActive ? 'var(--accent-ink)' : 'var(--text-soft)',
             backgroundColor: isActive ? 'var(--accent-tint-nav)' : 'transparent',

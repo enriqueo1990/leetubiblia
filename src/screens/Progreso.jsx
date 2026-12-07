@@ -123,8 +123,7 @@ export default function Progreso() {
           <Link
             to="/planes"
             state={{ from: { to: '/progreso', label: t('nav.progreso') } }}
-            className="font-medium"
-            style={{ color: 'var(--accent-ink)' }}
+            className="font-medium text-accent-ink"
           >
             {t('nav.planes')}
           </Link>
@@ -255,7 +254,7 @@ export default function Progreso() {
             </>
           )}
           {showReprogramado && (
-            <p className="mt-3 text-label" style={{ color: 'var(--accent-ink)' }} role="status">
+            <p className="mt-3 text-label text-accent-ink" role="status">
               ✓ {t('progreso.reprogramado')}
             </p>
           )}

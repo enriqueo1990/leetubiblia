@@ -44,7 +44,7 @@ export default function GoalOffer({ goal, moment, streak, onClose }) {
             <HeartIcon size={20} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-label font-medium" style={{ color: 'var(--accent-ink)' }}>
+            <p className="text-label font-medium text-accent-ink">
               ✦ {eyebrow}
             </p>
             <h2 id="goal-offer-title" className="mt-0.5 text-row font-semibold text-ink">

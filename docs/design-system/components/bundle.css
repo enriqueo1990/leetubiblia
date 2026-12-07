@@ -37,7 +37,7 @@ button { font: inherit; cursor: pointer; }
 .header-action {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   height: 44px; min-width: 44px; padding: 0 12px;
-  border: 0; border-radius: var(--radius-full); background: transparent;
+  border: 0; border-radius: var(--radius-full); background: var(--accent-tint);
   color: var(--accent-ink); font-size: 0.9375rem; font-weight: 600;
 }
 
@@ -94,7 +94,7 @@ button { font: inherit; cursor: pointer; }
 /* ── Segmented ────────────────────────────────────────────── */
 .segmented { display: flex; border-radius: var(--radius-input); padding: 4px; background-color: var(--segment-track); }
 .segmented button {
-  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-segment); padding: 8px;
+  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-inner); padding: 8px;
   font-size: 0.9375rem; font-weight: 500; background: transparent; color: var(--text-soft);
   transition: background-color 150ms, color 150ms;
 }
@@ -127,7 +127,9 @@ button { font: inherit; cursor: pointer; }
 /* ── Hoja y diálogo ───────────────────────────────────────── */
 .scrim { background-color: var(--scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: var(--content-max); border-radius: var(--radius-container); background-color: var(--bg-app); box-shadow: var(--shadow-overlay); }
-.sheet-nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; }
+.sheet-grabber { display: flex; justify-content: center; padding-top: 8px; }
+.sheet-grabber span { width: 36px; height: 5px; border-radius: var(--radius-full); background-color: var(--faint-2); }
+.sheet-nav { display: flex; align-items: center; justify-content: space-between; padding: 2px 12px 10px; }
 .sheet-nav .title { font-size: 1.0625rem; font-weight: 600; color: var(--text-primary); }
 .icon-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-full); background: none; color: var(--text-soft); }
 .sheet-body { padding: 4px 20px 20px; }

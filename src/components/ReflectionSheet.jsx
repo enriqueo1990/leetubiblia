@@ -132,8 +132,7 @@ export default function ReflectionSheet({
         }}
         disabled={!canShare || sharing}
         aria-describedby={dirty ? shareHintId : undefined}
-        className="flex min-h-11 w-full items-center justify-center gap-2 text-meta font-semibold disabled:opacity-50"
-        style={{ color: 'var(--accent-ink)' }}
+        className="flex min-h-11 w-full items-center justify-center gap-2 text-meta font-semibold disabled:opacity-50 text-accent-ink"
       >
         <ShareIcon size={16} /> {t('reflectionSheet.shareImage')}
       </button>
@@ -200,8 +199,7 @@ export default function ReflectionSheet({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={deleting || saving}
-                className="inline-flex min-h-11 shrink-0 items-center px-2 text-label font-medium disabled:opacity-50"
-                style={{ color: 'var(--danger)' }}
+                className="inline-flex min-h-11 shrink-0 items-center px-2 text-label font-medium disabled:opacity-50 text-danger"
               >
                 {deleting ? t('common.deleting') : t('ajustes.eliminar')}
               </button>

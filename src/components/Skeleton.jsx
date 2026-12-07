@@ -42,7 +42,7 @@ export function SkeletonRows({ count = 5, twoLine = false, cover = false, librar
       {Array.from({ length: count }).map((_, i) =>
         cover ? (
           <div key={i} className="flex items-start gap-3.5 p-3.5">
-            <div className="shrink-0 rounded-[6px]" style={{ width: 50, aspectRatio: '3 / 4', backgroundColor: 'var(--surface-alt)' }} />
+            <div className="shrink-0 rounded-cover" style={{ width: 50, aspectRatio: '3 / 4', backgroundColor: 'var(--surface-alt)' }} />
             <div className="min-w-0 flex-1">
               {bar('55%', 14)}
               <div className="mt-2.5">{bar('85%', 13)}</div>

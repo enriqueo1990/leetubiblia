@@ -12,7 +12,7 @@ const cr = (a,b) => { const [x,y] = [lum(a),lum(b)].sort((p,q)=>q-p); return (x+
 const rgba = (h, a) => { const [r,g,b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})` }
 
 const L = { 'bg-app':'#FAF8F4', surface:'#FFFFFF', 'surface-alt':'#F6F3EE', 'segment-track':'#EFEBE4', 'segment-active':'#FFFFFF', 'text-primary':'#1F1B16', 'text-soft':'#5C564D', hairline:'#E4DED5', 'control-border':'#8A8378', placeholder:'#8A8378', faint:'#B9B2A7', 'faint-2':'#DAD3C8', danger:'#C23B32', 'on-danger':'#FFFFFF' }
-const D = { 'bg-app':'#131517', surface:'#1C1F22', 'surface-alt':'#262A2E', 'segment-track':'#262A2E', 'segment-active':'#353A40', 'text-primary':'#F1F1EE', 'text-soft':'#A4A8AD', hairline:'#2C3136', 'control-border':'#6B7177', placeholder:'#767C83', faint:'#363B41', 'faint-2':'#565C63', danger:'#FF6B5E', 'on-danger':'#131517' }
+const D = { 'bg-app':'#131517', surface:'#1C1F22', 'surface-alt':'#262A2E', 'segment-track':'#262A2E', 'segment-active':'#353A40', 'text-primary':'#F1F1EE', 'text-soft':'#A4A8AD', hairline:'#2C3136', 'control-border':'#70767C', placeholder:'#767C83', faint:'#363B41', 'faint-2':'#565C63', danger:'#FF6B5E', 'on-danger':'#131517' }
 const accents = [
   ['sky','Cielo','pastel_sky','#5B9FDF','#8FBFEC','#2B6CB0'],
   ['lavender','Lavanda','pastel_lavender','#9F8BD4','#BCA9E6','#6650A4'],
@@ -54,7 +54,7 @@ const desc = {
   'text-primary':'Tinta principal: títulos y texto sobre bg-app, surface y surface-alt.',
   'text-soft':'Tinta secundaria: metadata de filas, rótulos de sección, textos de apoyo, ícono de pestaña inactiva. Sobre bg-app, surface y surface-alt.',
   hairline:'Divisores entre filas y el filete de la barra de pestañas. Decorativo: no lleva el 3:1 de un control.',
-  'control-border':'Borde de campos, del botón secundario y del switch apagado. ≥3:1 sobre bg-app y surface en ambos temas; en oscuro sobre surface-alt queda en 2,9:1 (valor del código, sin retocar).',
+  'control-border':'Borde de campos, del botón secundario y del switch apagado. ≥3:1 sobre bg-app, surface y surface-alt en ambos temas (oscuro subido a #70767C el 2026-12-07: 3,15:1 sobre surface-alt).',
   placeholder:'Pista dentro de un campo vacío y el nombre del plan en el header de Hoy. Queda en ~3,5:1 en claro y ~3,9:1 en oscuro: solo para texto no esencial.',
   faint:'Trazos muy suaves (puntos de un calendario sin actividad). No para texto.',
   'faint-2':'Un paso más visible que faint para marcas suaves. No para texto.',
@@ -125,13 +125,13 @@ const tokens = {
     { name:'space-12', value:'48px', usage:'Margen superior de EmptyState y del Sheet anclado.' },
   ]},
   radius: { tokens: [
-    { name:'radius-cover', value:'6px', usage:'Portadas chicas de material (50 px).' },
+    { name:'radius-cover', value:'6px', usage:'rounded-cover: portadas chicas de material (50 px).' },
     { name:'radius-pill', value:'8px', usage:'rounded-pill: chips, barras de esqueleto.' },
-    { name:'radius-segment', value:'10px', usage:'Opción del Segmented (14 − 4 de padding: concéntrico).' },
+    { name:'radius-inner', value:'10px', usage:'rounded-inner: dentro de un riel o lista (opción del Segmented, ítem del Sidebar, mosaicos de ícono chicos). 14 − 4 = 10, concéntrico.' },
     { name:'radius-input', value:'14px', usage:'rounded-input: campos de texto y riel del Segmented.' },
     { name:'radius-card', value:'20px', usage:'rounded-card: tarjetas y botones de bloque (.btn).' },
     { name:'radius-container', value:'24px', usage:'rounded-container: Sheet y ConfirmDialog.' },
-    { name:'radius-full', value:'9999px', usage:'Avatares, pill de acción del header, switch, círculo de EmptyState.' },
+    { name:'radius-full', value:'9999px', usage:'Avatares, HeaderAction, switch, círculo de EmptyState.' },
   ]},
   shadow: { tokens: [
     { name:'shadow-card', value:{ light:'0 1px 2px rgba(28, 28, 30, 0.05), 0 6px 20px rgba(28, 28, 30, 0.06)', dark:'0 0 0 1px rgba(255, 255, 255, 0.06)' }, usage:'Elevación de .card y de la opción activa del Segmented. Gris neutro (nada de marrón); en oscuro, un filete claro.' },

@@ -37,8 +37,7 @@ export default function GroupPulse({ iShare, onAskShare, iRead = false, readCoun
         <button
           type="button"
           onClick={onAskShare}
-          className="mt-1.5 flex min-h-11 items-center gap-2.5 text-left"
-          style={{ color: 'var(--accent-ink)' }}
+          className="mt-1.5 flex min-h-11 items-center gap-2.5 text-left text-accent-ink"
         >
           <BookIcon size={18} />
           <span className="text-meta font-medium">{t('groupDetail.shareToSee')} ›</span>

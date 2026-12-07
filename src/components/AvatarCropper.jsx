@@ -87,7 +87,7 @@ export default function AvatarCropper({ file, busy, error = null, onCancel, onCo
     >
       <div className="flex flex-col items-center">
         <div
-          className="relative touch-none select-none overflow-hidden rounded-[20px]"
+          className="relative touch-none select-none overflow-hidden rounded-card"
           style={{ width: VIEW, height: VIEW, backgroundColor: 'var(--surface-alt)', cursor: 'grab' }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

@@ -49,7 +49,7 @@ function IndexRow({ to, icon, title, summary }) {
     <Link to={to} className="flex min-h-[64px] items-center gap-3.5 px-4 py-3">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-inner"
         style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
       >
         {icon}
@@ -490,8 +490,7 @@ export default function Ajustes() {
             <button
               type="button"
               onClick={turnOnPushHere}
-              className="mt-1 inline-flex min-h-11 items-center font-medium"
-              style={{ color: 'var(--accent-ink)' }}
+              className="mt-1 inline-flex min-h-11 items-center font-medium text-accent-ink"
             >
               {t('ajustes.push.turnOn')}
             </button>
@@ -734,7 +733,7 @@ export default function Ajustes() {
               />
             )}
             {savedDay && !dayInput && (
-              <p className="mt-2 text-label" style={{ color: 'var(--accent-ink)' }}>
+              <p className="mt-2 text-label text-accent-ink">
                 ✓ {t('ajustes.daySaved', { day: currentDay })}
               </p>
             )}
@@ -972,7 +971,7 @@ export default function Ajustes() {
               {t('ajustes.compartirHelp')}
             </span>
           </span>
-          <span className="flex items-center gap-1.5 text-body font-medium" style={{ color: 'var(--accent-ink)' }}>
+          <span className="flex items-center gap-1.5 text-body font-medium text-accent-ink">
             {shared ? t('ajustes.copiado') : <ShareIcon size={18} />}
           </span>
         </button>
@@ -1076,8 +1075,7 @@ export default function Ajustes() {
               <button
                 type="button"
                 onClick={() => setNameOpen(true)}
-                className="min-h-11 text-body font-semibold"
-                style={{ color: 'var(--accent-ink)' }}
+                className="min-h-11 text-body font-semibold text-accent-ink"
               >
                 {t('ajustes.nameChange')}
               </button>

@@ -159,7 +159,7 @@ export default function BiblePhotoSheet({ data, onClose }) {
         <div className="space-y-4 pb-1">
           <div className="flex h-[42dvh] items-center justify-center">
             {preview && (
-              <img src={preview} alt="" className="max-h-full max-w-full rounded-[10px]" style={{ boxShadow: 'var(--shadow-overlay)' }} />
+              <img src={preview} alt="" className="max-h-full max-w-full rounded-inner" style={{ boxShadow: 'var(--shadow-overlay)' }} />
             )}
           </div>
           <div>

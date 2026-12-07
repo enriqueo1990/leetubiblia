@@ -50,7 +50,7 @@ export function GoalProgress({ goal }) {
 export default function DonateSheet({ goal, fromGoal = false, title = null, onClose }) {
   const { t, locale } = usePreferences()
   const goalBlock = goal ? (
-    <section className="rounded-card p-4" style={{ backgroundColor: 'var(--surface)' }}>
+    <section className="rounded-card p-4 bg-surface">
       <p className="text-caption font-semibold uppercase tracking-wide text-ink-soft">{t('goal.eyebrow')}</p>
       <p className="mt-1 text-body leading-snug text-ink">
         {t('goal.text', { currency: goal.currency, target: money(goal.target, locale) })}
@@ -75,11 +75,10 @@ export default function DonateSheet({ goal, fromGoal = false, title = null, onCl
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => goal && recordFunnel('goal_link')}
-            className="flex min-h-12 items-center justify-between rounded-card px-4 py-3"
-            style={{ backgroundColor: 'var(--surface)' }}
+            className="flex min-h-12 items-center justify-between rounded-card px-4 py-3 bg-surface"
           >
             <span className="text-body font-medium text-ink">{t(`ajustes.${d.key}`)}</span>
-            <span className="text-body" style={{ color: 'var(--accent-ink)' }} aria-hidden="true">
+            <span className="text-body text-accent-ink" aria-hidden="true">
               ↗
             </span>
           </a>
@@ -89,8 +88,7 @@ export default function DonateSheet({ goal, fromGoal = false, title = null, onCl
         href={MISSION_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1 text-label font-medium"
-        style={{ color: 'var(--accent-ink)' }}
+        className="mt-4 inline-flex items-center gap-1 text-label font-medium text-accent-ink"
       >
         {t('ajustes.misionLink')} ↗
       </a>

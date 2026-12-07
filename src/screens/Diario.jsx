@@ -111,8 +111,7 @@ export default function Diario() {
                   </span>
                   {editable && (
                     <span
-                      className="flex shrink-0 items-center gap-1 text-caption font-medium"
-                      style={{ color: 'var(--accent-ink)' }}
+                      className="flex shrink-0 items-center gap-1 text-caption font-medium text-accent-ink"
                     >
                       <PencilIcon size={13} />
                       {t('common.edit')}
@@ -129,8 +128,7 @@ export default function Diario() {
         <button
           type="button"
           onClick={loadMore}
-          className="mt-3 min-h-11 w-full text-center text-meta font-semibold"
-          style={{ color: 'var(--accent-ink)' }}
+          className="mt-3 min-h-11 w-full text-center text-meta font-semibold text-accent-ink"
         >
           {t('common.loadMore')}
         </button>

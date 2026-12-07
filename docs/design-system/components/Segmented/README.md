@@ -7,5 +7,5 @@ Control segmentado estilo iOS: riel `segment-track` con radio `radius-input` y p
 - `value`, `onChange`, `label` (aria-label del grupo).
 
 ## Reglas
-- Radios concéntricos: 14 del riel − 4 de padding = 10 de la opción (`radius-segment`).
+- Radios concéntricos: 14 del riel − 4 de padding = 10 de la opción (`radius-inner`).
 - `role="radiogroup"` / `role="radio"`: se anuncia como elección.

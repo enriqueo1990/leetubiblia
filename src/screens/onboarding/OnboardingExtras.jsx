@@ -53,8 +53,7 @@ export default function OnboardingExtras({ onDone }) {
             {[t('onboarding.extras.step1'), t('onboarding.extras.step2')].map((step, i) => (
               <li key={i} className="flex items-center gap-3">
                 <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label font-semibold text-on-accent"
-                  style={{ backgroundColor: 'var(--accent-action)' }}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label font-semibold text-on-accent bg-accent-action"
                 >
                   {i + 1}
                 </span>

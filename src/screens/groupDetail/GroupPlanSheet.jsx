@@ -54,7 +54,7 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
       ) : plans === null ? (
         <div className="mt-4 space-y-2 animate-pulse" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[88px] rounded-card" style={{ backgroundColor: 'var(--surface-alt)' }} />
+            <div key={i} className="h-[88px] rounded-card bg-surface-alt" />
           ))}
         </div>
       ) : (
@@ -73,8 +73,7 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
         <button
           type="button"
           onClick={onClear}
-          className="mt-4 min-h-11 w-full text-center text-meta"
-          style={{ color: 'var(--danger)' }}
+          className="mt-4 min-h-11 w-full text-center text-meta text-danger"
         >
           {t('groupDetail.clearPlan')}
         </button>

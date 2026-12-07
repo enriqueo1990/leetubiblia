@@ -15,8 +15,7 @@ export default function GroupTestimony({ testimony, groupId }) {
       <Link to={`/grupos/${groupId}/testimonios`} className="card mt-3 block p-4">
         <div className="flex items-start gap-3">
           <div
-            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink"
-            style={{ backgroundColor: 'var(--accent-tint)' }}
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink bg-accent-tint"
           >
             <CheckIcon size={20} strokeWidth={2.2} />
           </div>
@@ -24,7 +23,7 @@ export default function GroupTestimony({ testimony, groupId }) {
             <p className="line-clamp-2 text-body leading-relaxed text-ink">
               &quot;{testimony.testimony || testimony.title}&quot;
             </p>
-            <p className="mt-1 text-label" style={{ color: 'var(--accent-ink)' }}>
+            <p className="mt-1 text-label text-accent-ink">
               {testimony.author_name ?? t('common.someone')} · {t('groupDetail.seeAll')} ›
             </p>
           </div>

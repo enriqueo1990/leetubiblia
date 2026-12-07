@@ -33,7 +33,7 @@ export default function GroupPrivateStats({ stats, weekRows, answeredPct }) {
             <StatTile bare accent value={stats.answered} label={t('groupDetail.statAnswered')} />
             <StatTile bare accent value={stats.praying_week} label={t('groupDetail.statPrayingWeek')} />
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-alt)' }}>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-alt">
             <div className="h-full" style={{ width: `${answeredPct}%`, backgroundColor: 'var(--accent)' }} />
           </div>
           <p className="mt-2 text-caption text-ink-soft">{t('groupDetail.answeredPct', { pct: answeredPct })}</p>

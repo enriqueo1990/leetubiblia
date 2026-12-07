@@ -4,6 +4,7 @@ import { PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
 import Sheet from '../components/Sheet.jsx'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
+import HeaderAction from '../components/HeaderAction.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { initials } from '../lib/avatarMath.js'
 import { useAuth } from '../lib/auth.jsx'
@@ -247,17 +248,7 @@ export default function Grupos() {
       {/* Acción primaria en el header, como en Oración: el contenido empieza bajo el título. */}
       <div className="flex items-center justify-between">
         <h1 className="text-screen font-bold tracking-tight text-ink">{t('nav.grupos')}</h1>
-        <button
-          type="button"
-          aria-label={t('grupos.addGroup')}
-          onClick={() => setSheet('menu')}
-          disabled={!online}
-          className="flex h-[44px] items-center justify-center gap-1 rounded-full px-3 text-on-accent lg:px-4"
-          style={{ backgroundColor: 'var(--accent-action)', minWidth: 44, opacity: online ? 1 : 0.45 }}
-        >
-          <PlusIcon size={20} />
-          <span className="hidden text-body font-semibold lg:inline">{t('grupos.addGroup')}</span>
-        </button>
+        <HeaderAction label={t('grupos.addGroup')} onClick={() => setSheet('menu')} disabled={!online} />
       </div>
 
       {error && <RetryError message={t('grupos.loadError')} onRetry={load} />}

@@ -8,15 +8,13 @@ export default function RetryError({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="mt-4 rounded-card p-4 text-body"
-      style={{ backgroundColor: 'var(--surface-alt)' }}
+      className="mt-4 rounded-card p-4 text-body bg-surface-alt"
     >
       <p className="text-ink">{message ?? t('common.loadError')}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-1 inline-flex min-h-11 items-center font-semibold"
-        style={{ color: 'var(--accent-ink)' }}
+        className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent-ink"
       >
         {t('common.retry')}
       </button>

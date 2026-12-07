@@ -351,8 +351,7 @@ export default function PrayerSheet({
               <button
                 type="button"
                 onClick={() => setNewCat({ name: '', parentId: null })}
-                className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold"
-                style={{ color: 'var(--accent-ink)' }}
+                className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
               >
                 + {t('category.new')}
               </button>

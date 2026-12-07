@@ -214,7 +214,7 @@ export default function PlanDetail() {
       {saveFailed && !confirm && <InlineError message={t('common.saveError')} className="mt-2 text-center" />}
       {previousFailed && <InlineError message={t('planes.markPreviousError')} className="mt-2 text-center" />}
       {isActive && (
-        <p className="mt-2 text-center text-label" style={{ color: 'var(--accent-ink)' }}>
+        <p className="mt-2 text-center text-label text-accent-ink">
           {t('planes.isYourActive')}
         </p>
       )}
@@ -237,7 +237,7 @@ export default function PlanDetail() {
                 className="h-11 w-20 rounded-input px-3 text-body outline-none"
                 style={inputStyle}
               />
-              <button type="submit" className="min-h-11 px-2 text-body font-semibold" style={{ color: 'var(--accent-ink)' }}>
+              <button type="submit" className="min-h-11 px-2 text-body font-semibold text-accent-ink">
                 {t('planes.jumpGo')}
               </button>
             </form>
@@ -290,8 +290,7 @@ export default function PlanDetail() {
               </span>
               {read && (
                 <span
-                  className="shrink-0 pt-0.5 text-body font-bold"
-                  style={{ color: 'var(--accent-ink)' }}
+                  className="shrink-0 pt-0.5 text-body font-bold text-accent-ink"
                   aria-label={t('hoy.read')}
                 >
                   ✓

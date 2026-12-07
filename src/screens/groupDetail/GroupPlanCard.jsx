@@ -48,8 +48,7 @@ export default function GroupPlanCard({
             <button
               type="button"
               onClick={onChangePlan}
-              className="-mr-2 inline-flex min-h-11 items-center px-2 text-label font-medium"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-mr-2 inline-flex min-h-11 items-center px-2 text-label font-medium text-accent-ink"
             >
               {t('groupDetail.changePlan')}
             </button>
@@ -69,7 +68,7 @@ export default function GroupPlanCard({
                 : null}
           </p>
           {amOnGroupPlan ? (
-            <p className="mt-3 flex items-center gap-1.5 text-label font-semibold" style={{ color: 'var(--accent-ink)' }}>
+            <p className="mt-3 flex items-center gap-1.5 text-label font-semibold text-accent-ink">
               <CheckIcon size={15} strokeWidth={2.2} /> {t('groupDetail.readingWithGroup')}
             </p>
           ) : !groupPlanFinished ? (
@@ -90,7 +89,7 @@ export default function GroupPlanCard({
               <div className="mt-1 flex items-center justify-between gap-3">
                 {following ? (
                   <>
-                    <p className="flex min-w-0 items-center gap-1.5 text-label font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                    <p className="flex min-w-0 items-center gap-1.5 text-label font-semibold text-accent-ink">
                       <CheckIcon size={15} strokeWidth={2.2} className="shrink-0" /> {t('groupDetail.followingPlan')}
                     </p>
                     <button
@@ -105,8 +104,7 @@ export default function GroupPlanCard({
                   <button
                     type="button"
                     onClick={() => onToggleFollow(true)}
-                    className="min-h-11 w-full py-2 text-center text-meta font-medium"
-                    style={{ color: 'var(--accent-ink)' }}
+                    className="min-h-11 w-full py-2 text-center text-meta font-medium text-accent-ink"
                   >
                     {t('groupDetail.followPlan')}
                   </button>
@@ -129,15 +127,14 @@ export default function GroupPlanCard({
       ) : (
         <button type="button" onClick={onOpenPicker} className="card mt-3 flex w-full items-center gap-3 p-4 text-left">
           <span
-            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink"
-            style={{ backgroundColor: 'var(--accent-tint)' }}
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink bg-accent-tint"
             aria-hidden="true"
           >
             <BookIcon size={20} />
           </span>
           <span className="min-w-0">
             <span className="block text-body text-ink">{t('groupDetail.noPlanYet')}</span>
-            <span className="mt-0.5 block text-label font-semibold" style={{ color: 'var(--accent-ink)' }}>
+            <span className="mt-0.5 block text-label font-semibold text-accent-ink">
               {t('groupDetail.choosePlanCta')} ›
             </span>
           </span>

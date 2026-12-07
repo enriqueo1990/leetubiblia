@@ -68,8 +68,7 @@ function RefLink({ refItem, locale, bibleProvider }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="whitespace-nowrap text-body font-medium transition-opacity active:opacity-50"
-      style={{ color: 'var(--accent-ink)' }}
+      className="whitespace-nowrap text-body font-medium transition-opacity active:opacity-50 text-accent-ink"
     >
       {label}
     </a>
@@ -683,8 +682,7 @@ export default function MaterialReader() {
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-block py-1 text-body font-medium transition-opacity active:opacity-50"
-                            style={{ color: 'var(--accent-ink)' }}
+                            className="inline-block py-1 text-body font-medium transition-opacity active:opacity-50 text-accent-ink"
                           >
                             {bookLabel(ref, locale)}
                           </a>
@@ -792,8 +790,7 @@ export default function MaterialReader() {
                   type="button"
                   onClick={() => setN(n - 1)}
                   aria-label={n === 1 && hasIntro ? t('materialReader.intro') : t('materialReader.previous')}
-                  className="flex h-12 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-50"
-                  style={{ color: 'var(--accent-ink)' }}
+                  className="flex h-12 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-50 text-accent-ink"
                 >
                   <ChevronRight size={22} style={{ transform: 'scaleX(-1)' }} />
                 </button>
@@ -815,8 +812,7 @@ export default function MaterialReader() {
                   type="button"
                   onClick={() => setConfirmUnmark(true)}
                   aria-label={t('materialReader.readTodayAria')}
-                  className="btn btn-done flex min-w-0 flex-1 items-center justify-center gap-2"
-                  style={{ color: 'var(--accent-ink)' }}
+                  className="btn btn-done flex min-w-0 flex-1 items-center justify-center gap-2 text-accent-ink"
                 >
                   <CheckIcon size={18} strokeWidth={2.4} />
                   {t('materialReader.readToday')}
@@ -840,8 +836,7 @@ export default function MaterialReader() {
                   type="button"
                   onClick={() => setN(n + 1)}
                   aria-label={t('materialReader.next')}
-                  className="flex h-12 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-50"
-                  style={{ color: 'var(--accent-ink)' }}
+                  className="flex h-12 w-11 shrink-0 items-center justify-center transition-opacity active:opacity-50 text-accent-ink"
                 >
                   <ChevronRight size={22} />
                 </button>

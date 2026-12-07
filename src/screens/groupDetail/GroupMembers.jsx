@@ -70,8 +70,7 @@ export default function GroupMembers({ members, isOwner, iShare, readMap, onKick
             <button
               type="button"
               onClick={onInvite}
-              className="flex min-h-11 w-full items-center px-4 py-3 text-left text-body font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="flex min-h-11 w-full items-center px-4 py-3 text-left text-body font-semibold text-accent-ink"
             >
               {t('groupDetail.inviteFirst')} ›
             </button>

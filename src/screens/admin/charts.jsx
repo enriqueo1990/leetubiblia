@@ -45,7 +45,7 @@ function Tooltip({ x, y, width, value, label }) {
   const left = Math.min(Math.max(x, 70), Math.max(70, width - 70))
   return (
     <div
-      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-[10px] px-2.5 py-1.5"
+      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5"
       style={{
         left,
         top: y,
@@ -102,7 +102,7 @@ export function ColumnChart({ data, height = 150, ariaLabel, valueOnCap = false,
         <svg
           width={width}
           height={height}
-          className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-[6px]"
+          className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-cover"
           role="img"
           aria-label={ariaLabel}
           tabIndex={0}
@@ -207,7 +207,7 @@ export function AreaChart({ data, height = 140, ariaLabel, valueLabel = (v) => f
         <svg
           width={width}
           height={height}
-          className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-[6px]"
+          className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-cover"
           role="img"
           aria-label={ariaLabel}
           tabIndex={0}

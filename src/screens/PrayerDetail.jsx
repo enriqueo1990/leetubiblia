@@ -202,8 +202,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
           <button
             type="button"
             onClick={() => setWriting(true)}
-            className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-semibold"
-            style={{ color: 'var(--accent-ink)' }}
+            className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
           >
             {t('prayerDetail.editAnswer')}
           </button>
@@ -436,8 +435,7 @@ export default function PrayerDetail() {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-body font-medium"
-            style={{ color: 'var(--accent-ink)' }}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-body font-medium text-accent-ink"
           >
             {t('common.edit')}
           </button>
@@ -574,8 +572,7 @@ export default function PrayerDetail() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUpdate(u)}
-                        className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-medium"
-                        style={{ color: 'var(--danger)' }}
+                        className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-medium text-danger"
                       >
                         {t('ajustes.eliminar')}
                       </button>
@@ -630,8 +627,7 @@ export default function PrayerDetail() {
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 text-body font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 text-body font-semibold text-accent-ink"
             >
               <PlusIcon size={17} /> {addUpdateLabel}
             </button>

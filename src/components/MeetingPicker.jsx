@@ -62,7 +62,7 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
               <div className="px-4 pb-4">
                 <div className="flex items-center gap-3">
                   <span className="text-[1rem] text-ink">{t('meeting.customEvery')}</span>
-                  <div className="flex items-center rounded-input" style={{ backgroundColor: 'var(--segment-track)' }}>
+                  <div className="flex items-center rounded-input bg-segment-track">
                     <button
                       type="button"
                       aria-label={t('meeting.less')}

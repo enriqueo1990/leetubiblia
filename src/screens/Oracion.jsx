@@ -4,6 +4,7 @@ import { BRAND_SERIF } from '../lib/brandFont.js'
 import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron, ChevronRight } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
+import HeaderAction from '../components/HeaderAction.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
@@ -232,17 +233,7 @@ export default function Oracion() {
     <div className="pt-2">
       <div className="flex items-center justify-between">
         <h1 className="text-screen font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
-        <button
-          type="button"
-          aria-label={t('oracion.new')}
-          onClick={() => setSheet({ mode: 'create' })}
-          disabled={!online}
-          className="flex h-[44px] items-center justify-center gap-1 rounded-full px-3 lg:px-4"
-          style={{ color: 'var(--accent-ink)', minWidth: 44, opacity: online ? 1 : 0.45 }}
-        >
-          <PlusIcon size={20} />
-          <span className="hidden text-body font-semibold lg:inline">{t('oracion.new')}</span>
-        </button>
+        <HeaderAction label={t('oracion.new')} onClick={() => setSheet({ mode: 'create' })} disabled={!online} />
       </div>
 
       {/* Orar ahora: el flujo principal de esta pantalla, y la única acción fuerte.
@@ -264,8 +255,7 @@ export default function Oracion() {
           </span>
           <span
             aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-on-accent"
-            style={{ backgroundColor: 'var(--accent-action)' }}
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-on-accent bg-accent-action"
           >
             <HeartIcon size={22} />
           </span>
@@ -305,8 +295,7 @@ export default function Oracion() {
                   <button
                     type="button"
                     onClick={() => setCatFilter(null)}
-                    className="flex min-h-11 shrink-0 items-center gap-0.5 pr-1 text-body font-medium"
-                    style={{ color: 'var(--accent-ink)' }}
+                    className="flex min-h-11 shrink-0 items-center gap-0.5 pr-1 text-body font-medium text-accent-ink"
                   >
                     <span aria-hidden="true">‹</span> {t('category.all')}
                   </button>
@@ -379,8 +368,7 @@ export default function Oracion() {
               type="button"
               onClick={() => setCatSheet({})}
               disabled={!online}
-              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-body font-semibold disabled:opacity-50"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-body font-semibold disabled:opacity-50 text-accent-ink"
             >
               + {t('category.new')}
             </button>

@@ -135,8 +135,7 @@ function FeedbackSheet({ initialKind, onClose }) {
               body,
               ctx
             )}
-            className="mt-1 inline-block text-label font-medium"
-            style={{ color: 'var(--accent-ink)' }}
+            className="mt-1 inline-block text-label font-medium text-accent-ink"
           >
             {t('dev.emailInstead')}
           </a>
@@ -181,8 +180,7 @@ export default function DeveloperSection() {
             href={MISSION_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-label font-medium"
-            style={{ color: 'var(--accent-ink)' }}
+            className="mt-2 inline-flex items-center gap-1 text-label font-medium text-accent-ink"
           >
             {t('ajustes.misionLink')} ↗
           </a>

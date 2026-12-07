@@ -95,8 +95,7 @@ export default function GroupTestimonies() {
         <button
           type="button"
           onClick={loadMore}
-          className="mt-3 min-h-11 w-full text-center text-meta font-semibold"
-          style={{ color: 'var(--accent-ink)' }}
+          className="mt-3 min-h-11 w-full text-center text-meta font-semibold text-accent-ink"
         >
           {t('common.loadMore')}
         </button>

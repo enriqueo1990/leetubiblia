@@ -89,7 +89,7 @@
     --text-primary: #F1F1EE;
     --text-soft: #A4A8AD;
     --hairline: #2C3136;
-    --control-border: #6B7177;
+    --control-border: #70767C; /* 3,15:1 sobre surface-alt (antes 2,9) */
     --placeholder: #767C83;
     --faint: #363B41;
     --faint-2: #565C63;
@@ -120,7 +120,7 @@
   --text-primary: #F1F1EE;
   --text-soft: #A4A8AD;
   --hairline: #2C3136;
-  --control-border: #6B7177;
+  --control-border: #70767C; /* 3,15:1 sobre surface-alt (antes 2,9) */
   --placeholder: #767C83;
   --faint: #363B41;
   --faint-2: #565C63;

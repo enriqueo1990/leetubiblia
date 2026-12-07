@@ -58,7 +58,7 @@ export default function GroupReading() {
   if (!data) {
     return (
       <div className="pt-2" aria-hidden="true">
-        <div className="h-4 w-40 rounded-pill" style={{ backgroundColor: 'var(--surface-alt)' }} />
+        <div className="h-4 w-40 rounded-pill bg-surface-alt" />
         <div className="mt-9">
           <SkeletonPassages />
         </div>
@@ -103,7 +103,7 @@ export default function GroupReading() {
             <span aria-hidden="true" className="shrink-0" style={{ opacity: 0.45 }}>·</span>
           </>
         )}
-        <span className="truncate" style={{ color: 'var(--placeholder)' }}>
+        <span className="truncate text-ink-soft">
           {data.groupName} — {planName(t, { name: data.planName, slug: data.planSlug })}
         </span>
         <span aria-hidden="true" className="shrink-0" style={{ opacity: 0.5 }}>›</span>
@@ -152,8 +152,7 @@ export default function GroupReading() {
             ) : (
               <>
                 <p
-                  className="min-h-11 py-2 text-center text-body font-semibold"
-                  style={{ color: 'var(--accent-ink)' }}
+                  className="min-h-11 py-2 text-center text-body font-semibold text-accent-ink"
                 >
                   ✓ {t('hoy.read')}
                 </p>

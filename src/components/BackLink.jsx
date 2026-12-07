@@ -16,8 +16,7 @@ export default function BackLink({ to, label }) {
     <Link
       to={from?.to ?? to}
       state={from?.back ? { from: from.back } : undefined}
-      className="-ml-2 inline-flex min-h-11 items-center px-2 text-body font-medium"
-      style={{ color: 'var(--accent-ink)' }}
+      className="-ml-2 inline-flex min-h-11 items-center px-2 text-body font-medium text-accent-ink"
     >
       ‹ {from?.label ?? label}
     </Link>

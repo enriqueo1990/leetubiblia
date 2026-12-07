@@ -304,7 +304,7 @@ function useActiveSection(ids, enabled) {
 // en acento sobre tinte. Abajo, refrescar los números y volver a la app.
 function AdminSidebar({ items, active, onSelect, updatedAt, onRefresh, refreshing }) {
   const itemClass =
-    'flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors duration-300 ease-soft'
+    'flex min-h-11 w-full items-center gap-3 rounded-inner px-3 py-2.5 text-left transition-colors duration-300 ease-soft'
   return (
     <aside
       className="fixed inset-y-0 left-0 hidden w-[250px] flex-col border-r border-hairline bg-surface px-4 py-7 lg:flex"
@@ -468,7 +468,7 @@ function BarList({ rows, empty, highlight }) {
               {r.note ? <span className="ml-2 font-normal text-ink-soft">{r.note}</span> : null}
             </span>
           </div>
-          <div className="mt-1.5 h-[8px] rounded-r-[4px]" style={{ backgroundColor: 'var(--surface-alt)' }}>
+          <div className="mt-1.5 h-[8px] rounded-r-[4px] bg-surface-alt">
             <div
               className="h-full rounded-r-[4px]"
               style={{
@@ -851,7 +851,7 @@ export default function Admin() {
   }, [load, loadFeedback, loadObFunnel, loadStore])
 
   const back = (
-    <Link to="/" className="text-body font-medium" style={{ color: 'var(--accent-ink)' }}>
+    <Link to="/" className="text-body font-medium text-accent-ink">
       ‹ Volver
     </Link>
   )

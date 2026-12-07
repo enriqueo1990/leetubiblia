@@ -54,7 +54,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="whats-new-title"
-          className="pointer-events-auto relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-t-[28px] outline-none sm:rounded-[28px]"
+          className="pointer-events-auto relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-t-container outline-none sm:rounded-container"
           style={{ backgroundColor: 'var(--bg-app)', boxShadow: 'var(--shadow-overlay)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
@@ -65,7 +65,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
           }}
         >
           <div className="flex items-center justify-between px-5 pt-4">
-            <span className="text-caption font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--accent-ink)' }}>
+            <span className="text-caption font-semibold uppercase tracking-[0.12em] text-accent-ink">
               {t('whatsNew.kicker')}
             </span>
             {!last && (
@@ -78,8 +78,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
 
           <div key={page.key} className="screen-enter min-h-[430px] px-6">
             <div
-              className="relative mt-2 flex h-[220px] items-center justify-center overflow-hidden rounded-[22px]"
-              style={{ backgroundColor: 'var(--surface-alt)' }}
+              className="relative mt-2 flex h-[220px] items-center justify-center overflow-hidden rounded-card bg-surface-alt"
               aria-hidden="true"
             >
               {page.art}
@@ -93,8 +92,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose }) {
                 type="button"
                 onClick={onEnableMyTime}
                 disabled={myTimeEnabled}
-                className="mt-1 min-h-11 text-body font-semibold"
-                style={{ color: 'var(--accent-ink)' }}
+                className="mt-1 min-h-11 text-body font-semibold text-accent-ink"
               >
                 {myTimeEnabled ? `✓ ${t('whatsNew.myTime.on')}` : t('whatsNew.myTime.cta')}
               </button>

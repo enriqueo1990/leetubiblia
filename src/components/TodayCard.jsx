@@ -78,7 +78,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
       })}
       {/* Pie: el cierre del día, adentro de la tarjeta (no flota suelto). */}
       {footer && (
-        <div className="border-t border-hairline px-4 py-3.5 text-body leading-snug" style={{ backgroundColor: 'var(--accent-tint)' }}>
+        <div className="border-t border-hairline px-4 py-3.5 text-body leading-snug bg-accent-tint">
           {footer}
         </div>
       )}

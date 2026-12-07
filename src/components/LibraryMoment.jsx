@@ -49,8 +49,7 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-meta font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-meta font-semibold text-accent-ink"
             >
               {t('library.momentOk')}
             </button>

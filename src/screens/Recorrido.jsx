@@ -101,8 +101,7 @@ export default function Recorrido() {
                       {planName(t, { slug: c.plan_slug, name: c.plan_name })}
                     </p>
                     <span
-                      className="shrink-0 text-caption font-medium"
-                      style={{ color: 'var(--accent-ink)' }}
+                      className="shrink-0 text-caption font-medium text-accent-ink"
                     >
                       ✓ {fmtDate(c.completed_on)}
                     </span>

@@ -95,8 +95,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
         <button
           type="button"
           onClick={onRemove}
-          className="mb-2 flex min-h-11 w-full items-center justify-center text-body font-medium"
-          style={{ color: 'var(--danger)' }}
+          className="mb-2 flex min-h-11 w-full items-center justify-center text-body font-medium text-danger"
         >
           {t('library.remove')}
         </button>

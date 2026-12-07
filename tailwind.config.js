@@ -48,8 +48,13 @@ export default {
           'sans-serif',
         ],
       },
+      // Escala de radios (2026-12-07): cover 6 · pill 8 · inner 10 (dentro de
+      // un riel o lista: Segmented, Sidebar, mosaicos de ícono chicos) · input
+      // 14 · card 20 · container 24 · full. Concéntricos: 14 − 4 = 10.
       borderRadius: {
+        cover: '6px',
         pill: '8px',
+        inner: '10px',
         input: '14px',
         card: '20px',
         container: '24px',

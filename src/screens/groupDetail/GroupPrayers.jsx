@@ -42,8 +42,7 @@ export default function GroupPrayers({
               type="button"
               onClick={onAddPrayer}
               disabled={!online}
-              className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-label font-medium disabled:opacity-45"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-label font-medium disabled:opacity-45 text-accent-ink"
             >
               <PlusIcon size={16} /> {t('groupDetail.sharePrayerAria')}
             </button>
@@ -55,15 +54,14 @@ export default function GroupPrayers({
       {prayers.length === 0 ? (
         <button type="button" onClick={onAddPrayer} disabled={!online} className="card mt-3 flex w-full items-center gap-3 p-4 text-left disabled:opacity-60">
           <span
-            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink"
-            style={{ backgroundColor: 'var(--accent-tint)' }}
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink bg-accent-tint"
             aria-hidden="true"
           >
             <HeartIcon size={20} />
           </span>
           <span className="min-w-0">
             <span className="block text-body text-ink">{t('groupDetail.noPrayers')}</span>
-            <span className="mt-0.5 block text-label font-semibold" style={{ color: 'var(--accent-ink)' }}>
+            <span className="mt-0.5 block text-label font-semibold text-accent-ink">
               {t('groupDetail.shareFirst')} ›
             </span>
           </span>
@@ -157,8 +155,7 @@ export default function GroupPrayers({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="mt-2 inline-flex min-h-11 items-center text-meta font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="mt-2 inline-flex min-h-11 items-center text-meta font-semibold text-accent-ink"
             >
               {t('groupDetail.seeRemaining', { count: hidden })} ↓
             </button>

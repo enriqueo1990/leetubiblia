@@ -164,7 +164,7 @@ const BADGE_TONES = {
 export function IconBadge({ children, tone }) {
   return (
     <span
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] ${
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-input ${
         BADGE_TONES[tone] ?? 'bg-accent-tint text-accent'
       }`}
     >
@@ -274,7 +274,7 @@ export function InAppBrowserBand({ inline = false }) {
       role="note"
       className={
         inline
-          ? 'mb-5 mt-6 rounded-2xl bg-accent-tint px-4 py-3 text-body leading-snug text-ink'
+          ? 'mb-5 mt-6 rounded-card bg-accent-tint px-4 py-3 text-body leading-snug text-ink'
           : 'bg-accent-tint px-6 py-3 text-center text-meta leading-snug text-ink'
       }
     >

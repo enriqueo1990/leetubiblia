@@ -182,7 +182,7 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
                 key={src}
                 src={src}
                 alt=""
-                className="h-full w-auto shrink-0 snap-center rounded-[10px]"
+                className="h-full w-auto shrink-0 snap-center rounded-inner"
                 style={{ boxShadow: 'var(--shadow-overlay)', aspectRatio: '4 / 5' }}
                 data-slide={i + 1}
               />
@@ -198,14 +198,14 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
                 muted
                 loop
                 playsInline
-                className="max-h-full max-w-full rounded-[10px]"
+                className="max-h-full max-w-full rounded-inner"
                 style={{ boxShadow: 'var(--shadow-overlay)' }}
               />
             ) : previews[0] && (
               <img
                 src={previews[0]}
                 alt=""
-                className="max-h-full max-w-full rounded-[10px]"
+                className="max-h-full max-w-full rounded-inner"
                 style={{ boxShadow: 'var(--shadow-overlay)' }}
               />
             )}
@@ -285,8 +285,7 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
           <button
             type="button"
             onClick={onPickPhrase}
-            className="flex min-h-11 w-full items-center justify-center text-body font-semibold"
-            style={{ color: 'var(--accent-ink)' }}
+            className="flex min-h-11 w-full items-center justify-center text-body font-semibold text-accent-ink"
           >
             {t('share.pickPhrase')}
           </button>

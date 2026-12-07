@@ -36,6 +36,70 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
     else onCancel()
   }
 
+  // Deslizar hacia abajo para cerrar, como una hoja de iOS: el gesto nace en la
+  // barra de arriba (grabber + título), no en el contenido, para no pelear con
+  // el scroll. Pasado el umbral (o con un tirón rápido) cierra por
+  // requestClose, así que lo escrito pide confirmación igual que el velo.
+  const drag = useRef(null)
+  const suppressClick = useRef(false)
+  // El seguimiento va en window: un dedo (o el mouse) que se sale de la barra
+  // sigue arrastrando. Capturar el puntero en pointerdown rompería el clic de
+  // la ✕, porque el clic iría a la barra y no al botón.
+  function onDragStart(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const d = { y: e.clientY, t: e.timeStamp, dy: 0, moved: false, id: e.pointerId }
+    drag.current = d
+    function move(ev) {
+      if (ev.pointerId !== d.id) return
+      const dy = Math.max(0, ev.clientY - d.y)
+      if (!d.moved && dy < 6) return
+      d.moved = true
+      d.dy = dy
+      const panel = panelRef.current
+      if (panel) {
+        panel.style.transition = 'none'
+        // Más resistencia cuanto más lejos: se siente como tirar de algo con peso.
+        panel.style.transform = `translateY(${dy < 120 ? dy : 120 + (dy - 120) * 0.5}px)`
+      }
+    }
+    function end(ev) {
+      if (ev.pointerId !== d.id) return
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      drag.current = null
+      if (!d.moved) return
+      // Un arrastre que empezó sobre la ✕ o la acción no cuenta como toque.
+      // Si el clic no llega (se soltó afuera), no queda tragándose el próximo.
+      if (ev.type === 'pointerup') {
+        suppressClick.current = true
+        setTimeout(() => { suppressClick.current = false }, 0)
+      }
+      const panel = panelRef.current
+      const fast = d.dy / Math.max(1, ev.timeStamp - d.t) > 0.6
+      if (panel) {
+        panel.style.transition = 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1)'
+        panel.style.transform = ''
+      }
+      if (d.dy > 90 || (fast && d.dy > 30)) requestClose()
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+  }
+  function onDragClickCapture(e) {
+    if (suppressClick.current) {
+      e.stopPropagation()
+      e.preventDefault()
+      suppressClick.current = false
+    }
+  }
+  const dragHandlers = {
+    onPointerDown: onDragStart,
+    onClickCapture: onDragClickCapture,
+    style: { touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' },
+  }
+
   useEffect(() => {
     const returnTo = prevFocus.current
     const prevOverflow = document.body.style.overflow
@@ -97,6 +161,15 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
           className="pointer-events-auto relative flex max-h-full w-full max-w-content flex-col rounded-container"
           style={{ backgroundColor: 'var(--bg-app)', boxShadow: 'var(--shadow-overlay)' }}
         >
+          {/* Grabber: la señal de que la hoja se baja deslizando. */}
+          <div
+            {...dragHandlers}
+            className={`flex justify-center pt-2 ${plain ? 'absolute inset-x-16 top-0 z-10 h-8' : ''}`}
+            aria-hidden="true"
+          >
+            <span className="h-[5px] w-9 rounded-full" style={{ backgroundColor: 'var(--faint-2)' }} />
+          </div>
+
           {/* Nav — o solo la ✕ en la variante plain */}
           {plain ? (
             <button
@@ -108,7 +181,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
               <XIcon size={22} />
             </button>
           ) : (
-            <div className="flex items-center justify-between px-3 py-2.5">
+            <div {...dragHandlers} className="flex items-center justify-between px-3 pb-2.5 pt-0.5">
               <span className="min-w-[44px]">
                 <button
                   type="button"

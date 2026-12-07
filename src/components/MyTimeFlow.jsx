@@ -137,7 +137,7 @@ export default function MyTimeFlow({
     </h2>
   )
   const kicker = (text) => (
-    <p className="text-caption font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--accent-ink)' }}>
+    <p className="text-caption font-semibold uppercase tracking-[0.12em] text-accent-ink">
       {text}
     </p>
   )
@@ -178,7 +178,7 @@ export default function MyTimeFlow({
           autoFocus
           placeholder={t('myTime.note.placeholder')}
           aria-label={t('myTime.note.title')}
-          className="mt-6 w-full resize-none rounded-[18px] p-4 text-[1.125rem] leading-relaxed text-ink outline-none"
+          className="mt-6 w-full resize-none rounded-card p-4 text-[1.125rem] leading-relaxed text-ink outline-none"
           style={{ ...serif, ...inputStyle }}
         />
       </>
@@ -239,8 +239,7 @@ export default function MyTimeFlow({
         <button
           type="button"
           onClick={onPhoto}
-          className="block min-h-11 w-full text-center text-body font-semibold"
-          style={{ color: 'var(--accent-ink)' }}
+          className="block min-h-11 w-full text-center text-body font-semibold text-accent-ink"
         >
           {t('photo.cta')}
         </button>

@@ -108,8 +108,7 @@ export default function Materiales() {
               type="button"
               onClick={() => setEditing((e) => !e)}
               aria-pressed={editing}
-              className="-my-2 -mr-1 min-h-11 px-1 text-body font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-my-2 -mr-1 min-h-11 px-1 text-body font-semibold text-accent-ink"
             >
               {editing ? t('common.done') : t('common.edit')}
             </button>

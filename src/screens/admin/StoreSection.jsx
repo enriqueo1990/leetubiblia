@@ -208,7 +208,7 @@ export function GoalEditor({ goal, funnel, error, onRetry, onSaved }) {
       </button>
       {saveError ? <InlineError message={`No se pudo guardar: ${saveError}`} className="mt-2" /> : null}
       {savedAt && !dirty && !saveError ? (
-        <p className="mt-2 text-center text-label" style={{ color: 'var(--accent-ink)' }} role="status">
+        <p className="mt-2 text-center text-label text-accent-ink" role="status">
           ✓ Guardado
         </p>
       ) : null}

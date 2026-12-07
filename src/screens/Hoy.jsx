@@ -594,7 +594,7 @@ export default function Hoy() {
         </>
       )}
       {showReprogramado && (
-        <p className="mt-3 text-label" style={{ color: 'var(--accent-ink)' }} role="status">
+        <p className="mt-3 text-label text-accent-ink" role="status">
           ✓ {t('hoy.reprogramado')}
         </p>
       )}
@@ -604,8 +604,7 @@ export default function Hoy() {
           <div className="card overflow-hidden p-0">
             {/* Cabecera cálida tipo certificado */}
             <div
-              className="px-6 pb-6 pt-8 text-center"
-              style={{ backgroundColor: 'var(--accent-tint)' }}
+              className="px-6 pb-6 pt-8 text-center bg-accent-tint"
             >
               <div
                 className="mx-auto flex h-16 w-16 items-center justify-center rounded-full"
@@ -614,8 +613,7 @@ export default function Hoy() {
                 <CheckIcon size={32} strokeWidth={2.4} />
               </div>
               <p
-                className="mt-4 text-caption font-semibold uppercase tracking-wide"
-                style={{ color: 'var(--accent-ink)' }}
+                className="mt-4 text-caption font-semibold uppercase tracking-wide text-accent-ink"
               >
                 {t('hoy.planCompleted')}
               </p>
@@ -651,8 +649,7 @@ export default function Hoy() {
             <button
               type="button"
               onClick={() => navigate('/planes')}
-              className="w-full py-2 text-center text-body font-medium"
-              style={{ color: 'var(--accent-ink)' }}
+              className="w-full py-2 text-center text-body font-medium text-accent-ink"
             >
               {t('hoy.chooseAnotherPlan')}
             </button>
@@ -733,8 +730,7 @@ export default function Hoy() {
                       setAheadDay(null)
                       setAheadRefs(null)
                     }}
-                    className="mt-1 min-h-11 w-full text-center text-body font-medium"
-                    style={{ color: 'var(--accent-ink)' }}
+                    className="mt-1 min-h-11 w-full text-center text-body font-medium text-accent-ink"
                   >
                     {t('hoy.unavailable.back', { day: r.displayDay })}
                   </button>
@@ -777,8 +773,7 @@ export default function Hoy() {
                       type="button"
                       onClick={markShownDay}
                       aria-label={t('myTime.justMark')}
-                      className="flex min-h-12 flex-1 items-center justify-center gap-1.5 px-1 text-body font-semibold transition-opacity active:opacity-50"
-                      style={{ color: 'var(--accent-ink)' }}
+                      className="flex min-h-12 flex-1 items-center justify-center gap-1.5 px-1 text-body font-semibold transition-opacity active:opacity-50 text-accent-ink"
                     >
                       <CheckIcon size={17} strokeWidth={2.4} />
                       {t('myTime.read.cta')}
@@ -829,8 +824,7 @@ export default function Hoy() {
               <button
                 type="button"
                 onClick={() => readNext(nextDay)}
-                className="flex min-h-12 w-full items-center justify-end text-meta font-semibold"
-                style={{ color: 'var(--accent-ink)' }}
+                className="flex min-h-12 w-full items-center justify-end text-meta font-semibold text-accent-ink"
               >
                 {t('hoy.readNextDay')} ›
               </button>
@@ -860,8 +854,7 @@ export default function Hoy() {
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
-                      className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-label font-semibold"
-                      style={{ color: 'var(--accent-ink)' }}
+                      className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-label font-semibold text-accent-ink"
                     >
                       <span aria-hidden="true">✦</span> {t('myTime.title')}
                     </button>
@@ -952,8 +945,7 @@ export default function Hoy() {
             {[t('onboarding.extras.step1'), t('onboarding.extras.step2')].map((label, i) => (
               <li key={i} className="flex items-center gap-3">
                 <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label font-semibold text-on-accent"
-                  style={{ backgroundColor: 'var(--accent-action)' }}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label font-semibold text-on-accent bg-accent-action"
                 >
                   {i + 1}
                 </span>
@@ -1018,7 +1010,7 @@ export default function Hoy() {
         <section className="card moment-in mt-6 flex items-start gap-3.5 p-4" aria-labelledby="mytime-invite">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-section"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-section"
             style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)' }}
           >
             ✦
@@ -1033,8 +1025,7 @@ export default function Hoy() {
                   setMyTime({ enabled: true, inviteDismissed: true })
                   setMyTimeOpen(true)
                 }}
-                className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold"
-                style={{ color: 'var(--accent-ink)' }}
+                className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold text-accent-ink"
               >
                 {t('myTime.inviteTry')}
               </button>

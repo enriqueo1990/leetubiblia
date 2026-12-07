@@ -104,8 +104,7 @@ export default function TodayExtras() {
             <Link
               to="/materiales"
               state={{ from }}
-              className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold"
-              style={{ color: 'var(--accent-ink)' }}
+              className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
             >
               {t('library.cardCta')} ›
             </Link>

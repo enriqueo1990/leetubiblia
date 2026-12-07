@@ -65,7 +65,7 @@ Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 
 - Columna de lectura de `content-max` (600 px); en pantallas grandes crece el aire, no el contenido. Margen lateral `space-6` (24 px).
 - Padding de tarjeta `space-4`; entre tarjetas `space-3`; entre secciones `space-7`.
 - Todo lo tocable mide al menos `touch-target` (44 px). Filas de lista, 56 px.
-- Radios: `radius-card` (20) tarjetas y botones de bloque · `radius-input` (14) campos y segmented · `radius-container` (24) hojas y diálogos · `radius-full` avatares, pills y switch. Radios concéntricos (segmented: 14 − 4 = 10).
+- Radios (clases de Tailwind): `rounded-cover` (6) portadas chicas · `rounded-pill` (8) chips · `rounded-inner` (10) dentro de un riel o lista · `rounded-input` (14) campos y segmented · `rounded-card` (20) tarjetas y botones de bloque · `rounded-container` (24) hojas y diálogos · `rounded-full` avatares, HeaderAction y switch. No usar `rounded-[…px]` sueltos. Concéntricos: 14 − 4 = 10.
 - Elevación: una sola escala. `shadow-card` en tarjetas; `shadow-overlay` en hojas y diálogos. En oscuro, la separación es un filete claro.
 - Cristal: la barra de pestañas y la barra de acción fija usan `tabbar-bg` con blur 20 px, invisible en reposo.
 

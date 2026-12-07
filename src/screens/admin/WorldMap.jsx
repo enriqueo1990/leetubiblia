@@ -68,7 +68,7 @@ export default function WorldMap({ counts, ariaLabel }) {
         </svg>
         {hover ? (
           <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-[10px] px-2.5 py-1.5"
+            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-inner px-2.5 py-1.5"
             style={{
               left: Math.min(Math.max(hover.x, 70), (wrap.current?.clientWidth || 140) - 70),
               top: hover.y,
