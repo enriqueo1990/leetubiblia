@@ -1150,16 +1150,16 @@ export default function Hoy() {
                   }
                 : null
             }
+            // Guardar y borrar no la desmontan: la hoja se va con su salida y
+            // después llama a onClose. La nota se actualiza ya, detrás.
             onClose={() => setReflectOpen(false)}
             onSave={async (body) => {
               const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
               setNote(row)
-              setReflectOpen(false)
             }}
             onDelete={async () => {
               await deleteReflection(user.id, planId, shownDay, cycle)
               setNote(null)
-              setReflectOpen(false)
             }}
           />
         )}

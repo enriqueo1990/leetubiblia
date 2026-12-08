@@ -414,8 +414,8 @@ export default function MaterialReader() {
   }
 
   // La historia animada ya grabada en la hoja: se comparte con el toque nuevo.
+  // La hoja se cierra sola, con su salida (onCancel la desmonta al terminar).
   async function shareVideo(blob) {
-    setShareSnap(null)
     setShareError(false)
     try {
       await shareOrDownload(
@@ -428,11 +428,10 @@ export default function MaterialReader() {
   }
 
   // Compartir con el estilo y formato elegidos en la hoja (la hoja misma los
-  // recuerda en el dispositivo).
+  // recuerda en el dispositivo). La hoja se cierra sola, con su salida.
   async function handleShare(variant, format, { personal }) {
     if (sharing || !shareSnap) return
     const { data, carousel } = shareSnap
-    setShareSnap(null)
     setSharing(true)
     setShareError(false)
     const text = t('shareImage.fromApp', { url: shareUrl('material') })
@@ -882,10 +881,8 @@ export default function MaterialReader() {
             setIndexOpen(false)
           }}
           onClose={() => setIndexOpen(false)}
-          onRemove={() => {
-            setIndexOpen(false)
-            setConfirmRemove(true)
-          }}
+          // La hoja se va sola (onClose); la confirmación aparece ya.
+          onRemove={() => setConfirmRemove(true)}
         />
       )}
       {/* Quitar del estante borra el marcador (al volver a agregarlo empieza de

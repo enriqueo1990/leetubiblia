@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Sheet from './Sheet.jsx'
+import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import Segmented from './Segmented.jsx'
 import Switch from './Switch.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -34,8 +34,24 @@ const revokeAll = (urls) => urls.forEach((u) => URL.revokeObjectURL(u))
 // portada (la frase aparece palabra por palabra). Va en dos pasos — preparar y
 // después compartir — porque el navegador solo deja abrir la hoja de compartir
 // justo después de un toque, y grabar tarda unos segundos.
-export default function ShareImageSheet({ data, carousel = null, onShare, onCancel, onPickPhrase = null, onShareVideo = null }) {
+//
+// Al compartir, la hoja se va con su salida y recién después llama a
+// `onCancel` (que la desmonta): el dueño NO la desmonta en onShare. onShare
+// corre en el mismo toque —la hoja de compartir del sistema necesita ese
+// gesto— y la salida va a la par. `closeOnShare={false}`: el dueño la
+// reemplaza él mismo por otra hoja (la nota en ReflectionSheet) y un relevo
+// sin salida se ve mejor que bajar el velo y volver a subirlo.
+export default function ShareImageSheet({
+  data,
+  carousel = null,
+  onShare,
+  onCancel,
+  onPickPhrase = null,
+  onShareVideo = null,
+  closeOnShare = true,
+}) {
   const { t } = usePreferences()
+  const [closeRef, close, isClosing] = useSheetCloseRef()
   const [variant, setVariant] = useState(() => {
     try {
       return localStorage.getItem(SHARE_STYLE_KEY) === 'papel' ? 'papel' : 'color'
@@ -123,6 +139,8 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
 
   // Recordar las decisiones del momento en el dispositivo, y compartir.
   function share() {
+    // Ya compartió y se está yendo: otro toque no abre una segunda hoja.
+    if (isClosing()) return
     try {
       if (format !== 'carousel') localStorage.setItem(SHARE_FORMAT_KEY, format)
       localStorage.setItem(SHARE_STYLE_KEY, variant)
@@ -130,6 +148,12 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
       /* almacenamiento bloqueado: se comparte igual, sin recordar */
     }
     onShare(variant, format, { personal: withPersonal })
+    if (closeOnShare) close()
+  }
+  function shareVideo() {
+    if (isClosing()) return
+    onShareVideo(video.blob)
+    if (closeOnShare) close()
   }
 
   // Muestra = el fondo real de cada estilo: el color del material, o el hueso
@@ -144,10 +168,11 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
     <Sheet
       title={t('materialReader.shareTitle')}
       onCancel={onCancel}
+      closeRef={closeRef}
       footer={
         wantsVideo ? (
           video ? (
-            <button type="button" onClick={() => onShareVideo(video.blob)} className="btn btn-primary">
+            <button type="button" onClick={shareVideo} className="btn btn-primary">
               {t('share.shareVideo')}
             </button>
           ) : (
@@ -284,7 +309,8 @@ export default function ShareImageSheet({ data, carousel = null, onShare, onCanc
         {onPickPhrase && (
           <button
             type="button"
-            onClick={onPickPhrase}
+            // La hoja baja y después el lector entra en modo selección.
+            onClick={() => close(onPickPhrase)}
             className="flex min-h-11 w-full items-center justify-center text-body font-semibold text-accent-ink"
           >
             {t('share.pickPhrase')}

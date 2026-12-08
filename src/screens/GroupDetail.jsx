@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { useSheetCloseRef } from '../components/Sheet.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import {
@@ -87,6 +88,9 @@ export default function GroupDetail() {
   const [inviteOpen, setInviteOpen] = useState(false) // sheet "invitar al grupo"
   const [planPickerOpen, setPlanPickerOpen] = useState(false) // sheet "plan del grupo" (owner)
   const [savingPlan, setSavingPlan] = useState(false)
+  // Elegir, cambiar o quitar el plan se confirma acá (a veces con un diálogo
+  // encima): al guardar, la hoja se va con su salida y su onCancel la desmonta.
+  const [planCloseRef, closePlanSheet, planSheetClosing] = useSheetCloseRef()
   const [planError, setPlanError] = useState(false)
   const [confirmAdopt, setConfirmAdopt] = useState(false) // sumarse al plan del grupo
   const [adopting, setAdopting] = useState(false)
@@ -200,7 +204,7 @@ export default function GroupDetail() {
     if (tz) patch.timezone = tz
     const { error: saveError } = await updateProfile(patch)
     if (saveError) return false
-    setShareAskOpen(false)
+    // La hoja se cierra sola, con su salida (onClose).
     load()
     return true
   }
@@ -255,7 +259,7 @@ export default function GroupDetail() {
   // El owner elige (o cambia) el plan del grupo; arranca hoy como día 1. Si ya hay
   // uno, cambiarlo desengancha a todos los seguidores: se pide confirmación.
   async function handleSetPlan(planId) {
-    if (savingPlan) return
+    if (savingPlan || planSheetClosing()) return
     if (group.plan_id != null && planId !== group.plan_id) {
       setConfirm({ type: 'changePlan', planId })
       return
@@ -264,7 +268,7 @@ export default function GroupDetail() {
     setPlanError(false)
     try {
       await setGroupPlan(group.id, planId, todayLocalISO())
-      setPlanPickerOpen(false)
+      closePlanSheet()
       await load()
     } catch {
       setPlanError(true)
@@ -446,10 +450,10 @@ export default function GroupDetail() {
       else if (confirm.type === 'kick') await removeMember(group.id, confirm.member.user_id)
       else if (confirm.type === 'clearPlan') {
         await setGroupPlan(group.id, null)
-        setPlanPickerOpen(false)
+        closePlanSheet()
       } else if (confirm.type === 'changePlan') {
         await setGroupPlan(group.id, confirm.planId, todayLocalISO())
-        setPlanPickerOpen(false)
+        closePlanSheet()
       } else if (confirm.type === 'delete') {
         await deleteGroup(group.id)
         navigate('/grupos', { replace: true })
@@ -609,10 +613,13 @@ export default function GroupDetail() {
         />
       )}
 
-      {shareAskOpen && !iShare && (
+      {/* Sin «&& !iShare»: al compartir, el perfil cambia antes de que la hoja
+          termine de irse y la desmontaría de golpe. Abrirla ya lo chequea. */}
+      {shareAskOpen && (
         <ShareReadingSheet
           isOwner={isOwner}
           onShare={shareReading}
+          onClose={() => setShareAskOpen(false)}
           onLater={() => {
             dismissShareReadingAsk(user?.id)
             setShareAskOpen(false)
@@ -640,6 +647,7 @@ export default function GroupDetail() {
           error={planError}
           onSet={handleSetPlan}
           onClear={group.plan_id ? () => setConfirm({ type: 'clearPlan' }) : null}
+          closeRef={planCloseRef}
           onCancel={() => {
             setPlanPickerOpen(false)
             setPlanError(false)

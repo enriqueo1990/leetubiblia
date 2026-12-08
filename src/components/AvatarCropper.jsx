@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Sheet from './Sheet.jsx'
+import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import InlineError from './InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { clampOffset, clampZoom, cropRect, displayBox, MAX_ZOOM, MIN_ZOOM } from '../lib/avatarMath.js'
@@ -10,8 +10,17 @@ const VIEW = 280 // lado del visor, en px
 // se arrastra para moverla y se acerca con dos dedos, la rueda o la barra.
 // Nunca queda hueco (ver avatarMath). "Usar foto" devuelve el cuadrado elegido
 // en píxeles de la imagen original.
-export default function AvatarCropper({ file, busy, error = null, onCancel, onConfirm }) {
+//
+// `onConfirm(rect)` sube la foto y devuelve true si quedó guardada: entonces la
+// hoja se va con su salida y después llama a `onClose`. Es aparte de
+// `onCancel` porque el dueño ignora el cancelar mientras sube, y el onCancel
+// de ese momento (el del toque) todavía lo ve subiendo.
+export default function AvatarCropper({ file, busy, error = null, onCancel, onConfirm, onClose }) {
   const { t } = usePreferences()
+  const [closeRef, close, isClosing] = useSheetCloseRef()
+  // Ya guardó: «Guardando…» queda mientras la hoja se va.
+  const [saved, setSaved] = useState(false)
+
   const [url, setUrl] = useState(null)
   const [dims, setDims] = useState(null) // { w, h } de la imagen
   const [zoom, setZoom] = useState(1)
@@ -64,23 +73,32 @@ export default function AvatarCropper({ file, busy, error = null, onCancel, onCo
     }
   }
 
+  async function confirm() {
+    if (!dims || busy || isClosing()) return
+    const ok = await onConfirm(cropRect(dims.w, dims.h, VIEW, zoom, off.x, off.y))
+    if (!ok) return
+    setSaved(true)
+    close(onClose)
+  }
+
   const box = dims ? displayBox(dims.w, dims.h, VIEW, zoom, off.x, off.y) : null
 
   return (
     <Sheet
       title={t('ajustes.photo.cropTitle')}
       onCancel={onCancel}
+      closeRef={closeRef}
       footer={
         <>
           <InlineError message={error} className="mb-2 text-center" />
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!dims || busy}
-            style={{ opacity: !dims || busy ? 0.6 : 1 }}
-            onClick={() => onConfirm(cropRect(dims.w, dims.h, VIEW, zoom, off.x, off.y))}
+            disabled={!dims || busy || saved}
+            style={{ opacity: !dims || busy || saved ? 0.6 : 1 }}
+            onClick={confirm}
           >
-            {busy ? t('ajustes.photo.saving') : t('ajustes.photo.use')}
+            {busy || saved ? t('ajustes.photo.saving') : t('ajustes.photo.use')}
           </button>
         </>
       }

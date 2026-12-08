@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import Sheet from './Sheet.jsx'
+import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import ShareImageSheet from './ShareImageSheet.jsx'
 import { ShareIcon } from './icons.jsx'
 import { inputStyle } from './formStyles.js'
@@ -20,19 +20,24 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 // compartir la nota como imagen con el mismo compositor de los materiales (la
 // portada en la paleta de la marca, o Papel; formato; firma leetubiblia.com). Solo cuando la nota mostrada está guardada
 // tal cual (nunca se comparte texto que no quedó en el diario).
+//
+// Guardar y borrar: `onSave(body)` / `onDelete()` persisten y actualizan el
+// estado del dueño, pero NO desmontan la hoja; si se resuelven, la hoja se va
+// con su salida y después llama a `onClose`. Si fallan (lanzan), queda abierta
+// con el error.
 export default function ReflectionSheet({
   planName,
   dayNumber,
   dateLabel,
-  initialBody = '',
+  initialBody: initialBodyProp = '',
   editable = true,
-  shareData = null,
+  shareData: shareDataProp = null,
   onClose,
   onSave,
   onDelete,
 }) {
   const { t } = usePreferences()
-  const [body, setBody] = useState(initialBody)
+  const [body, setBody] = useState(initialBodyProp)
   const [shareOpen, setShareOpen] = useState(false)
   // Foto fija de shareData al abrir el compositor: el padre arma un objeto nuevo en
   // cada render y, si ShareImageSheet lo viera cambiar, descartaría el video ya
@@ -45,6 +50,14 @@ export default function ReflectionSheet({
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [closeRef, close, isClosing] = useSheetCloseRef()
+  // Foto de lo guardado al tocar Guardar/Eliminar. El dueño actualiza su estado
+  // en onSave/onDelete (la nota nueva, o ninguna), y eso llega como props nuevas
+  // mientras la hoja todavía se está yendo: sin la foto, el pie cambiaría en
+  // plena salida (aparece «Compartir», se va «Eliminar», la hoja se encoge).
+  const [frozen, setFrozen] = useState(null)
+  const initialBody = frozen ? frozen.initialBody : initialBodyProp
+  const shareData = frozen ? frozen.shareData : shareDataProp
   const dirty = editable && body.trim() !== initialBody.trim()
   const canSave = editable && body.trim().length > 0 && dirty && !saving && !deleting
   // Hay nota guardada y se puede compartir; pero solo lo que se ve es exactamente
@@ -83,34 +96,44 @@ export default function ReflectionSheet({
   }
 
   async function handleSave() {
-    if (!canSave || !onSave) return
+    // isClosing: ya se guardó y la hoja se está yendo; otro Enter no re-guarda.
+    if (!canSave || !onSave || isClosing()) return
     setSaving(true)
     setSaveError(false)
+    setFrozen({ initialBody, shareData })
     try {
       await onSave(body.trim())
+      // «Guardando…» queda hasta que la hoja se fue: no vuelve a «Guardar».
+      close(onClose)
     } catch {
       setSaveError(true)
-    } finally {
+      setFrozen(null)
       setSaving(false)
     }
   }
 
   async function handleDelete() {
-    if (!onDelete || deleting || saving) return
+    if (!onDelete || deleting || saving || isClosing()) return
     setDeleting(true)
     setDeleteError(false)
+    setFrozen({ initialBody, shareData })
     try {
       await onDelete()
+      // El diálogo se desvanece y la hoja baja a la vez.
       setConfirmDelete(false)
+      close(onClose)
     } catch {
       setDeleteError(true)
-    } finally {
+      setFrozen(null)
       setDeleting(false)
     }
   }
 
   // El compositor reemplaza a la hoja de la nota (nunca dos sheets apilados);
-  // cancelar vuelve a la nota.
+  // cancelar o compartir vuelve a la nota. Compartir es un relevo directo
+  // (closeOnShare=false, setShareOpen(false) en el mismo toque): el velo queda
+  // quieto y entra la nota, en vez de bajar el compositor, apagar el velo y
+  // volver a subirlo (ver «Relevo» en Sheet).
   if (shareOpen && snap) {
     return (
       <ShareImageSheet
@@ -118,6 +141,7 @@ export default function ReflectionSheet({
         onShare={handleShare}
         onShareVideo={handleShareVideo}
         onCancel={() => setShareOpen(false)}
+        closeOnShare={false}
       />
     )
   }
@@ -151,6 +175,7 @@ export default function ReflectionSheet({
       plain={!editable}
       dirty={dirty}
       onCancel={onClose}
+      closeRef={closeRef}
       footer={
         editable ? (
           <>

@@ -154,15 +154,14 @@ export default function Diario() {
           onClose={() => setSheet(null)}
           // Se actualiza la entrada en el lugar (en vez de recargar): recargar
           // volvía a la primera página y perdía lo traído con "Cargar más".
+          // La hoja se cierra sola, con su salida, y después llama a onClose.
           onSave={async (body) => {
             const row = await upsertReflection(user.id, sheet.plan_id, sheet.day_number, body, sheet.cycle ?? 0)
             setEntries((list) => list.map((x) => (x.id === sheet.id ? { ...x, body: row?.body ?? body.trim() } : x)))
-            setSheet(null)
           }}
           onDelete={async () => {
             await deleteReflection(user.id, sheet.plan_id, sheet.day_number, sheet.cycle ?? 0)
             setEntries((list) => list.filter((x) => x.id !== sheet.id))
-            setSheet(null)
           }}
         />
       )}

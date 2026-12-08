@@ -8,7 +8,7 @@ import { recordFunnel } from '../lib/diag.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import DonateSheet from '../components/DonateSheet.jsx'
 import { initials } from '../lib/avatarMath.js'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import Segmented from '../components/Segmented.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { RowChevron, CheckIcon } from '../components/icons.jsx'
@@ -39,6 +39,9 @@ function ActionRow({ title, subtitle, onClick }) {
 // Una hoja para las dos puertas: el segmentado permite cambiar de "Sugerencia" a
 // "Error" sin cerrar. Al enviar: gracias en la misma hoja (la confirmación
 // aparece donde ocurrió el toque). Si falla, error en línea + correo de respaldo.
+// El gracias es la MISMA hoja con otro contenido (no una hoja nueva que se
+// monta en su lugar: eso volvía a hacer entrar el panel). «Listo» la cierra con
+// su salida, como la ✕.
 function FeedbackSheet({ initialKind, onClose }) {
   const { t, locale } = usePreferences()
   const { user } = useAuth()
@@ -47,6 +50,7 @@ function FeedbackSheet({ initialKind, onClose }) {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState(false)
+  const [closeRef, close] = useSheetCloseRef()
 
   const KINDS = [
     { key: 'suggestion', label: t('dev.kindSuggestion') },
@@ -56,7 +60,7 @@ function FeedbackSheet({ initialKind, onClose }) {
   const ctx = feedbackContext(APP_VERSION, locale)
 
   async function submit() {
-    if (!canSend) return
+    if (!canSend || sent) return
     setSending(true)
     setError(false)
     try {
@@ -69,47 +73,21 @@ function FeedbackSheet({ initialKind, onClose }) {
     }
   }
 
-  if (sent) {
-    return (
-      <Sheet
-        title={kind === 'bug' ? t('dev.bug') : t('dev.suggest')}
-        onCancel={onClose}
-        footer={
-          <button type="button" className="btn btn-primary" onClick={onClose}>
-            {t('dev.done')}
-          </button>
-        }
+  // Lo que se ve después de enviar, en la misma hoja.
+  const thanks = (
+    <div className="flex flex-col items-center px-2 py-6 text-center">
+      <span
+        className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent-tint text-accent-ink"
       >
-        <div className="flex flex-col items-center px-2 py-6 text-center">
-          <span
-            className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-accent-tint text-accent-ink"
-          >
-            <CheckIcon size={32} strokeWidth={2.2} />
-          </span>
-          <p className="mt-4 text-section font-semibold text-ink">{t('dev.sentTitle')}</p>
-          <p className="mt-1.5 max-w-[32ch] text-body leading-snug text-ink-soft">{t('dev.sentBody')}</p>
-        </div>
-      </Sheet>
-    )
-  }
+        <CheckIcon size={32} strokeWidth={2.2} />
+      </span>
+      <p className="mt-4 text-section font-semibold text-ink">{t('dev.sentTitle')}</p>
+      <p className="mt-1.5 max-w-[32ch] text-body leading-snug text-ink-soft">{t('dev.sentBody')}</p>
+    </div>
+  )
 
-  return (
-    <Sheet
-      title={kind === 'bug' ? t('dev.bug') : t('dev.suggest')}
-      onCancel={onClose}
-      dirty={body.trim().length > 0}
-      footer={
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={!canSend}
-          aria-busy={sending}
-          onClick={submit}
-        >
-          {sending ? t('dev.sending') : t('dev.send')}
-        </button>
-      }
-    >
+  const form = (
+    <>
       <Segmented label={t('dev.kindLabel')} options={KINDS} value={kind} onChange={setKind} />
       <textarea
         aria-label={kind === 'bug' ? t('dev.bug') : t('dev.suggest')}
@@ -140,6 +118,35 @@ function FeedbackSheet({ initialKind, onClose }) {
           </a>
         </div>
       )}
+    </>
+  )
+
+  return (
+    <Sheet
+      title={kind === 'bug' ? t('dev.bug') : t('dev.suggest')}
+      onCancel={onClose}
+      closeRef={closeRef}
+      dirty={!sent && body.trim().length > 0}
+      footer={
+        sent ? (
+          // autoFocus: el botón Enviar, que tenía el foco, ya no está.
+          <button type="button" className="btn btn-primary" onClick={() => close()} autoFocus>
+            {t('dev.done')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!canSend}
+            aria-busy={sending}
+            onClick={submit}
+          >
+            {sending ? t('dev.sending') : t('dev.send')}
+          </button>
+        )
+      }
+    >
+      {sent ? thanks : form}
     </Sheet>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePreferences } from '../../lib/preferences.jsx'
-import Sheet, { useSheetClose } from '../../components/Sheet.jsx'
+import Sheet, { useSheetClose, useSheetCloseRef } from '../../components/Sheet.jsx'
 import InlineError from '../../components/InlineError.jsx'
 import { BookIcon } from '../../components/icons.jsx'
 
@@ -8,17 +8,22 @@ import { BookIcon } from '../../components/icons.jsx'
 // share_reading: al entrar al grupo, con un toque, sin ir a Ajustes. La lectura
 // es recíproca (si no compartís, no ves la del grupo) y vale para TODOS tus
 // grupos; el líder la necesita además para ver la semana de cada uno.
-export default function ShareReadingSheet({ isOwner, onShare, onLater }) {
+//
+// `onShare()` guarda y devuelve true si quedó; entonces la hoja se va con su
+// salida y después llama a `onClose` (no a onLater: no es un «más tarde»).
+export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }) {
   const { t } = usePreferences()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
+  const [closeRef, close, isClosing] = useSheetCloseRef()
 
   async function share() {
-    if (saving) return
+    if (saving || isClosing()) return
     setSaving(true)
     setError(false)
     const ok = await onShare()
-    if (!ok) {
+    if (ok) close(onClose)
+    else {
       setError(true)
       setSaving(false)
     }
@@ -28,6 +33,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater }) {
     <Sheet
       title={t('groupDetail.shareAsk.title')}
       onCancel={onLater}
+      closeRef={closeRef}
       footer={
         <>
           <button

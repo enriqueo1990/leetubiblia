@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import Sheet from './Sheet.jsx'
+import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import SectionLabel from './SectionLabel.jsx'
 
@@ -16,8 +16,20 @@ import SectionLabel from './SectionLabel.jsx'
 // dentro de su bloque si lo trae (`label`), o su número corrido.
 // `onRemove` (opcional): "Quitar del estante" al pie — sacarlo de la Biblioteca
 // vive acá, junto al material, y no en la grilla de portadas.
+//
+// Elegir una entrada cierra la hoja con su salida y después llama a
+// `onPick(n)`. «Quitar del estante» llama a `onRemove` en el mismo toque (el
+// dueño abre su confirmación, que aparece mientras la hoja baja: no espera a
+// que termine) y la hoja se va sola; onCancel la desmonta.
 export default function MaterialIndexSheet({ content, frontier, current, numberOf = (e) => e.label ?? e.number, onPick, onClose, onRemove = null }) {
   const { t } = usePreferences()
+  const [closeRef, close, isClosing] = useSheetCloseRef()
+  const pick = (n) => close(() => onPick(n))
+  function remove() {
+    if (isClosing()) return
+    onRemove()
+    close()
+  }
   // Las entradas vienen aplanadas y en orden: re-agrupar por bloque para los títulos.
   const blocks = []
   for (const e of content.entries) {
@@ -32,7 +44,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
   }, [])
 
   return (
-    <Sheet title={t('materialReader.index')} onCancel={onClose}>
+    <Sheet title={t('materialReader.index')} onCancel={onClose} closeRef={closeRef}>
       {/* Sin esta línea, las entradas futuras apagadas parecen un error. */}
       {frontier < content.total && (
         <p className="mb-4 px-1 text-label leading-snug text-ink-soft">{t('materialReader.indexLockedHint')}</p>
@@ -43,7 +55,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
             <button
               ref={current === 0 ? currentRef : undefined}
               type="button"
-              onClick={() => onPick(0)}
+              onClick={() => pick(0)}
               className="flex min-h-11 w-full items-baseline gap-3 px-4 py-2.5 text-left"
             >
               <span className="w-7 shrink-0" aria-hidden="true" />
@@ -72,7 +84,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
                   ref={isCurrent ? currentRef : undefined}
                   type="button"
                   disabled={locked}
-                  onClick={() => onPick(e.number)}
+                  onClick={() => pick(e.number)}
                   className="flex min-h-11 w-full items-baseline gap-3 px-4 py-2.5 text-left"
                   style={{ opacity: locked ? 0.4 : 1 }}
                 >
@@ -94,7 +106,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
       {onRemove && (
         <button
           type="button"
-          onClick={onRemove}
+          onClick={remove}
           className="mb-2 flex min-h-11 w-full items-center justify-center text-body font-medium text-danger"
         >
           {t('library.remove')}

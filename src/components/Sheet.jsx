@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { XIcon } from './icons.jsx'
@@ -39,6 +39,18 @@ export function useSheetCloseRef() {
   return [ref, close, isClosing]
 }
 
+// Relevo entre hojas: cuando una hoja reemplaza a otra en el mismo cambio (la
+// nota → el compositor de compartir, y de vuelta al compartir), la que se va
+// estaba con el velo entero. Si la nueva hiciera su scrim-in, el velo pasaría de lleno a nada y
+// volvería a aparecer: un parpadeo del fondo. La que se desmonta SIN haber
+// hecho su salida anota el momento; la que se monta en ese mismo commit (los
+// efectos de layout de los desmontes corren antes que los de los montajes)
+// arranca con el velo quieto y solo hace entrar su panel.
+// `by`: la hoja que se fue. StrictMode (dev) monta, desmonta y vuelve a montar
+// la MISMA hoja: eso no es un relevo.
+let swapped = { at: -Infinity, by: null }
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
 // Sheet / modal (README — estructura común): grabber arriba + barra de nav
 // (Cancelar / título / acción opcional) → contenido scroll → footer fijo.
 // Flota centrada en horizontal y anclada arriba (no centrada en vertical): así,
@@ -76,6 +88,16 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   const closingRef = useRef(false)
   const closeTimer = useRef(null)
   const onCancelRef = useRef(onCancel)
+  const scrimRef = useRef(null)
+
+  // Relevo (ver `swapped`). Se saca la clase directo del nodo, antes de pintar:
+  // React no la vuelve a poner porque el className que conoce no cambió.
+  useLayoutEffect(() => {
+    if (swapped.by !== scrimRef && now() - swapped.at < 50) scrimRef.current?.classList.remove('scrim-in')
+    return () => {
+      if (!closingRef.current) swapped = { at: now(), by: scrimRef }
+    }
+  }, [])
 
   useEffect(() => { dirtyRef.current = dirty }, [dirty])
   useEffect(() => { onCancelRef.current = onCancel }, [onCancel])
@@ -228,6 +250,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
     <SheetCloseContext.Provider value={close}>
       {/* Scrim: cubre toda la pantalla, click cierra */}
       <div
+        ref={scrimRef}
         className={`fixed inset-0 z-40 backdrop-blur-sm bg-scrim ${closing ? 'scrim-out' : 'scrim-in'}`}
         onClick={requestClose}
       />

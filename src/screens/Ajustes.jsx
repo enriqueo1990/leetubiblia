@@ -422,8 +422,9 @@ export default function Ajustes() {
     setCropFile(file)
   }
   // "Usar foto" en la hoja de recorte: el cuadrado elegido, achicado y subido.
+  // Devuelve true si quedó: la hoja se cierra sola, con su salida (onClose).
   async function savePhoto(rect) {
-    if (!cropFile || !user) return
+    if (!cropFile || !user) return false
     setAvatarBusy(true)
     setAvatarError(false)
     try {
@@ -431,10 +432,11 @@ export default function Ajustes() {
       const url = await uploadAvatar(user.id, blob)
       const { error } = await updateProfile({ avatar_url: url })
       if (error) throw error
-      setCropFile(null)
+      return true
     } catch {
       // La hoja queda abierta, con el encuadre: se puede reintentar sin rehacerlo.
       setAvatarError(true)
+      return false
     } finally {
       setAvatarBusy(false)
     }
@@ -1129,6 +1131,10 @@ export default function Ajustes() {
             setAvatarError(false)
           }}
           onConfirm={savePhoto}
+          onClose={() => {
+            setCropFile(null)
+            setAvatarError(false)
+          }}
         />
       )}
 

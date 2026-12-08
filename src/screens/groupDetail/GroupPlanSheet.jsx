@@ -9,7 +9,9 @@ import InlineError from '../../components/InlineError.jsx'
 // Hoja para elegir el plan común del grupo (solo el administrador la abre).
 // El plan elegido arranca ese día como día 1 del grupo; cada miembro decide
 // sumarse desde la tarjeta "Plan del grupo".
-export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, onClear, onCancel }) {
+// Guardar vive en el dueño (puede pedir confirmación antes): `closeRef` (de
+// useSheetCloseRef, en el dueño) le deja cerrar la hoja con su salida.
+export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, onClear, onCancel, closeRef }) {
   const { t } = usePreferences()
   const [plans, setPlans] = useState(null) // null = cargando
   const [loadError, setLoadError] = useState(false)
@@ -33,6 +35,7 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
     <Sheet
       title={t('groupDetail.groupPlan')}
       onCancel={onCancel}
+      closeRef={closeRef}
       footer={
         <button
           type="button"
