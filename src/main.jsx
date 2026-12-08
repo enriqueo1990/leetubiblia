@@ -7,6 +7,7 @@ import AppUpdateBanner from './components/AppUpdateBanner.jsx'
 import { PreferencesProvider } from './lib/preferences.jsx'
 import { initInstallPrompt } from './lib/installPrompt.js'
 import { initAppUpdate } from './lib/appUpdate.js'
+import { initChunkRecovery } from './lib/chunkRecovery.js'
 import { isStoreApp } from './lib/platform.js'
 import './styles/index.css'
 
@@ -14,6 +15,7 @@ import './styles/index.css'
 // sesión tarda en hidratarse. La UI decide más tarde cuándo ofrecerlo.
 initInstallPrompt()
 initAppUpdate()
+initChunkRecovery()
 // La TWA de Play trae ?source=twa solo en la primera carga: se marca antes de
 // que cualquier redirección del router lo pierda.
 isStoreApp()

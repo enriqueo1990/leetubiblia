@@ -49,20 +49,28 @@ export function useLeaving(duration = 'exit') {
 
 // Mover una fila entre secciones / sacarla: si el navegador tiene View
 // Transitions y la persona no pidió movimiento reducido, el cambio de estado se
-// hace adentro de una transición de vista (cada fila lleva su
+// hace adentro de una transición de vista (la fila que cambia lleva un
 // view-transition-name, así que el navegador la desliza de un lugar al otro).
 // Si no, el cambio es inmediato, como siempre. flushSync: la transición toma
 // la «foto» nueva apenas vuelve el callback, así que React tiene que haber
 // pintado ya.
-export function withViewTransition(update) {
+//
+// `before` / `after` (opcionales): para nombrar SOLO las filas que cambian. Un
+// nombre por fila en toda la lista hace que el navegador capture y anime cada
+// una (caro en listas largas, y las que no se movieron igual «tiemblan»).
+// `before` pone los nombres antes de la foto vieja; `after` los saca al terminar.
+export function withViewTransition(update, { before, after } = {}) {
   if (typeof document === 'undefined' || !document.startViewTransition || prefersReducedMotion()) {
     update()
     return
   }
   try {
-    document.startViewTransition(() => flushSync(update))
+    if (before) flushSync(before)
+    const vt = document.startViewTransition(() => flushSync(update))
+    if (after) vt.finished.finally(after)
   } catch {
     update()
+    after?.()
   }
 }
 
@@ -73,7 +81,12 @@ export function withViewTransition(update) {
 export function useTimedNotice(on, ms) {
   const [phase, setPhase] = useState(null)
   useEffect(() => {
-    if (!on) return
+    // Si se apaga antes de tiempo (p. ej. otro aviso lo reemplaza), se va ya:
+    // no queda colgado en 'in' u 'out'.
+    if (!on) {
+      setPhase(null)
+      return
+    }
     setPhase('in')
     const a = setTimeout(() => setPhase('out'), Math.max(0, ms - motionMs('exit')))
     const b = setTimeout(() => setPhase(null), ms)

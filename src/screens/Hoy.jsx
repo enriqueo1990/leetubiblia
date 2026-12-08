@@ -44,7 +44,7 @@ import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
-import { readCache, writeCache } from '../lib/memCache.js'
+import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { motionMs, useTimedNotice, useContentIn } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
@@ -277,10 +277,11 @@ export default function Hoy() {
   useEffect(() => {
     if (!user || !shownDone || aheadDay != null || deckRequested.current) return
     deckRequested.current = true
+    const since = cacheEpoch() // ver memCache.js: una respuesta vieja no se guarda
     getPrayerDeck(user.id)
       .then((d) => {
         const ordered = [...d.filter((p) => p.mine), ...d.filter((p) => !p.mine)]
-        writeCache(`deck:${user.id}`, ordered)
+        writeCache(`deck:${user.id}`, ordered, since)
         setPrayerDeck(ordered)
       })
       .catch(() => setPrayerDeck((prev) => prev ?? []))

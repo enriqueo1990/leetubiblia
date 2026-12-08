@@ -73,7 +73,7 @@ export default function OrarAhora() {
   const [telling, setTelling] = useState(null) // pedido | null
   const [tellBody, setTellBody] = useState('')
   const [tellSaving, setTellSaving] = useState(false)
-  const [tellCloseRef, closeTell] = useSheetCloseRef()
+  const [tellCloseRef, closeTell, tellClosing] = useSheetCloseRef()
   const [tellError, setTellError] = useState(false)
   const transitionTimer = useRef(null)
 
@@ -239,7 +239,8 @@ export default function OrarAhora() {
   // Contar cómo sigue también cuenta como haberlo mirado: reinicia el reloj.
   async function saveTell() {
     const body = tellBody.trim()
-    if (!body || tellSaving || !telling) return
+    // tellClosing: ya se guardó y la hoja se está yendo; otro Enter no duplica.
+    if (!body || tellSaving || !telling || tellClosing()) return
     setTellSaving(true)
     setTellError(false)
     try {

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND_SERIF } from '../lib/brandFont.js'
 import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron, ChevronRight } from '../components/icons.jsx'
@@ -16,7 +16,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
 import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import SectionLabel from '../components/SectionLabel.jsx'
-import { readCache, writeCache } from '../lib/memCache.js'
+import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Oración (documento maestro §5.4, README pantalla 4).
@@ -28,15 +28,15 @@ import { useContentIn, withViewTransition } from '../lib/motion.js'
 // en negrita es una pared), datos 14 px en gris que bajan de línea antes que
 // cortarse, cada dato entero. Solo se marca la excepción: candado si es privado;
 // los compartidos no llevan ícono.
-function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children }) {
+function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children, vt = false }) {
   const { t } = usePreferences()
   const count = p.intercessor_count ?? 0
   const bits = meta.filter(Boolean)
   if (p.visibility === 'shared' && count > 0) bits.push(t('oracion.praying', { count }))
   return (
-    // Nombre único por fila: con View Transitions, la fila se desliza de una
-    // sección a otra (ver load({ animate })).
-    <li className="py-1 pl-4 pr-1.5" style={{ viewTransitionName: `prayer-${p.id}` }}>
+    // Nombre propio solo en la fila que cambia (vt): con View Transitions se
+    // desliza de una sección a otra (ver load({ animate })).
+    <li className="py-1 pl-4 pr-1.5" style={vt ? { viewTransitionName: `prayer-${p.id}` } : undefined}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={onClick} className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
           <span className="min-w-0 flex-1">
@@ -118,6 +118,21 @@ function Chip({ on, onClick, children, count, label }) {
   )
 }
 
+// Pedidos que cambian de lugar entre dos listas: los que aparecen, los que se
+// van y los que cambian de sección o de categoría (activo ↔ respondido). Son los
+// únicos que se animan con su propio nombre; el resto queda quieto.
+function changedPrayerIds(before, after) {
+  const prev = new Map(before.map((p) => [p.id, p]))
+  const next = new Map(after.map((p) => [p.id, p]))
+  const ids = new Set()
+  for (const [id, p] of next) {
+    const old = prev.get(id)
+    if (!old || old.status !== p.status || old.category_id !== p.category_id) ids.add(id)
+  }
+  for (const id of prev.keys()) if (!next.has(id)) ids.add(id)
+  return ids
+}
+
 export default function Oracion() {
   const { user } = useAuth()
   const { t, locale } = usePreferences()
@@ -152,6 +167,15 @@ export default function Oracion() {
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
   const [catFilter, setCatFilter] = useState(null) // id de categoría | null = todos
   const [error, setError] = useState(false)
+  // Filas que cambiaron en la última recarga animada: solo ellas llevan
+  // view-transition-name mientras dura la transición (ver changedPrayerIds).
+  const [vtIds, setVtIds] = useState(() => new Set())
+  // Lo que hay en pantalla, para compararlo con lo que llega sin depender de
+  // `mine` en load (que la volvería a crear en cada cambio).
+  const shownRef = useRef({ mine, groupPrayers })
+  useEffect(() => {
+    shownRef.current = { mine, groupPrayers }
+  }, [mine, groupPrayers])
   // Las listas aparecen en lugar del esqueleto; si venían de la caché, quietas.
   const mineIn = useContentIn(mine !== null)
   const groupsIn = useContentIn(groupPrayers !== null)
@@ -163,6 +187,9 @@ export default function Oracion() {
   const load = useCallback(async ({ animate = false } = {}) => {
     if (!user) return
     setError(false)
+    // Versión de la caché al pedir: si algo se escribe mientras tanto, esta
+    // respuesta es vieja y no se guarda (ver memCache.js).
+    const since = cacheEpoch()
     try {
       const [m, g, gr, cats] = await Promise.all([
         getMyPrayers(user.id),
@@ -177,15 +204,26 @@ export default function Oracion() {
         setGroupPrayers(g)
         setGroups(gr)
       }
-      if (animate) withViewTransition(apply)
-      else apply()
-      writeCache(`oracion:${user.id}`, {
-        mine: m,
-        groupPrayers: g,
-        groups: gr,
-        categories: cats ?? [],
-        categoriesReady: cats !== null,
-      })
+      const changed = animate
+        ? changedPrayerIds([...(shownRef.current.mine ?? []), ...(shownRef.current.groupPrayers ?? [])], [...m, ...g])
+        : null
+      if (changed?.size) {
+        withViewTransition(apply, {
+          before: () => setVtIds(changed),
+          after: () => setVtIds(new Set()),
+        })
+      } else apply()
+      writeCache(
+        `oracion:${user.id}`,
+        {
+          mine: m,
+          groupPrayers: g,
+          groups: gr,
+          categories: cats ?? [],
+          categoriesReady: cats !== null,
+        },
+        since
+      )
     } catch {
       setError(true)
     }
@@ -386,6 +424,7 @@ export default function Oracion() {
                   meta={[fmtD(p.created_at), catPath(p)]}
                   mark={again.has(p.id) ? t('oracion.lookAgain') : null}
                   onClick={() => openPrayer(p)}
+                  vt={vtIds.has(p.id)}
                 />
               ))}
             </ul>
@@ -430,6 +469,7 @@ export default function Oracion() {
                       dimmed
                       meta={[fmtD(p.answered_at || p.created_at), catPath(p)]}
                       onClick={() => openPrayer(p)}
+                      vt={vtIds.has(p.id)}
                     />
                   ))}
                   {!answeredAll && answeredShown.length > ANSWERED_PREVIEW && (
@@ -481,6 +521,7 @@ export default function Oracion() {
                       dimmed={p.status === 'answered'}
                       meta={[fmtD(p.created_at), p.author_name ?? t('common.someone')]}
                       onClick={() => navigate(`/oracion/${p.id}`, { state: { from: { to: backHere, label: t('nav.oracion') } } })}
+                      vt={vtIds.has(p.id)}
                     />
                   ))}
                 </ul>

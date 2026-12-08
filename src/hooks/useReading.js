@@ -21,7 +21,7 @@ import {
   getDismissedBehind,
   setDismissedBehind,
 } from '../lib/offline.js'
-import { readCache, writeCache, wasDropped } from '../lib/memCache.js'
+import { readCache, writeCache, wasDropped, cacheEpoch, droppedSince } from '../lib/memCache.js'
 
 // Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
 // calendario (decidido con Enrique, 2026-07-08):
@@ -158,6 +158,29 @@ export function useReading() {
   // Supabase/RLS se revierten para no mostrar un "leído" que nunca persistirá.
   const [readWriteError, setReadWriteError] = useState(false)
 
+  // Carreras entre cargar y marcar. Con la hidratación desde caché la pantalla
+  // ya es tocable mientras load() espera la red: si marcás un día en ese rato,
+  // la respuesta (pedida ANTES de marcar) no trae la marca y, aplicada tal cual,
+  // borraría el ✓ y guardaría lo viejo en la caché. Por eso:
+  //  - loadSeq: solo la última carga pedida se aplica (las anteriores, p. ej. de
+  //    otro plan o de antes de reprogramar, se descartan).
+  //  - writeGen: sube con cada marcar/desmarcar. Si cambió mientras la carga
+  //    esperaba, su resultado es viejo: se descarta y se vuelve a cargar cuando
+  //    terminen las escrituras en curso (pendingWrites / reloadAfterWrites).
+  //  - La versión de memCache (cacheEpoch/droppedSince) cubre lo mismo para
+  //    escrituras de AFUERA del hook (Ajustes, detalle del plan, grupos, otra
+  //    pantalla con su propio useReading).
+  const loadSeq = useRef(0)
+  const writeGen = useRef(0)
+  const pendingWrites = useRef(0)
+  const reloadAfterWrites = useRef(false)
+  const loadRef = useRef(null)
+  // Fecha (local) a la que corresponde el contenido en pantalla (ancla y refs).
+  // El snapshot se guarda con ESTA fecha y no con la de hoy: si pasó la
+  // medianoche desde la carga, una marca no puede hacer pasar la lectura de ayer
+  // por la de hoy en el próximo arranque.
+  const contentDate = useRef(init?.date ?? null)
+
   const todayDay = planStart ? dayNumberFor(planStart) : null
 
   // Set de días leídos (identidad estable mientras no cambie el progreso). El
@@ -183,20 +206,28 @@ export function useReading() {
   }, [user])
 
   const persistSnapshot = useCallback(
-    (planRow, refs, map, anchor) => {
+    (planRow, refs, map, anchor, { date, since } = {}) => {
       if (!user) return
+      const day = date ?? todayLocalISO()
       // La copia en memoria (otras pantallas que montan useReading) y la de disco
       // (offline / arranque) se actualizan juntas, también al marcar.
       if (planId && planRow) {
-        writeCache(cacheKey(user.id, planId), {
-          plan: planRow,
-          todayRefs: refs,
-          completedMap: map,
-          otherDates: otherDatesRef.current,
-          anchorDay: anchor,
-          planStart,
-          date: todayLocalISO(),
-        })
+        const fresh = writeCache(
+          cacheKey(user.id, planId),
+          {
+            plan: planRow,
+            todayRefs: refs,
+            completedMap: map,
+            otherDates: otherDatesRef.current,
+            anchorDay: anchor,
+            planStart,
+            date: day,
+          },
+          since
+        )
+        // Una carga que quedó vieja (alguien escribió mientras esperaba) tampoco
+        // pisa el snapshot de disco.
+        if (!fresh) return
       }
       cacheReading(user.id, {
         plan: planRow,
@@ -211,8 +242,8 @@ export function useReading() {
           todayLocalISO()
         ),
         otherDates: [...otherDatesRef.current],
-        // Fecha del cacheo: para detectar offline que el día cambió.
-        snapshotDate: todayLocalISO(),
+        // Fecha del contenido: para detectar offline que el día cambió.
+        snapshotDate: day,
       })
     },
     [user, planId, planStart]
@@ -224,20 +255,41 @@ export function useReading() {
       return
     }
     const key = cacheKey(user.id, planId)
+    const seq = ++loadSeq.current
+    const gen = writeGen.current
     if (loadedKey.current !== key) setLoading(true)
+    // false si esta carga no se aplicó (la reemplazó otra): no toca loading.
+    let settled = true
     try {
       // Sincronizar pendientes antes de leer, para no pisar lo encolado.
       await flushQueue(user.id)
+      // La versión se toma DESPUÉS de sincronizar: lo que suba la cola es
+      // anterior a esta lectura y no la invalida.
+      const since = cacheEpoch()
 
       const [planRow, progress] = await Promise.all([getPlan(planId), getReadingProgress(user.id, planId)])
       const map = progress.completions
       const others = progress.otherDates
+      const day = todayLocalISO()
       const calDay = dayNumberFor(planStart)
       const anchor = computeAnchorDay(map, calDay, planRow.duration_days)
       let refs = []
       if (anchor != null && anchor >= 1 && anchor <= planRow.duration_days) {
         const pd = await getPlanDay(planId, anchor)
         refs = pd?.refs ?? []
+      }
+      if (seq !== loadSeq.current) {
+        settled = false
+        return
+      }
+      if (writeGen.current !== gen || droppedSince(key, since)) {
+        // Se marcó algo mientras esperábamos: estos datos son de antes. Se
+        // vuelve a pedir, pero recién cuando terminen las escrituras en curso
+        // (si no, la nueva lectura podría llegar antes que la marca al servidor).
+        settled = false
+        if (pendingWrites.current > 0) reloadAfterWrites.current = true
+        else loadRef.current?.()
+        return
       }
       if (others) setOtherDates(others)
       setPlan(planRow)
@@ -247,9 +299,15 @@ export function useReading() {
       setOffline(false)
       setOfflineStreak(null) // online: la racha se recalcula en vivo desde el map
       setSnapshotDate(null)
-      persistSnapshot(planRow, refs, map, anchor)
+      contentDate.current = day
+      persistSnapshot(planRow, refs, map, anchor, { date: day, since })
     } catch {
-      // Sin red: hidratar desde el caché si lo hay.
+      if (seq !== loadSeq.current) {
+        settled = false
+        return
+      }
+      // Sin red: hidratar desde el caché si lo hay. Si se marcó mientras tanto,
+      // el snapshot de disco ya trae la marca optimista (toggleDay lo guarda).
       const cached = getCachedReading(user.id)
       if (cached && cached.planStart === planStart) {
         setPlan(cached.plan)
@@ -259,15 +317,19 @@ export function useReading() {
         setAnchorDay(cached.anchorDay ?? null)
         setOfflineStreak(typeof cached.streak === 'number' ? cached.streak : null)
         setSnapshotDate(cached.snapshotDate ?? null)
+        contentDate.current = cached.snapshotDate ?? null
       }
       setOffline(true)
     } finally {
-      loadedKey.current = key
-      setLoading(false)
+      if (settled) {
+        loadedKey.current = key
+        setLoading(false)
+      }
     }
   }, [user, planId, planStart, persistSnapshot, setOtherDates])
 
   useEffect(() => {
+    loadRef.current = load
     load()
   }, [load])
 
@@ -287,17 +349,24 @@ export function useReading() {
       const shouldComplete = value ?? !completedMap.has(dayNumber)
       const completedOn = todayLocalISO()
       setReadWriteError(false)
+      const myGen = ++writeGen.current
+      pendingWrites.current++
+      const date = contentDate.current ?? undefined
 
       // Optimista: la fecha de marcado es hoy (local) → cuenta para la racha real.
       const next = new Map(completedMap)
       if (shouldComplete) next.set(dayNumber, completedOn)
       else next.delete(dayNumber)
       setCompletedMap(next)
-      persistSnapshot(plan, todayRefs, next, anchorDay)
+      persistSnapshot(plan, todayRefs, next, anchorDay, { date })
 
       try {
         if (shouldComplete) await markRead(user.id, planId, dayNumber, completedOn)
         else await unmarkRead(user.id, planId, dayNumber)
+        // markRead/unmarkRead invalidan 'reading:' para las demás pantallas; la
+        // copia de este hook es la más nueva y se vuelve a guardar (salvo que
+        // haya otra marca después, que guardará la suya).
+        if (writeGen.current === myGen) persistSnapshot(plan, todayRefs, next, anchorDay, { date })
       } catch (error) {
         if (error?.isNetworkError) {
           enqueue(user.id, {
@@ -312,8 +381,14 @@ export function useReading() {
 
         // Error real del servidor/permisos: revertir el optimismo y avisar.
         setCompletedMap(completedMap)
-        persistSnapshot(plan, todayRefs, completedMap, anchorDay)
+        persistSnapshot(plan, todayRefs, completedMap, anchorDay, { date })
         setReadWriteError(true)
+      } finally {
+        pendingWrites.current--
+        if (pendingWrites.current === 0 && reloadAfterWrites.current) {
+          reloadAfterWrites.current = false
+          loadRef.current?.()
+        }
       }
     },
     [user, planId, completedMap, plan, todayRefs, anchorDay, persistSnapshot]

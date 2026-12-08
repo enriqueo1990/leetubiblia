@@ -19,12 +19,24 @@ export function useSheetClose() {
 }
 
 // Para el DUEÑO de la hoja (el componente que renderiza <Sheet>, que no está
-// adentro del contexto): `const [closeRef, close] = useSheetCloseRef()`, pasar
-// `closeRef` a <Sheet> y después `close(onSaved)` al terminar de guardar.
+// adentro del contexto): `const [closeRef, close, isClosing] = useSheetCloseRef()`,
+// pasar `closeRef` a <Sheet> y después `close(onSaved)` al terminar de guardar.
+//
+// `isClosing()`: true mientras la hoja se va. Los Guardar lo chequean al entrar:
+// durante la salida (dur-exit) el botón ya no está «guardando» y un Enter o un
+// segundo toque volvería a guardar lo mismo (p. ej. dos actualizaciones de un
+// pedido). Se compara con la función de cierre de ESTA hoja: si el dueño vuelve
+// a abrir otra, la nueva arranca sin cerrar.
 export function useSheetCloseRef() {
   const ref = useRef(null)
-  const close = useCallback((after) => (ref.current ? ref.current(after) : after?.()), [])
-  return [ref, close]
+  const closedWith = useRef(null)
+  const close = useCallback((after) => {
+    if (!ref.current) return after?.()
+    closedWith.current = ref.current
+    return ref.current(after)
+  }, [])
+  const isClosing = useCallback(() => ref.current != null && closedWith.current === ref.current, [])
+  return [ref, close, isClosing]
 }
 
 // Sheet / modal (README — estructura común): grabber arriba + barra de nav

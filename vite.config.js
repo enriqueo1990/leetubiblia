@@ -158,6 +158,32 @@ const SPLASH_CSS_START = '      #ltb-splash {'
 let latestClientBundle = null
 // <link rel="preconnect"> a Supabase de index.html (con su salto de línea).
 const SUPABASE_PRECONNECT = /\n\s*<link rel="preconnect" href="[^"]*" crossorigin data-ltb-supabase \/>/
+const PRECONNECT_MARK = '<!-- ltb:supabase-preconnect'
+
+// Abre la conexión (DNS + TLS) con Supabase mientras baja el JS: la sesión y el
+// perfil del arranque ya no la pagan. Se inyecta desde acá y no con un
+// %VITE_SUPABASE_URL% en index.html porque, sin la variable (build de prueba, CI
+// sin secretos), Vite corta el build antes de que nadie pueda limpiar el href
+// roto. Sin variable, simplemente no hay preconnect. Va justo antes del
+// comentario-marca para quedar arriba en el <head>, donde el escáner lo ve antes.
+function supabasePreconnectPlugin() {
+  let url = ''
+  return {
+    name: 'ltb-supabase-preconnect',
+    configResolved(config) {
+      url = config.env.VITE_SUPABASE_URL || ''
+    },
+    transformIndexHtml(html) {
+      if (!url || !html.includes(PRECONNECT_MARK)) return html
+      // Comillas: la URL es de configuración propia, pero se escapa igual.
+      const href = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      return html.replace(
+        PRECONNECT_MARK,
+        `<link rel="preconnect" href="${href}" crossorigin data-ltb-supabase />\n    ${PRECONNECT_MARK}`
+      )
+    },
+  }
+}
 
 // Cierre transitivo de imports estáticos desde el entry, PrivateRoot, Hoy y las
 // otras tres pestañas (+ el hub de Lecturas): garantiza que el arranque offline
@@ -226,13 +252,7 @@ function landingHtmlPlugin() {
       async handler() {
         const root = resolved.root
         const outDir = resolve(root, resolved.build.outDir)
-        let html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
-        // Build sin VITE_SUPABASE_URL: Vite deja el %…% literal. Se quita el
-        // preconnect en vez de publicar un href roto.
-        if (html.includes('%VITE_SUPABASE_URL%')) {
-          html = html.replace(SUPABASE_PRECONNECT, '')
-          writeFileSync(resolve(outDir, 'index.html'), html)
-        }
+        const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
 
         // Plantilla sin splash: se le quita el div y las reglas CSS del splash (se
         // conservan las del fondo de html/body, que evitan el fogonazo blanco).
@@ -408,6 +428,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    supabasePreconnectPlugin(),
     landingHtmlPlugin(),
     VitePWA({
       registerType: 'autoUpdate',

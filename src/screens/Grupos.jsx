@@ -12,7 +12,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { getMyGroups, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
-import { readCache, writeCache } from '../lib/memCache.js'
+import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { inputStyle } from '../components/formStyles.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import MyNameField from '../components/MyNameField.jsx'
@@ -244,10 +244,11 @@ export default function Grupos() {
   const load = useCallback(async () => {
     if (!user) return
     setError(false)
+    const since = cacheEpoch() // ver memCache.js: una respuesta vieja no se guarda
     try {
       const gs = await getMyGroups(user.id)
       setGroups(gs)
-      writeCache(`grupos:${user.id}`, gs)
+      writeCache(`grupos:${user.id}`, gs, since)
     } catch {
       setError(true)
     }

@@ -174,6 +174,9 @@ export async function markRead(userId, planId, dayNumber, completedOn = todayLoc
     error = legacy.error
   }
   if (error) throw dbError(error)
+  // Invalida la lectura en memoria: otra pantalla (o una carga en vuelo) no
+  // puede seguir mostrando el día sin marcar. useReading la vuelve a llenar.
+  dropCache('reading:')
 }
 
 // Marca de una sola vez los días 1..hasta (inclusive) como leídos. Sirve para
@@ -213,6 +216,7 @@ export async function unmarkRead(userId, planId, dayNumber) {
     .eq('plan_id', planId)
     .eq('day_number', dayNumber)
   if (error) throw dbError(error)
+  dropCache('reading:')
 }
 
 // Desmarca de una sola vez los días `desde` (inclusive) en adelante. Es la mitad

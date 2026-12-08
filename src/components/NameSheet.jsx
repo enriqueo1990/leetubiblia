@@ -12,13 +12,13 @@ export default function NameSheet({ initial = '', onSave, onClose }) {
   const [name, setName] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
-  const [closeRef, close] = useSheetCloseRef()
+  const [closeRef, close, isClosing] = useSheetCloseRef()
   const trimmed = name.trim()
   const valid = trimmed.length >= 2
   const dirty = trimmed !== initial.trim()
 
   async function save() {
-    if (!valid || !dirty || saving) return
+    if (!valid || !dirty || saving || isClosing()) return
     setSaving(true)
     setError(false)
     const ok = await onSave(trimmed)
