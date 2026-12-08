@@ -89,7 +89,64 @@ export function SkeletonHoy() {
   )
 }
 
-export function SkeletonDetail() {
+// Detalle: misma silueta que la pantalla real para que, al llegar los datos,
+// el contenido aparezca (content-in) sin que nada salte. Medido en 375 px:
+//   prayer → miga (44) · tarjeta con título de dos líneas y datos · dos tarjetas
+//            de sección (PrayerDetail).
+//   group  → miga · título de dos líneas afuera + metadata · tarjeta «Hoy» ·
+//            rótulo + tarjeta (GroupDetail).
+//   (sin variant) → la forma genérica de antes (Orar ahora, lector).
+export function SkeletonDetail({ variant } = {}) {
+  if (variant === 'prayer') {
+    return (
+      <div className="animate-pulse pt-2" aria-hidden="true">
+        <div className="flex h-11 items-center">{bar(80, 14)}</div>
+        <div className="card mt-5 space-y-2.5 px-5 py-5" style={{ minHeight: 195 }}>
+          {bar('82%', 26)}
+          {bar('48%', 26)}
+          <div className="pt-1.5">{bar('70%', 14)}</div>
+          <div className="pt-3">{bar('42%', 14)}</div>
+          {bar('30%', 12)}
+        </div>
+        <div className="card mt-4 space-y-4 p-4" style={{ minHeight: 108 }}>
+          {bar('32%', 11)}
+          {bar('50%', 16, { margin: '0 auto' })}
+        </div>
+        <div className="card mt-4 space-y-2.5 p-4" style={{ minHeight: 189 }}>
+          {bar('52%', 11)}
+          {bar('90%', 13)}
+          {bar('70%', 13)}
+          <div className="pt-2">{bar('100%', 56, { borderRadius: 20 })}</div>
+        </div>
+      </div>
+    )
+  }
+  if (variant === 'group') {
+    return (
+      <div className="animate-pulse pt-2" aria-hidden="true">
+        <div className="flex h-11 items-center">{bar(80, 14)}</div>
+        <div className="mt-5 space-y-2.5">
+          {bar('58%', 30)}
+          {bar('40%', 30)}
+        </div>
+        <div className="mt-4 space-y-3">
+          {bar('38%', 13)}
+          {bar('56%', 13)}
+        </div>
+        <div className="card mt-6 space-y-4 p-4" style={{ minHeight: 116 }}>
+          {bar('18%', 11)}
+          {bar('64%', 14)}
+          {bar('72%', 14)}
+        </div>
+        <div className="mt-7">{bar('34%', 11)}</div>
+        <div className="card mt-3 space-y-3 p-4" style={{ minHeight: 148 }}>
+          {bar('55%', 16)}
+          {bar('68%', 12)}
+          <div className="pt-1">{bar('100%', 56, { borderRadius: 20 })}</div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="animate-pulse pt-2" aria-hidden="true">
       {bar(80, 12)}

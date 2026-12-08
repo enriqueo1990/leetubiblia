@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
@@ -16,6 +16,7 @@ import { readCache, writeCache } from '../lib/memCache.js'
 import { inputStyle } from '../components/formStyles.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import MyNameField from '../components/MyNameField.jsx'
+import { motionMs, useContentIn } from '../lib/motion.js'
 
 // Grupos (documento maestro §5.6, README pantalla 6).
 
@@ -45,12 +46,14 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const nameRef = useRef(null)
+  const [closeRef, close] = useSheetCloseRef()
 
   useEffect(() => {
     // Sin nombre, el foco va primero a "Tu nombre".
     const id = setTimeout(
       () => (needsName ? document.getElementById('my-name') : nameRef.current)?.focus(),
-      350
+      // Cuando la hoja terminó de entrar (0 con movimiento reducido).
+      motionMs('sheet')
     )
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +73,7 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
       // La frecuencia va aparte (migración 0042): si falla, el grupo ya está
       // creado y el administrador la puede elegir después desde el grupo.
       if (meeting) await setGroupMeeting(g.id, meeting).catch(() => {})
-      onCreated(g)
+      close(() => onCreated(g))
     } catch {
       setError(t('grupos.createError'))
       setBusy(false)
@@ -81,6 +84,7 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
     <Sheet
       title={t('grupos.createTitle')}
       onCancel={onClose}
+      closeRef={closeRef}
       footer={
         <button
           type="button"
@@ -129,12 +133,14 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const codeRef = useRef(null)
+  const [closeRef, close] = useSheetCloseRef()
 
   useEffect(() => {
     // Sin nombre, el foco va primero a "Tu nombre".
     const id = setTimeout(
       () => (needsName ? document.getElementById('my-name') : codeRef.current)?.focus(),
-      350
+      // Cuando la hoja terminó de entrar (0 con movimiento reducido).
+      motionMs('sheet')
     )
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,7 +163,7 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
         setBusy(false)
         return
       }
-      onJoined(g)
+      close(() => onJoined(g))
     } catch {
       setError(t('grupos.joinError'))
       setBusy(false)
@@ -168,6 +174,7 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
     <Sheet
       title={t('grupos.joinTitle')}
       onCancel={onClose}
+      closeRef={closeRef}
       footer={
         <button
           type="button"
@@ -222,6 +229,8 @@ export default function Grupos() {
   // Copia de esta sesión (memCache): la lista aparece al instante y load() la
   // refresca. Crear, unirse o salir de un grupo la invalida en db.js.
   const [groups, setGroups] = useState(() => (user ? readCache(`grupos:${user.id}`) ?? null : null))
+  // La lista aparece en lugar del esqueleto; si venía de la caché, quieta.
+  const groupsIn = useContentIn(groups !== null)
   const [error, setError] = useState(false)
   // Quien llegó desde /lideres aterriza con la hoja de crear grupo abierta
   // (components/LeaderIntentRedirect.jsx). La marca se borra del historial para que
@@ -281,7 +290,7 @@ export default function Grupos() {
         </EmptyState>
       )}
 
-      <ul className="mt-5 space-y-3">
+      <ul className={`mt-5 space-y-3 ${groupsIn}`}>
         {groups?.map((g) => (
           <li key={g.id}>
             <Link

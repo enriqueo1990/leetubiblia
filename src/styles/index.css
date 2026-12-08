@@ -39,7 +39,10 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     line-height: 1.5;
-    transition: background-color 0.4s ease, color 0.4s ease;
+    /* Cambio de tema: el papel y la tinta se cruzan con el pulso de la app. */
+    transition:
+      background-color var(--dur-moment) var(--ease-standard),
+      color var(--dur-moment) var(--ease-standard);
   }
 
   /* El movimiento confirma, no entretiene: respetar la preferencia del sistema. */
@@ -51,6 +54,8 @@
       transition-delay: 0s !important;
       animation-duration: 0.01ms !important;
       animation-delay: 0s !important;
+      /* Una animación infinita a 0,01 ms parpadea sin fin: una sola vuelta. */
+      animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
   }
@@ -85,47 +90,44 @@
 }
 
 /* ── Tab bar icon animations ─────────────────────────────────────── */
+/* Un guiño, no un número: 600 ms, amplitudes chicas y sin vueltas de más.
+   El ícono reconoce el toque y se queda quieto antes de que la pantalla nueva
+   termine de aparecer. */
 
-/* Corazón: el fill hace fade in/out, el stroke escala suavemente */
+/* Corazón: el fill hace fade in/out, el stroke escala apenas */
 @keyframes heart-fade {
   0%   { opacity: 0; }
-  35%  { opacity: 1; }
-  65%  { opacity: 1; }
+  40%  { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes heart-scale {
   0%   { transform: scale(1); }
-  35%  { transform: scale(1.07); }
-  65%  { transform: scale(1); }
+  40%  { transform: scale(1.04); }
   100% { transform: scale(1); }
 }
 
-/* Libro: la página derecha pasa hacia la izquierda y vuelve */
+/* Libro: la página se pliega un poco y vuelve (antes se cerraba del todo) */
 @keyframes page-turn {
   0%   { transform: scaleX(1); }
-  35%  { transform: scaleX(0); }
-  65%  { transform: scaleX(1); }
+  40%  { transform: scaleX(0.6); }
   100% { transform: scaleX(1); }
 }
 
 /* Segunda persona: entra suavemente sin rebote */
 @keyframes person-arrive {
-  0%   { transform: translateX(6px) scale(0.88); opacity: 0; }
-  55%  { transform: translateX(0) scale(1.02); opacity: 1; }
+  0%   { transform: translateX(4px) scale(0.94); opacity: 0; }
   100% { transform: translateX(0) scale(1); opacity: 1; }
 }
 
-/* Knobs: se deslizan suavemente en direcciones opuestas */
+/* Knobs: se deslizan apenas en direcciones opuestas */
 @keyframes knob-top-move {
   0%   { transform: translateX(0); }
-  35%  { transform: translateX(-5px); }
-  70%  { transform: translateX(2px); }
+  45%  { transform: translateX(-3px); }
   100% { transform: translateX(0); }
 }
 @keyframes knob-bottom-move {
   0%   { transform: translateX(0); }
-  35%  { transform: translateX(5px); }
-  70%  { transform: translateX(-2px); }
+  45%  { transform: translateX(3px); }
   100% { transform: translateX(0); }
 }
 
@@ -136,12 +138,12 @@
   opacity: 0;
 }
 .tab-tapped .heart-fill {
-  animation: heart-fade 1.4s ease-in-out forwards;
+  animation: heart-fade 600ms var(--ease-out) forwards;
 }
 .tab-tapped .heart-stroke {
   transform-box: fill-box;
   transform-origin: center;
-  animation: heart-scale 1.6s ease-in-out forwards;
+  animation: heart-scale 600ms var(--ease-out) forwards;
 }
 .icon-book {
   overflow: visible;
@@ -149,80 +151,215 @@
 .tab-tapped .book-left {
   transform-box: fill-box;
   transform-origin: right center;
-  animation: page-turn 1.3s ease-in-out forwards;
+  animation: page-turn 600ms var(--ease-out) forwards;
 }
 .tab-tapped .book-right {
   transform-box: fill-box;
   transform-origin: left center;
-  animation: page-turn 1.3s ease-in-out forwards;
+  animation: page-turn 600ms var(--ease-out) forwards;
 }
 .tab-tapped .person-secondary {
   transform-box: fill-box;
   transform-origin: center;
-  animation: person-arrive 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  animation: person-arrive 600ms var(--ease-out) forwards;
 }
 .icon-sliders {
   overflow: visible;
 }
 .tab-tapped .knob-top {
   transform-box: fill-box;
-  animation: knob-top-move 1.5s ease-in-out forwards;
+  animation: knob-top-move 600ms var(--ease-out) forwards;
 }
 .tab-tapped .knob-bottom {
   transform-box: fill-box;
-  animation: knob-bottom-move 1.5s ease-in-out forwards;
+  animation: knob-bottom-move 600ms var(--ease-out) forwards;
 }
 
-/* Transición de pantalla: fade-in suave al navegar entre rutas.
+/* Transición de pantalla.
    fill-mode `backwards` (no `both`): al terminar, el <main> no se queda con un
    transform aplicado. Un transform en un ancestro vuelve a ese ancestro el
    contenedor de todo lo `position: fixed` de adentro (hojas, diálogos) y obliga
    a componer la pantalla entera en su propia capa mientras dure. */
+
+/* Entre pestañas: solo un fundido corto. Las pestañas son lugares paralelos,
+   no uno detrás del otro: desplazarlas sugeriría una profundidad que no hay. */
+@keyframes screen-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.screen-fade {
+  animation: screen-fade-in var(--dur-fast) var(--ease-out) backwards;
+}
+/* Paso dentro de una misma pantalla (página de un material, pasos de un
+   flujo, landings): fundido con un leve ascenso. */
 @keyframes screen-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .screen-enter {
-  animation: screen-in 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
+  animation: screen-in var(--dur-base) var(--ease-out) backwards;
 }
-/* Entrar a un detalle / volver de él: un deslizamiento corto, no un carrusel. */
+/* Entrar a un detalle / volver de él: un deslizamiento corto, no un carrusel.
+   Al volver el recorrido es más corto (12 vs 16): lo conocido llega antes. */
 @keyframes screen-push-in {
-  from { opacity: 0; transform: translateX(14px); }
+  from { opacity: 0; transform: translateX(16px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 @keyframes screen-pop-in {
-  from { opacity: 0; transform: translateX(-14px); }
+  from { opacity: 0; transform: translateX(-12px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.screen-push { animation: screen-push-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards; }
-.screen-pop { animation: screen-pop-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards; }
+.screen-push { animation: screen-push-in var(--dur-base) var(--ease-spring) backwards; }
+.screen-pop { animation: screen-pop-in var(--dur-base) var(--ease-spring) backwards; }
+
+/* ── Piezas de movimiento compartidas ───────────────────────────────── */
+
+/* Contenido que reemplaza a su esqueleto: aparece, no salta. Solo cuando de
+   verdad hubo esqueleto (si los datos ya estaban en caché, no se anima). */
+@keyframes content-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.content-in {
+  animation: content-in var(--dur-base) var(--ease-out) backwards;
+}
+
+/* Lo que se va (avisos, la barra del respiro, un banner): se desvanece en
+   dur-exit y recién después se desmonta. */
+.fade-out {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-in);
+  pointer-events: none;
+}
+
+/* Un contador que cambia (N orando, reacciones, estadísticas): el número nuevo
+   sube 3 px y aparece. Se monta con key={n}, así que solo anima al cambiar.
+   Nada de contar hacia arriba: el número es un dato, no un marcador. */
+@keyframes count-tick {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.count-tick {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: count-tick var(--dur-fast) var(--ease-out) backwards;
+}
+
+/* Hoja (Sheet): el velo aparece en dur-base; el panel sube 32 px y se posa con
+   la curva spring en dur-sheet. Al cerrar, todo baja un poco y se desvanece en
+   dur-exit con ease-in (lo que se va, se va más rápido). */
+@keyframes scrim-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.scrim-in { animation: scrim-in var(--dur-base) var(--ease-out) backwards; }
+.scrim-out {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-in);
+  pointer-events: none;
+}
+.sheet-in { animation: sheet-in var(--dur-sheet) var(--ease-spring) backwards; }
+.sheet-out {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity var(--dur-exit) var(--ease-in),
+    transform var(--dur-exit) var(--ease-in);
+  pointer-events: none;
+}
+
+/* Diálogo de confirmación: aparece casi en su lugar (scale .96 → 1) y se va
+   un poco más rápido (.98, dur-fast). */
+@keyframes dialog-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.dialog-in { animation: dialog-in var(--dur-base) var(--ease-spring) backwards; }
+.dialog-out {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity var(--dur-fast) var(--ease-in),
+    transform var(--dur-fast) var(--ease-in);
+  pointer-events: none;
+}
+
+/* Aviso que baja desde arriba (actualización de la app). */
+@keyframes banner-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.banner-in { animation: banner-in var(--dur-base) var(--ease-spring) backwards; }
+
+/* Página nueva de un carrusel (Novedades): entra desde el lado del gesto. */
+@keyframes page-from-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes page-from-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.page-from-right { animation: page-from-right var(--dur-base) var(--ease-spring) backwards; }
+.page-from-left { animation: page-from-left var(--dur-base) var(--ease-spring) backwards; }
+
+/* Barras de progreso: el relleno se mueve con transform (no con width, que
+   recalcula el layout en cada cuadro). El ancho completo queda fijo y el
+   porcentaje va en --progress (0–1). Se corre desde la izquierda dentro de un
+   riel con overflow-hidden en vez de escalarse con scaleX: así el extremo
+   redondeado no se aplasta cuando la barra es corta. */
+.progress-fill {
+  width: 100%;
+  transform: translateX(calc((var(--progress, 0) - 1) * 100%));
+}
+
+/* Transiciones de vista (mover un pedido entre secciones, borrar): solo el
+   cuadro de la fila que se mueve, en dur-base. El fundido de la página entera
+   queda apagado para que no parpadee todo. */
+::view-transition-group(*) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
 
 @keyframes prayer-card-in {
   from { opacity: 0; transform: translateY(5px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .prayer-card-enter {
-  animation: prayer-card-in 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  animation: prayer-card-in var(--dur-moment) var(--ease-out) both;
 }
 
+/* Orar por un pedido: el botón respira una vez. El anillo vive en ::after y
+   se anima con opacity y scale (antes era un box-shadow, que se repinta en
+   cada cuadro). */
 @keyframes prayer-button-breathe {
-  0% {
-    background-color: var(--accent-action);
-    box-shadow: none;
-  }
-  48% {
-    background-color: color-mix(in srgb, var(--accent-action) 86%, var(--accent-ink));
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 13%, transparent);
-  }
-  100% {
-    background-color: var(--accent-action);
-    box-shadow: none;
-  }
+  0%   { opacity: 0; transform: scale(0.96); }
+  48%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.02); }
 }
 .prayer-action-breathe {
+  position: relative;
   color: var(--on-accent);
   border-color: transparent;
-  animation: prayer-button-breathe 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.prayer-action-breathe::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  /* Mismo tinte que tenía la sombra (accent 13 %), como un aro de 6 px. */
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--accent) 13%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: prayer-button-breathe var(--dur-moment) var(--ease-out) both;
 }
 
 /* ── Marcar leído: el pico del día ───────────────────────────────────
@@ -247,13 +384,20 @@
   stroke-dashoffset: 0;
 }
 .btn-just-marked {
-  animation: btn-settle 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation: btn-settle var(--dur-moment) var(--ease-out);
 }
-.btn-just-marked .check-drawn {
-  animation: check-draw 0.45s 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
+.btn-just-marked .check-drawn,
+.check-draw-now .check-drawn {
+  animation: check-draw var(--dur-moment) 150ms var(--ease-out) backwards;
 }
+/* moment-in: entra después del check (400 ms de espera). moment-in-now: el
+   mismo gesto sin esperar, para lo que aparece por sí solo (la tarjeta de
+   «¿Cómo respondió Dios?», el aviso «Listo, seguimos desde hoy»). */
 .moment-in {
-  animation: moment-in 0.5s 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
+  animation: moment-in var(--dur-moment) 400ms var(--ease-out) backwards;
+}
+.moment-in-now {
+  animation: moment-in var(--dur-moment) var(--ease-out) backwards;
 }
 
 /* La luz de Hoy según la hora (ver lib/dayLight.js): un resplandor apenas
@@ -330,9 +474,9 @@
     min-height: 44px;
     /* El color cambia lento (estado leído/no leído); el apretón, rápido. */
     transition:
-      background-color 400ms cubic-bezier(0.4, 0, 0.2, 1),
-      color 400ms cubic-bezier(0.4, 0, 0.2, 1),
-      transform 120ms ease-out;
+      background-color var(--dur-moment) var(--ease-standard),
+      color var(--dur-moment) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-out);
   }
 
   /* ── Respuesta al toque ──────────────────────────────────────────
@@ -546,7 +690,7 @@
 /* Tab bar que se aparta al leer (useHideOnScroll). Si recibe foco con teclado,
    vuelve a la vista. */
 .tabbar-slide {
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--dur-base) var(--ease-standard);
 }
 .tabbar-hidden:not(:focus-within) {
   transform: translateY(100%);

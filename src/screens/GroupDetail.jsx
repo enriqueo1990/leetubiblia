@@ -44,6 +44,7 @@ import ShareReadingSheet from './groupDetail/ShareReadingSheet.jsx'
 import { dismissShareReadingAsk, wasShareReadingAskDismissed } from '../lib/shareReadingAsk.js'
 import { getTimezone } from '../lib/push.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
+import { useContentIn } from '../lib/motion.js'
 
 // Al abrir un pedido desde el grupo se guarda dónde estabas (scroll + «ver el
 // resto» abierto) para devolverte al mismo lugar al volver: la miga es un enlace
@@ -74,6 +75,8 @@ export default function GroupDetail() {
   const iShare = !!profile?.share_reading
 
   const [data, setData] = useState(null)
+  // El grupo aparece en lugar de su esqueleto (no hay caché: siempre lo hubo).
+  const contentIn = useContentIn(!!data)
   const [stats, setStats] = useState(null)
   const [reading, setReading] = useState([]) // [{ user_id, has_read }]
   const [weekly, setWeekly] = useState([]) // [{ user_id, week: boolean[7] }] — solo owner
@@ -210,7 +213,7 @@ export default function GroupDetail() {
       </div>
     )
   }
-  if (!data) return <SkeletonDetail />
+  if (!data) return <SkeletonDetail variant="group" />
 
   const { group, members } = data
   const myRole = members.find((m) => m.user_id === user?.id)?.role
@@ -468,7 +471,7 @@ export default function GroupDetail() {
   }
 
   return (
-    <div className="pt-2">
+    <div className={`pt-2 ${contentIn}`}>
       <BackLink to="/grupos" label={t('nav.grupos')} />
       {partialLoadError && (
         <div

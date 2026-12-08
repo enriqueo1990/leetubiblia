@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import Segmented from '../components/Segmented.jsx'
 import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { createPrayer, updatePrayer, deletePrayer, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
 import { inputStyle } from '../components/formStyles.js'
+import { motionMs } from '../lib/motion.js'
 
 // Crear / editar pedido de oración (documento maestro §5.5, README pantalla 5).
 // Solo el autor edita/borra (garantizado además por RLS).
@@ -72,12 +73,14 @@ export default function PrayerSheet({
   const [newCat, setNewCat] = useState(null) // { name, parentId } mientras se crea una
   const [catBusy, setCatBusy] = useState(false)
   const titleRef = useRef(null)
+  // Guardar y borrar cierran la hoja con su salida antes de avisar al dueño.
+  const [closeRef, close] = useSheetCloseRef()
 
   // En creación, esperar a que la animación del sheet termine antes de enfocar
   // el input — evita que el teclado compita con el slide-up en mobile.
   useEffect(() => {
     if (editing) return
-    const id = setTimeout(() => titleRef.current?.focus(), 350)
+    const id = setTimeout(() => titleRef.current?.focus(), motionMs('sheet'))
     return () => clearTimeout(id)
   }, [editing])
 
@@ -182,7 +185,7 @@ export default function PrayerSheet({
       } else {
         await createPrayer({ userId: user.id, title, description, visibility, groupId, durationType: duration, categoryId: categories ? categoryId : null })
       }
-      onSaved()
+      close(onSaved)
     } catch {
       setError(t('prayerSheet.saveError'))
       setBusy(false)
@@ -193,7 +196,7 @@ export default function PrayerSheet({
     setBusy(true)
     try {
       await deletePrayer(prayer.id)
-      onDeleted?.() ?? onSaved()
+      close(() => onDeleted?.() ?? onSaved())
     } catch {
       setConfirmDelete(false)
       setError(t('common.deleteError'))
@@ -205,6 +208,7 @@ export default function PrayerSheet({
     <Sheet
       title={editing ? t('prayerSheet.editTitle') : t('prayerSheet.newTitle')}
       onCancel={onClose}
+      closeRef={closeRef}
       dirty={dirty}
       footer={
         <button

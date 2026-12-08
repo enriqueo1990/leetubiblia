@@ -100,9 +100,11 @@ export const XIcon = (p) => (
 
 // Check — confirmación (intercesión activa, testimonios). Pasale strokeWidth
 // mayor (p.ej. 2.2) en usos donde deba verse sólido.
-export const CheckIcon = (p) => (
+// `draw`: el trazo se dibuja (check-draw de index.css) cuando un ancestro lleva
+// la clase check-draw-now o btn-just-marked. Sin eso queda quieto.
+export const CheckIcon = ({ draw = false, ...p }) => (
   <Icon {...p}>
-    <path d="M5 12l5 5L20 7" />
+    <path d="M5 12l5 5L20 7" {...(draw ? { pathLength: 1, className: 'check-drawn' } : {})} />
   </Icon>
 )
 

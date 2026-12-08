@@ -1,8 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { XIcon } from './icons.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
+import { motionMs } from '../lib/motion.js'
+
+// Cerrar la hoja con su animación desde adentro (un pie con Guardar/Cancelar,
+// un paso que termina): `const close = useSheetClose()` y después `close()` o
+// `close(after)`. La hoja baja y se desvanece, y recién entonces corre `after`
+// (o `onCancel` si no se pasa nada). No pregunta por lo escrito: quien llama a
+// close ya decidió (guardó o tocó Cancelar). Fuera de una hoja devuelve una
+// función que llama directo a `after`, para que un componente sirva igual
+// dentro y fuera.
+const SheetCloseContext = createContext(null)
+export function useSheetClose() {
+  const close = useContext(SheetCloseContext)
+  return close ?? ((after) => after?.())
+}
+
+// Para el DUEÑO de la hoja (el componente que renderiza <Sheet>, que no está
+// adentro del contexto): `const [closeRef, close] = useSheetCloseRef()`, pasar
+// `closeRef` a <Sheet> y después `close(onSaved)` al terminar de guardar.
+export function useSheetCloseRef() {
+  const ref = useRef(null)
+  const close = useCallback((after) => (ref.current ? ref.current(after) : after?.()), [])
+  return [ref, close]
+}
 
 // Sheet / modal (README — estructura común): grabber arriba + barra de nav
 // (Cancelar / título / acción opcional) → contenido scroll → footer fijo.
@@ -20,7 +43,15 @@ import { usePreferences } from '../lib/preferences.jsx'
 // `plain`: sin barra de nav (Cancelar/título) — solo una ✕ flotante, del mismo
 // lado (izquierda) y tamaño que la ✕ de la barra normal. Para
 // contenido tipo estampita (ver una nota) donde el cromo arruina la captura.
-export default function Sheet({ title, onCancel, action, children, footer, dirty = false, plain = false }) {
+//
+// Movimiento: entra con el velo en dur-base y el panel subiendo 32 px en
+// dur-sheet (curva spring). Al cerrar (✕, velo, Escape, deslizar, o
+// useSheetClose) primero se va —baja 24 px y se desvanece en dur-exit— y
+// recién al terminar se llama a onCancel, que la desmonta.
+// `closeRef`: para el dueño de la hoja (que no está adentro del contexto):
+// `closeRef.current(after)` hace lo mismo que useSheetClose. Útil cuando el
+// Guardar vive en el mismo componente que renderiza <Sheet>.
+export default function Sheet({ title, onCancel, action, children, footer, dirty = false, plain = false, closeRef }) {
   const { t } = usePreferences()
   const panelRef = useRef(null)
   // El foco previo se captura en el primer render (antes de que React aplique un
@@ -28,12 +59,37 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   const prevFocus = useRef(typeof document !== 'undefined' ? document.activeElement : null)
   const dirtyRef = useRef(dirty)
   const [askDiscard, setAskDiscard] = useState(false)
+  // Saliendo: la hoja ya se está yendo; cualquier otro toque se ignora.
+  const [closing, setClosing] = useState(false)
+  const closingRef = useRef(false)
+  const closeTimer = useRef(null)
+  const onCancelRef = useRef(onCancel)
 
   useEffect(() => { dirtyRef.current = dirty }, [dirty])
+  useEffect(() => { onCancelRef.current = onCancel }, [onCancel])
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  // Cierre animado. `after` corre cuando terminó la salida (por defecto,
+  // onCancel). El doble toque (✕ y velo a la vez, Escape repetido) no cierra
+  // dos veces.
+  const close = useCallback((after) => {
+    if (closingRef.current) return
+    closingRef.current = true
+    setClosing(true)
+    closeTimer.current = setTimeout(() => {
+      ;(typeof after === 'function' ? after : onCancelRef.current)?.()
+    }, motionMs('exit'))
+  }, [])
+  useEffect(() => {
+    if (closeRef) closeRef.current = close
+  }, [closeRef, close])
 
   function requestClose() {
+    if (closingRef.current) return
+    // Con algo escrito se confirma ANTES de animar: si la persona sigue
+    // editando, la hoja no se movió.
     if (dirtyRef.current) setAskDiscard(true)
-    else onCancel()
+    else close()
   }
 
   // Deslizar hacia abajo para cerrar, como una hoja de iOS: el gesto nace en la
@@ -77,11 +133,27 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
       }
       const panel = panelRef.current
       const fast = d.dy / Math.max(1, ev.timeStamp - d.t) > 0.6
+      const past = d.dy > 90 || (fast && d.dy > 30)
+      if (past && !dirtyRef.current && !closingRef.current) {
+        // Se soltó pasado el umbral: la hoja sigue el viaje hacia abajo desde
+        // donde quedó y se desvanece (volver a 0 para después irse sería un
+        // ida y vuelta que el dedo no pidió).
+        if (panel) {
+          const from = parseFloat(panel.style.transform.replace('translateY(', '')) || 0
+          panel.style.transition = 'transform var(--dur-exit) var(--ease-in), opacity var(--dur-exit) var(--ease-in)'
+          panel.style.transform = `translateY(${from + 120}px)`
+          panel.style.opacity = '0'
+        }
+        close()
+        return
+      }
+      // No llegó (o hay algo escrito, que pide confirmación): vuelve a su
+      // lugar con la misma curva con la que entró.
       if (panel) {
-        panel.style.transition = 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1)'
+        panel.style.transition = 'transform var(--dur-base) var(--ease-spring)'
         panel.style.transform = ''
       }
-      if (d.dy > 90 || (fast && d.dy > 30)) requestClose()
+      if (past) requestClose()
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)
@@ -115,8 +187,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault()
-        if (dirtyRef.current) setAskDiscard(true)
-        else onCancel()
+        requestClose()
         return
       }
       if (e.key !== 'Tab') return
@@ -142,10 +213,10 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   }, [])
 
   return createPortal(
-    <>
+    <SheetCloseContext.Provider value={close}>
       {/* Scrim: cubre toda la pantalla, click cierra */}
       <div
-        className="fixed inset-0 z-40 backdrop-blur-sm bg-scrim"
+        className={`fixed inset-0 z-40 backdrop-blur-sm bg-scrim ${closing ? 'scrim-out' : 'scrim-in'}`}
         onClick={requestClose}
       />
 
@@ -157,7 +228,9 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="pointer-events-auto relative flex max-h-full w-full max-w-content flex-col rounded-container bg-app"
+          className={`relative flex max-h-full w-full max-w-content flex-col rounded-container bg-app ${
+            closing ? 'sheet-out' : 'sheet-in pointer-events-auto'
+          }`}
           style={{ boxShadow: 'var(--shadow-overlay)' }}
         >
           {/* Grabber: la señal de que la hoja se baja deslizando. */}
@@ -217,12 +290,12 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
           danger
           onConfirm={() => {
             setAskDiscard(false)
-            onCancel()
+            close()
           }}
           onCancel={() => setAskDiscard(false)}
         />
       )}
-    </>,
+    </SheetCloseContext.Provider>,
     document.body
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PencilIcon, ShareIcon } from '../../components/icons.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import InlineError from '../../components/InlineError.jsx'
-import Sheet from '../../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../../components/Sheet.jsx'
 import MeetingPicker from '../../components/MeetingPicker.jsx'
 import { meetingChoice, meetingFromGroup, meetingPhrase } from '../../lib/meeting.js'
 import { inputStyleOnCard } from '../../components/formStyles.js'
@@ -18,15 +18,16 @@ function MeetingSheet({ group, onClose, onSaved }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const changed = meeting?.every !== initial?.every || meeting?.unit !== initial?.unit
+  const [closeRef, close] = useSheetCloseRef()
 
   async function save() {
     if (busy) return
-    if (!changed) return onClose()
+    if (!changed) return close(onClose)
     setBusy(true)
     setError(null)
     try {
       await setGroupMeeting(group.id, meeting)
-      onSaved(meeting)
+      close(() => onSaved(meeting))
     } catch {
       setError(t('common.saveError'))
       setBusy(false)
@@ -37,6 +38,7 @@ function MeetingSheet({ group, onClose, onSaved }) {
     <Sheet
       title={t('meeting.sheetTitle')}
       onCancel={onClose}
+      closeRef={closeRef}
       dirty={changed}
       footer={
         <button type="button" className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={save}>

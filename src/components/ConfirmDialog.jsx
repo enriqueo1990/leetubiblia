@@ -1,7 +1,36 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import InlineError from './InlineError.jsx'
+import { motionMs } from '../lib/motion.js'
+
+// Salida del diálogo: quien lo desmonta es el dueño (al cancelar, al terminar
+// la acción, al fallar y reabrir…), así que el diálogo no puede esperar a
+// animar antes de irse. En vez de demorar cada uno de esos caminos, al
+// desmontarse deja un «fantasma»: una copia inerte de sí mismo que se
+// desvanece (scale .98, dur-fast) y se borra. Con movimiento reducido no hay
+// fantasma.
+function leaveGhost(node) {
+  const ms = motionMs('fast')
+  if (!node || !ms) return
+  const ghost = node.cloneNode(true)
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.setAttribute('inert', '')
+  ghost.removeAttribute('id')
+  ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
+  // Sin la animación de entrada (en una copia nueva arrancaría de cero).
+  ghost.classList.remove('scrim-in')
+  const panel = ghost.firstElementChild
+  panel?.classList.remove('dialog-in')
+  ghost.style.pointerEvents = 'none'
+  document.body.appendChild(ghost)
+  // Forzar el estilo de partida antes de pasar al de llegada.
+  ghost.getBoundingClientRect()
+  ghost.style.transition = 'opacity var(--dur-fast) var(--ease-in)'
+  ghost.style.opacity = '0'
+  panel?.classList.add('dialog-out')
+  setTimeout(() => ghost.remove(), ms + 50)
+}
 
 // Diálogo de confirmación propio (reemplaza window.confirm/alert para mantener el
 // lenguaje visual de la app, incluso en PWA instalada). Cierra con Escape o tap
@@ -31,6 +60,14 @@ export default function ConfirmDialog({
   const panelRef = useRef(null)
   const prevFocus = useRef(null)
   const initialDanger = useRef(danger)
+  const rootRef = useRef(null)
+
+  // Al desmontarse, la copia que se desvanece (ver leaveGhost). Layout effect:
+  // su limpieza corre antes de que React saque el nodo, con los estilos vivos.
+  useLayoutEffect(() => {
+    const node = rootRef.current
+    return () => leaveGhost(node)
+  }, [])
 
   // Foco inicial + devolución al cerrar. Deps vacías: no debe re-ejecutarse al
   // cambiar `busy` (si no, robaría el foco a mitad de la acción async).
@@ -71,7 +108,8 @@ export default function ConfirmDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-8 backdrop-blur-sm bg-scrim"
+      ref={rootRef}
+      className="scrim-in fixed inset-0 z-50 flex items-center justify-center px-8 backdrop-blur-sm bg-scrim"
       onClick={() => !busy && onCancel()}
     >
       <div
@@ -80,7 +118,7 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={message ? messageId : undefined}
-        className="w-full max-w-[320px] rounded-container p-5 text-center bg-surface"
+        className="dialog-in w-full max-w-[320px] rounded-container p-5 text-center bg-surface"
         style={{ boxShadow: 'var(--shadow-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >

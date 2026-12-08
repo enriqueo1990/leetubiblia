@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Sheet from './Sheet.jsx'
+import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import MyNameField from './MyNameField.jsx'
 import InlineError from './InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -12,6 +12,7 @@ export default function NameSheet({ initial = '', onSave, onClose }) {
   const [name, setName] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
+  const [closeRef, close] = useSheetCloseRef()
   const trimmed = name.trim()
   const valid = trimmed.length >= 2
   const dirty = trimmed !== initial.trim()
@@ -22,7 +23,7 @@ export default function NameSheet({ initial = '', onSave, onClose }) {
     setError(false)
     const ok = await onSave(trimmed)
     setSaving(false)
-    if (ok) onClose()
+    if (ok) close(onClose)
     else setError(true)
   }
 
@@ -31,6 +32,7 @@ export default function NameSheet({ initial = '', onSave, onClose }) {
       title={t('ajustes.tuNombre')}
       dirty={dirty}
       onCancel={onClose}
+      closeRef={closeRef}
       footer={
         <button
           type="button"

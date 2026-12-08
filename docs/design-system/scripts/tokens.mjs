@@ -138,6 +138,23 @@ const tokens = {
     { name:'shadow-card', value:{ light:'0 1px 2px rgba(28, 28, 30, 0.05), 0 6px 20px rgba(28, 28, 30, 0.06)', dark:'0 0 0 1px rgba(255, 255, 255, 0.06)' }, usage:'Elevación de .card y de la opción activa del Segmented. Gris neutro (nada de marrón); en oscuro, un filete claro.' },
     { name:'shadow-overlay', value:{ light:'0 10px 40px rgba(28, 28, 30, 0.22)', dark:'0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 40px rgba(0, 0, 0, 0.8)' }, usage:'Sheet y ConfirmDialog.' },
   ]},
+  // Movimiento (tokens.css, «Movimiento»): «liturgia, no fiesta». Solo
+  // transform y opacity; con prefers-reduced-motion todo queda en ~0 ms.
+  motion: {
+    duration: [
+      { name:'dur-fast', value:'150ms', usage:'Respuesta a un toque, color de texto del Segmented, fundido entre pestañas, contador que cambia (count-tick), salida del ConfirmDialog. Tailwind: duration-fast.' },
+      { name:'dur-base', value:'240ms', usage:'Controles (Switch, indicador del Segmented), push/pop de pantalla, velos, entrada del ConfirmDialog, contenido que reemplaza al esqueleto (content-in). Tailwind: duration-base.' },
+      { name:'dur-sheet', value:'380ms', usage:'Entrada de una hoja (Sheet, Novedades): el panel sube 32 px y se posa. Tailwind: duration-sheet.' },
+      { name:'dur-exit', value:'200ms', usage:'Salidas: hoja que se cierra, aviso que se va (fade-out). Lo que se va, se va más rápido de lo que llegó. Tailwind: duration-exit.' },
+      { name:'dur-moment', value:'500ms', usage:'Momentos: marcar leído, respondido (moment-in), pasar de pedido en Orar ahora, barras de progreso. Tailwind: duration-moment.' },
+    ],
+    easing: [
+      { name:'ease-out', value:'cubic-bezier(0.25, 0.46, 0.45, 0.94)', usage:'Lo que aparece: fundidos, content-in, moment-in, count-tick. Tailwind: ease-out.' },
+      { name:'ease-standard', value:'cubic-bezier(0.4, 0, 0.2, 1)', usage:'Ida y vuelta: colores, flecha de una sección plegable, barras de progreso. Tailwind: ease-standard.' },
+      { name:'ease-spring', value:'cubic-bezier(0.32, 0.72, 0, 1)', usage:'La «hoja de iOS»: arranca decidida y se posa sin rebote. Sheet, push/pop, Switch, Segmented, ConfirmDialog. Tailwind: ease-spring.' },
+      { name:'ease-in', value:'cubic-bezier(0.4, 0, 1, 1)', usage:'Solo salidas (sheet-out, fade-out, dialog-out). Tailwind: ease-in.' },
+    ],
+  },
   size: { tokens: [
     { name:'touch-target', value:'44px', usage:'Mínimo de todo lo tocable: botones, BackLink, pill del header, switch.' },
     { name:'tabbar-height', value:'56px', usage:'Alto de los ítems de la barra de pestañas (+1 px de filete).' },
@@ -158,7 +175,7 @@ const colorLines = th => tok.map(t => `  --${t.name}: ${typeof t.value==='string
 const shadowLines = th => tokens.shadow.tokens.map(t => `  --${t.name}: ${t.value[th]};`)
 css += `:root, [data-theme="light"] {\n${colorLines('light').join('\n')}\n${shadowLines('light').join('\n')}\n}\n`
 css += `[data-theme="dark"] {\n${colorLines('dark').join('\n')}\n${shadowLines('dark').join('\n')}\n}\n`
-css += `:root {\n${[...tokens.spacing.tokens,...tokens.radius.tokens,...tokens.size.tokens].map(t=>`  --${t.name}: ${t.value};`).join('\n')}\n  --font-sans: ${tokens.type.families.sans};\n  --font-serif: ${tokens.type.families.serif};\n}\n`
+css += `:root {\n${[...tokens.spacing.tokens,...tokens.radius.tokens,...tokens.size.tokens,...tokens.motion.duration,...tokens.motion.easing].map(t=>`  --${t.name}: ${t.value};`).join('\n')}\n  --font-sans: ${tokens.type.families.sans};\n  --font-serif: ${tokens.type.families.serif};\n}\n`
 for (const g of tokens.type.groups) for (const s of g.styles) {
   css += `.${s.name} { font-family: var(--font-${g.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${s.letterSpacing?` letter-spacing: ${s.letterSpacing};`:''} }\n`
 }

@@ -65,8 +65,21 @@ export default {
         content: '600px',
         'content-wide': '620px',
       },
+      // Movimiento (tokens.css, «Movimiento»): duration-fast/base/sheet/exit/
+      // moment y ease-out/standard/spring/in. `out` e `in` pisan los de Tailwind
+      // a propósito: en la app hay una sola curva de entrada y una de salida.
+      transitionDuration: {
+        fast: 'var(--dur-fast)',
+        base: 'var(--dur-base)',
+        sheet: 'var(--dur-sheet)',
+        exit: 'var(--dur-exit)',
+        moment: 'var(--dur-moment)',
+      },
       transitionTimingFunction: {
-        soft: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        out: 'var(--ease-out)',
+        standard: 'var(--ease-standard)',
+        spring: 'var(--ease-spring)',
+        in: 'var(--ease-in)',
       },
     },
   },

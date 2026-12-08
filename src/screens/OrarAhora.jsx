@@ -10,19 +10,20 @@ import { HeartIcon, XIcon } from '../components/icons.jsx'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { inputStyle } from '../components/formStyles.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
-const PRAYER_TRANSITION_MS = 700
+// Igual a --dur-moment (tokens.css): la ficha se va y llega la siguiente.
+const PRAYER_TRANSITION_MS = 500
 
 function BreathingLabel({ done, doneText, children }) {
   return (
     <span className="relative inline-grid min-h-[1.25em] place-items-center">
       <span
         aria-hidden={done}
-        className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-[700ms] ease-soft ${
+        className={`col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-moment ease-standard ${
           done ? 'opacity-0' : 'opacity-100'
         }`}
       >
@@ -30,7 +31,7 @@ function BreathingLabel({ done, doneText, children }) {
       </span>
       <span
         aria-hidden={!done}
-        className={`col-start-1 row-start-1 transition-opacity duration-[700ms] ease-soft ${
+        className={`col-start-1 row-start-1 transition-opacity duration-moment ease-standard ${
           done ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -72,6 +73,7 @@ export default function OrarAhora() {
   const [telling, setTelling] = useState(null) // pedido | null
   const [tellBody, setTellBody] = useState('')
   const [tellSaving, setTellSaving] = useState(false)
+  const [tellCloseRef, closeTell] = useSheetCloseRef()
   const [tellError, setTellError] = useState(false)
   const transitionTimer = useRef(null)
 
@@ -244,9 +246,12 @@ export default function OrarAhora() {
       await addPrayerUpdate(telling.id, user.id, body)
       markPrayerReviewed(telling.id).catch(() => {})
       markPrayedToday(user.id, telling.title)
-      setTelling(null)
-      setTellBody('')
-      advance(null, 'told')
+      // La hoja baja primero; después pasa la ficha.
+      closeTell(() => {
+        setTelling(null)
+        setTellBody('')
+        advance(null, 'told')
+      })
     } catch {
       setTellError(true)
     } finally {
@@ -404,9 +409,10 @@ export default function OrarAhora() {
         </span>
       </div>
       <div className="mx-auto mt-3 h-1.5 w-28 overflow-hidden rounded-full bg-surface-alt" aria-hidden="true">
+        {/* scaleX y no width: el avance se mueve sin recalcular el layout. */}
         <span
-          className="block h-full rounded-full bg-accent transition-[width] duration-300"
-          style={{ width: `${((idx + 1) / activeDeck.length) * 100}%` }}
+          className="progress-fill block h-full rounded-full bg-accent transition-transform duration-base ease-standard"
+          style={{ '--progress': (idx + 1) / activeDeck.length }}
         />
       </div>
       {/* El mazo del día es corto a propósito; quien quiera, los ora todos. */}
@@ -431,7 +437,7 @@ export default function OrarAhora() {
           </p>
         )}
         <article
-          className={`card flex min-h-[360px] flex-col items-center justify-center px-6 py-7 text-center transition-all duration-[700ms] ease-soft ${
+          className={`card flex min-h-[360px] flex-col items-center justify-center px-6 py-7 text-center transition-[opacity,transform] duration-moment ease-standard ${
             leaving ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
           }`}
         >
@@ -471,7 +477,7 @@ export default function OrarAhora() {
           </div>
         </article>
         <p
-          className={`text-center text-label text-ink-soft transition-all duration-[700ms] ease-soft ${
+          className={`text-center text-label text-ink-soft transition-[opacity,transform] duration-moment ease-standard ${
             leaving ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
           }`}
         >
@@ -564,6 +570,7 @@ export default function OrarAhora() {
         <Sheet
           title={t('prayerDetail.addUpdate')}
           onCancel={() => setTelling(null)}
+          closeRef={tellCloseRef}
           dirty={!!tellBody.trim()}
           footer={
             <button

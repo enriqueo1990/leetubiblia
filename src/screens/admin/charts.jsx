@@ -130,7 +130,7 @@ export function ColumnChart({ data, height = 150, ariaLabel, valueOnCap = false,
                     d={columnPath(x, y(d.value), bw, h)}
                     fill="var(--accent)"
                     opacity={dim ? 0.45 : 1}
-                    style={{ transition: 'opacity 150ms' }}
+                    style={{ transition: 'opacity var(--dur-fast)' }}
                   />
                 ) : null}
                 {valueOnCap ? (

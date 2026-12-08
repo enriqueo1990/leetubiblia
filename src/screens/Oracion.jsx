@@ -17,6 +17,7 @@ import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from 
 import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import SectionLabel from '../components/SectionLabel.jsx'
 import { readCache, writeCache } from '../lib/memCache.js'
+import { useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Oración (documento maestro §5.4, README pantalla 4).
 
@@ -33,7 +34,9 @@ function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children }) {
   const bits = meta.filter(Boolean)
   if (p.visibility === 'shared' && count > 0) bits.push(t('oracion.praying', { count }))
   return (
-    <li className="py-1 pl-4 pr-1.5">
+    // Nombre único por fila: con View Transitions, la fila se desliza de una
+    // sección a otra (ver load({ animate })).
+    <li className="py-1 pl-4 pr-1.5" style={{ viewTransitionName: `prayer-${p.id}` }}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={onClick} className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
           <span className="min-w-0 flex-1">
@@ -149,8 +152,15 @@ export default function Oracion() {
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
   const [catFilter, setCatFilter] = useState(null) // id de categoría | null = todos
   const [error, setError] = useState(false)
+  // Las listas aparecen en lugar del esqueleto; si venían de la caché, quietas.
+  const mineIn = useContentIn(mine !== null)
+  const groupsIn = useContentIn(groupPrayers !== null)
 
-  const load = useCallback(async () => {
+  // `animate`: después de guardar o borrar desde una hoja, el cambio de lista
+  // va adentro de una transición de vista (si el navegador la tiene y no hay
+  // movimiento reducido): la fila que cambió de sección se desliza a su lugar
+  // nuevo y la borrada se desvanece. En la carga normal, no.
+  const load = useCallback(async ({ animate = false } = {}) => {
     if (!user) return
     setError(false)
     try {
@@ -160,11 +170,15 @@ export default function Oracion() {
         getMyGroups(user.id),
         getPrayerCategories(user.id),
       ])
-      setCategories(cats ?? [])
-      setCategoriesReady(cats !== null)
-      setMine(m)
-      setGroupPrayers(g)
-      setGroups(gr)
+      const apply = () => {
+        setCategories(cats ?? [])
+        setCategoriesReady(cats !== null)
+        setMine(m)
+        setGroupPrayers(g)
+        setGroups(gr)
+      }
+      if (animate) withViewTransition(apply)
+      else apply()
       writeCache(`oracion:${user.id}`, {
         mine: m,
         groupPrayers: g,
@@ -183,7 +197,7 @@ export default function Oracion() {
 
   function closeSheet(reload) {
     setSheet(null)
-    if (reload) load()
+    if (reload) load({ animate: true })
   }
 
   // Todos los pedidos propios abren el mismo detalle (privados y compartidos):
@@ -282,7 +296,7 @@ export default function Oracion() {
 
       {/* Míos */}
       {seg === 'mine' && (
-        <div className="mt-4">
+        <div className={`mt-4 ${mineIn}`}>
           {/* Filtros de categoría: solo si hay alguna, en una sola fila. Al elegir
               una madre, la misma fila pasa a «‹ Todos · madre · sus hijas · ✎». */}
           {topCats.length > 0 && (
@@ -403,12 +417,12 @@ export default function Oracion() {
                 <ChevronRight
                   size={18}
                   aria-hidden="true"
-                  className="text-ink-soft transition-transform duration-200"
+                  className="text-ink-soft transition-transform duration-base ease-standard"
                   style={{ transform: answeredOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }}
                 />
               </button>
               {answeredOpen && (
-                <ul className="card mt-2 divide-y divide-hairline">
+                <ul className="card content-in mt-2 divide-y divide-hairline">
                   {(answeredAll ? answeredShown : answeredShown.slice(0, ANSWERED_PREVIEW)).map((p) => (
                     <PrayerRow
                       key={p.id}
@@ -438,7 +452,7 @@ export default function Oracion() {
 
       {/* De mis grupos */}
       {seg === 'groups' && (
-        <div className="mt-4">
+        <div className={`mt-4 ${groupsIn}`}>
           {groupPrayers === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
           {groupPrayers?.length === 0 &&
             (groups.length === 0 ? (
@@ -485,7 +499,7 @@ export default function Oracion() {
             // Si se borró la categoría filtrada, volver a «Todos».
             setCatSheet(null)
             setCatFilter(null)
-            load()
+            load({ animate: true })
           }}
         />
       )}

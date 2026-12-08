@@ -28,6 +28,8 @@ import InlineError from '../components/InlineError.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 import TestimonyReactions from '../components/TestimonyReactions.jsx'
 import Switch from '../components/Switch.jsx'
+import { useContentIn } from '../lib/motion.js'
+import CountTick from '../components/CountTick.jsx'
 
 // Detalle de un pedido compartido con "Estoy orando por esto" (Fase 2, F2-A).
 // Lo abren los miembros desde "De mis grupos"; el autor lo ve sin el botón pero
@@ -119,10 +121,13 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
   }
 
   const showEditor = writing || !hasText
+  // Recién marcado: la tarjeta entra con moment-in (el momento del pedido) y el
+  // rótulo «Respondido el…» aparece con un fundido dur-base. Al volver a la
+  // pantalla, quietos.
   return (
-    <section className="card mt-4 p-4" aria-labelledby="answer-title">
+    <section className={`card mt-4 p-4 ${justAnswered ? 'moment-in-now' : ''}`} aria-labelledby="answer-title">
       <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answerHeading')}</SectionLabel>
-      <p className="text-body font-medium text-accent-ink">
+      <p className={`text-body font-medium text-accent-ink ${justAnswered ? 'content-in' : ''}`}>
         {t('prayerDetail.answeredOnLong', { date: fmtLongD(data.answered_at || data.created_at) })}
       </p>
 
@@ -235,6 +240,8 @@ export default function PrayerDetail() {
   const fmtD = (iso) => fmtDate(iso, locale, { day: 'numeric', month: 'short' })
   const fmtLongD = (iso) => fmtDate(iso, locale, { day: 'numeric', month: 'long' })
   const [data, setData] = useState(null)
+  // El detalle aparece en lugar de su esqueleto (no hay caché: siempre lo hubo).
+  const contentIn = useContentIn(!!data)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -307,7 +314,7 @@ export default function PrayerDetail() {
       </div>
     )
   }
-  if (!data) return <SkeletonDetail />
+  if (!data) return <SkeletonDetail variant="prayer" />
 
   const { intercessors, intercessor_count: count, i_intercede } = data
   const isAuthor = data.user_id === user?.id
@@ -428,7 +435,7 @@ export default function PrayerDetail() {
   }
 
   return (
-    <div className="pt-2 pb-4">
+    <div className={`pt-2 pb-4 ${contentIn}`}>
       <div className="flex items-center justify-between">
         <BackLink to="/oracion" label={t('nav.oracion')} />
         {isAuthor && (
@@ -489,7 +496,9 @@ export default function PrayerDetail() {
             ) : (
               <HeartIcon size={17} className="shrink-0 text-accent-ink" />
             )}
-            <p className="min-w-0 text-meta text-ink-soft">{countLabel}</p>
+            <p className="min-w-0 text-meta text-ink-soft">
+              <CountTick value={`${count}-${i_intercede}`}>{countLabel}</CountTick>
+            </p>
           </div>
 
           {!isAuthor && data.status !== 'active' ? (

@@ -13,6 +13,7 @@ import { RowChevron } from '../components/icons.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import StatTile from '../components/StatTile.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
+import { useTimedNotice, useContentIn } from '../lib/motion.js'
 
 // Progreso — sub-vista de Hoy (documento maestro §5.2, README pantalla 2).
 // Racha, % y CALENDARIO DE CONSTANCIA de las últimas 5 semanas: cada cuadrado se
@@ -60,13 +61,10 @@ export default function Progreso() {
   const showCamino = reflectionsEnabled || hasNotes
   // Confirmación de reprogramar visible unos segundos aunque el aviso de atraso
   // desaparezca (con éxito el atraso baja a 0 en el mismo render).
-  const [showReprogramado, setShowReprogramado] = useState(false)
-  useEffect(() => {
-    if (!r.reprogramado || r.loading) return
-    setShowReprogramado(true)
-    const id = setTimeout(() => setShowReprogramado(false), 4000)
-    return () => clearTimeout(id)
-  }, [r.reprogramado, r.loading])
+  // Entra con moment-in y se desvanece antes de irse (useTimedNotice).
+  const reprogramadoNotice = useTimedNotice(r.reprogramado && !r.loading, 4000)
+  // Las cifras aparecen en lugar del esqueleto (si vinieron del snapshot, quietas).
+  const contentIn = useContentIn(!r.loading)
   // Misma regla que Hoy: si estás leyendo adelantado, "te atrasaste" contradice.
   const anchoredAhead = r.displayDay != null && r.todayDay != null && r.displayDay > r.todayDay
   const showBehindNote = r.behind > 0 && !anchoredAhead
@@ -137,7 +135,7 @@ export default function Progreso() {
             </p>
           )}
 
-          <div className="lg:grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-8">
+          <div className={`lg:grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-8 ${contentIn}`}>
           <div>
           {/* Stat cards */}
           <SectionLabel className="mt-5 mb-0">{t('progreso.sectionConstancy')}</SectionLabel>
@@ -253,8 +251,11 @@ export default function Progreso() {
               {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} className="mt-2" />}
             </>
           )}
-          {showReprogramado && (
-            <p className="mt-3 text-label text-accent-ink" role="status">
+          {reprogramadoNotice && (
+            <p
+              className={`mt-3 text-label text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`}
+              role="status"
+            >
               ✓ {t('progreso.reprogramado')}
             </p>
           )}

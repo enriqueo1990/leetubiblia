@@ -5,6 +5,7 @@ import Avatars from '../../components/Avatars.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
+import CountTick from '../../components/CountTick.jsx'
 
 // Oración — visible para todos, con "Orar" inline. Una sola card agrupada
 // (filas + hairlines) en vez de una card por pedido.
@@ -26,9 +27,21 @@ export default function GroupPrayers({
   const navigate = useNavigate()
   // Ver el resto acá mismo: ir a /oracion sacaba del grupo y mezclaba todos.
   const [expanded, setExpanded] = useState(defaultExpanded)
+  // Los que aparecen al tocar «ver los demás» entran con content-in; si el
+  // grupo ya abría desplegado (volver de un pedido), quietos.
+  const [revealed, setRevealed] = useState(false)
   const LIMIT = 4
   const hidden = Math.max(0, prayers.length - LIMIT)
   const interceding = (p) => p.intercessors.some((x) => x.user_id === user?.id)
+  // El pedido por el que acabo de orar: su ✓ se dibuja (check-draw, como al
+  // marcar leído en Hoy). Optimista: GroupDetail suma mi intercesión al instante
+  // y la saca si el guardado falla; acá no se atenúa ni se muestra «…» mientras
+  // tanto, porque el estado ya es el nuevo.
+  const [justPrayed, setJustPrayed] = useState(null)
+  const pray = (p) => {
+    setJustPrayed(p.id)
+    onPray(p)
+  }
 
   return (
     <>
@@ -69,8 +82,13 @@ export default function GroupPrayers({
       ) : (
         <>
           <ul className="card mt-3 divide-y divide-hairline">
-            {(expanded ? prayers : prayers.slice(0, LIMIT)).map((p) => (
-              <li key={p.id} className={p.id === newPrayerId ? 'prayer-card-enter' : undefined}>
+            {(expanded ? prayers : prayers.slice(0, LIMIT)).map((p, i) => (
+              <li
+                key={p.id}
+                className={
+                  p.id === newPrayerId ? 'prayer-card-enter' : revealed && i >= LIMIT ? 'content-in' : undefined
+                }
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -98,9 +116,13 @@ export default function GroupPrayers({
                       {p.intercessors.length > 0 && (
                         <Avatars people={p.intercessors} size={22} surface="var(--surface)" />
                       )}
-                      {p.intercessors.length > 0
-                        ? t('groupDetail.nPraying', { count: p.intercessors.length })
-                        : t('groupDetail.nobodyYet')}
+                      {p.intercessors.length > 0 ? (
+                        <CountTick value={p.intercessors.length}>
+                          {t('groupDetail.nPraying', { count: p.intercessors.length })}
+                        </CountTick>
+                      ) : (
+                        t('groupDetail.nobodyYet')
+                      )}
                     </span>
                   </div>
                   {p.user_id === user?.id ? (
@@ -111,21 +133,23 @@ export default function GroupPrayers({
                       onClick={() => onUnpray(p)}
                       disabled={!online || prayerAction?.busyId === p.id}
                       aria-pressed="true"
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1 text-label font-semibold text-accent-ink"
-                      style={{ opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1 }}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 text-label font-semibold text-accent-ink ${
+                        justPrayed === p.id ? 'check-draw-now' : ''
+                      }`}
+                      style={{ opacity: !online ? 0.55 : 1 }}
                     >
-                      <CheckIcon size={15} strokeWidth={2.2} /> {t('groupDetail.prayingStatus')}
+                      <CheckIcon size={15} strokeWidth={2.2} draw={justPrayed === p.id} /> {t('groupDetail.prayingStatus')}
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => onPray(p)}
+                      onClick={() => pray(p)}
                       disabled={!online || prayerAction?.busyId === p.id}
                       aria-pressed="false"
                       className="min-h-11 shrink-0 rounded-pill px-4 text-label font-semibold bg-accent-tint text-accent-ink"
-                      style={{ opacity: !online || prayerAction?.busyId === p.id ? 0.55 : 1 }}
+                      style={{ opacity: !online ? 0.55 : 1 }}
                     >
-                      {prayerAction?.busyId === p.id ? '…' : t('groupDetail.pray')}
+                      {t('groupDetail.pray')}
                     </button>
                   )}
                 </div>
@@ -134,7 +158,7 @@ export default function GroupPrayers({
                     {t('groupDetail.prayError')}{' '}
                     <button
                       type="button"
-                      onClick={() => (interceding(p) ? onUnpray(p) : onPray(p))}
+                      onClick={() => (interceding(p) ? onUnpray(p) : pray(p))}
                       className="inline-flex min-h-11 items-center px-1 font-semibold underline underline-offset-2"
                     >
                       {t('common.retry')}
@@ -147,7 +171,10 @@ export default function GroupPrayers({
           {hidden > 0 && !expanded && (
             <button
               type="button"
-              onClick={() => setExpanded(true)}
+              onClick={() => {
+                setRevealed(true)
+                setExpanded(true)
+              }}
               className="mt-2 inline-flex min-h-11 items-center text-meta font-semibold text-accent-ink"
             >
               {t('groupDetail.seeRemaining', { count: hidden })} ↓

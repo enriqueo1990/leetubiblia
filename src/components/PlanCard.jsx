@@ -52,7 +52,7 @@ export default function PlanCard({
       {mode === 'link' && <RowChevron />}
     </>
   )
-  const cls = `card flex w-full items-center gap-3 p-4 text-left transition-colors duration-200${active ? ' card-active' : ''}`
+  const cls = `card flex w-full items-center gap-3 p-4 text-left transition-colors duration-base ease-standard${active ? ' card-active' : ''}`
 
   if (mode === 'select') {
     return (

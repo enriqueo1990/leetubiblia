@@ -20,23 +20,20 @@ export default function Switch({ on, onChange, label, disabled = false, busy = f
     >
       <span
         aria-hidden="true"
-        className="relative block h-[29px] w-12 rounded-full"
+        className="relative block h-[29px] w-12 rounded-full transition-[background-color,border-color] duration-base ease-standard"
         style={{
           backgroundColor: on ? 'var(--accent-action)' : 'var(--surface-alt)',
           border: on ? '1px solid transparent' : '1px solid var(--control-border)',
-          transition: 'background-color 0.2s ease',
         }}
       >
+        {/* La perilla se corre con transform (no con left): el compositor la
+            mueve sin recalcular el layout, con la curva spring de los controles. */}
         <span
-          className="absolute rounded-full"
+          className="absolute left-[2px] top-[2px] h-[23px] w-[23px] rounded-full transition-transform duration-base ease-spring"
           style={{
-            top: 2,
-            left: on ? 21 : 2,
-            width: 23,
-            height: 23,
+            transform: on ? 'translateX(19px)' : 'translateX(0)',
             backgroundColor: 'var(--on-accent)',
             boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
-            transition: 'left 0.2s ease',
           }}
         />
       </span>

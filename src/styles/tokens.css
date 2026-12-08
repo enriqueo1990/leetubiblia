@@ -71,6 +71,29 @@
   --accent-tint: var(--accent-tint-light);
   --accent-tint-nav: var(--accent-tint-nav-light);
 
+  /* ---- Movimiento — «liturgia, no fiesta» ----
+     Pocas duraciones y pocas curvas, para que toda la app se mueva con el mismo
+     pulso. Solo se anima transform y opacity (lo que el compositor mueve sin
+     recalcular el layout); los colores, como mucho, con dur-base.
+       fast   150 ms · respuesta a un toque, color de texto, fundido entre pestañas
+       base   240 ms · controles (switch, segmentado), push/pop, velos, diálogo
+       sheet  380 ms · entrada de una hoja: algo grande pide un poco más de tiempo
+       exit   200 ms · salidas: lo que se va, se va más rápido de lo que llegó
+       moment 500 ms · momentos (marcar leído, respondido, pasar de pedido)
+     Curvas: out (desacelera, para lo que aparece), standard (ida y vuelta),
+     spring (la «hoja de iOS»: arranca decidida y se posa sin rebote), in
+     (acelera, solo para salidas). Con prefers-reduced-motion todo queda en
+     ~0 ms (index.css), así que acá no hace falta una variante. */
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-sheet: 380ms;
+  --dur-exit: 200ms;
+  --dur-moment: 500ms;
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
   /* theme-color del manifest, sincronizado por useTheme */
   color-scheme: light;
 }

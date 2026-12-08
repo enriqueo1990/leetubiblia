@@ -5,6 +5,7 @@ import Sidebar from './Sidebar.jsx'
 import OfflineNotice from './OfflineNotice.jsx'
 import WhatsNewGate from './WhatsNewGate.jsx'
 import RouteFallback from './RouteFallback.jsx'
+import { NAV_ITEMS, matchesExtra } from './nav.js'
 import { prefetchTabsWhenIdle } from '../lib/routeImports.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
@@ -15,20 +16,35 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 //  - Desktop ≥1024px: sidebar a la izquierda; el contenido se desplaza tras él.
 // Dirección de la transición según la profundidad de la ruta: entrar a un
 // detalle (/oracion → /oracion/:id) desliza desde la derecha, volver desliza
-// desde la izquierda; entre pestañas, solo el fundido.
+// desde la izquierda. Entre pestañas (o al saltar de un detalle a otra
+// pestaña) solo un fundido corto: son lugares paralelos, no uno detrás del
+// otro. Valores y curvas en index.css (screen-fade / screen-push / screen-pop).
 const depth = (p) => p.split('/').filter(Boolean).length
+// ¿A qué pestaña pertenece la ruta? (incluye su subárbol: /recorrido es Progreso)
+function sectionOf(path) {
+  const item = NAV_ITEMS.find(
+    (it) =>
+      path === it.to ||
+      (it.to !== '/' && path.startsWith(`${it.to}/`)) ||
+      matchesExtra(it, path, true)
+  )
+  return item?.to ?? null
+}
 function enterClass(from, to) {
-  if (from === to) return 'screen-enter'
+  if (from === to) return 'screen-fade'
+  const sa = sectionOf(from)
+  const sb = sectionOf(to)
+  if (sa && sb && sa !== sb) return 'screen-fade'
   const a = depth(from)
   const b = depth(to)
   if (b > a && a > 0) return 'screen-push'
   if (b < a && b > 0) return 'screen-pop'
-  return 'screen-enter'
+  return 'screen-fade'
 }
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const [nav, setNav] = useState({ path: pathname, cls: 'screen-enter' })
+  const [nav, setNav] = useState({ path: pathname, cls: 'screen-fade' })
   if (nav.path !== pathname) setNav({ path: pathname, cls: enterClass(nav.path, pathname) })
   const online = useOnlineStatus()
   // Con la app ya pintada, las demás pestañas se bajan en un rato ocioso.

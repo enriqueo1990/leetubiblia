@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { createPrayerCategory, updatePrayerCategory, deletePrayerCategory } from '../lib/db.js'
 import { inputStyle } from '../components/formStyles.js'
+import { motionMs } from '../lib/motion.js'
 
 // Crear / editar una categoría de pedidos (migración 0045).
 // Dos niveles como mucho: «Dentro de» ofrece solo categorías de primer nivel, y
@@ -17,9 +18,11 @@ export default function CategorySheet({ category, categories, presetParentId = n
   const [error, setError] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const nameRef = useRef(null)
+  // Guardar y borrar cierran la hoja con su salida antes de avisar al dueño.
+  const [closeRef, close] = useSheetCloseRef()
 
   useEffect(() => {
-    const id = setTimeout(() => nameRef.current?.focus(), 350)
+    const id = setTimeout(() => nameRef.current?.focus(), motionMs('sheet'))
     return () => clearTimeout(id)
   }, [])
 
@@ -36,7 +39,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
       const pid = hasChildren ? null : parentId
       if (editing) await updatePrayerCategory(category.id, { name, parentId: pid })
       else await createPrayerCategory({ name, parentId: pid })
-      onSaved()
+      close(onSaved)
     } catch {
       setError(t('category.saveError'))
       setBusy(false)
@@ -47,7 +50,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
     setBusy(true)
     try {
       await deletePrayerCategory(category.id)
-      onSaved()
+      close(onSaved)
     } catch {
       setConfirmDelete(false)
       setError(t('common.deleteError'))
@@ -59,6 +62,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
     <Sheet
       title={editing ? t('category.editTitle') : t('category.newTitle')}
       onCancel={onClose}
+      closeRef={closeRef}
       dirty={dirty}
       footer={
         <button type="button" className="btn btn-primary" disabled={!canSave} aria-busy={busy} onClick={save}>

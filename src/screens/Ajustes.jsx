@@ -925,7 +925,7 @@ export default function Ajustes() {
               className="flex h-11 items-center justify-center"
             >
               <span
-                className="block h-7 w-7 rounded-full transition-transform duration-200"
+                className="block h-7 w-7 rounded-full transition-transform duration-base ease-spring"
                 style={{
                   backgroundColor: swatch,
                   boxShadow: selected

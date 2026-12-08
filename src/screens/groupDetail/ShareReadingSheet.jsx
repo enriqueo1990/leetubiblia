@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePreferences } from '../../lib/preferences.jsx'
-import Sheet from '../../components/Sheet.jsx'
+import Sheet, { useSheetClose } from '../../components/Sheet.jsx'
 import InlineError from '../../components/InlineError.jsx'
 import { BookIcon } from '../../components/icons.jsx'
 
@@ -39,13 +39,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater }) {
           >
             {saving ? t('groupDetail.shareAsk.saving') : t('groupDetail.shareAsk.cta')}
           </button>
-          <button
-            type="button"
-            className="mt-1 min-h-11 w-full text-center text-body font-medium text-ink-soft"
-            onClick={onLater}
-          >
-            {t('groupDetail.shareAsk.later')}
-          </button>
+          <LaterButton onLater={onLater} label={t('groupDetail.shareAsk.later')} />
         </>
       }
     >
@@ -63,5 +57,20 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater }) {
       </div>
       {error && <InlineError message={t('groupDetail.shareAsk.error')} className="mt-3" />}
     </Sheet>
+  )
+}
+
+// «Más tarde» vive adentro de la hoja, así que cierra con su salida (useSheetClose)
+// y recién después avisa al dueño.
+function LaterButton({ onLater, label }) {
+  const close = useSheetClose()
+  return (
+    <button
+      type="button"
+      className="mt-1 min-h-11 w-full text-center text-body font-medium text-ink-soft"
+      onClick={() => close(onLater)}
+    >
+      {label}
+    </button>
   )
 }

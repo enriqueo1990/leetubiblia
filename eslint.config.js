@@ -27,7 +27,7 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
-      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuth', 'usePreferences'] }],
+      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuth', 'usePreferences', 'useSheetClose', 'useSheetCloseRef'] }],
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },

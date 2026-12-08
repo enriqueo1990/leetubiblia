@@ -18,7 +18,7 @@ import { materialTheme } from '../lib/materialTheme.js'
 import { splitSentences } from '../lib/sentences.js'
 import BackLink from '../components/BackLink.jsx'
 import BookCover from '../components/BookCover.jsx'
-import Sheet from '../components/Sheet.jsx'
+import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { BRAND_SERIF } from '../lib/brandFont.js'
@@ -245,6 +245,7 @@ function PreviewSheet({ slug, from, onClose }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [added, setAdded] = useState(false) // ya está en el estante: ofrecer el paso siguiente
+  const [closeRef, close] = useSheetCloseRef()
 
   useEffect(() => {
     let on = true
@@ -277,6 +278,7 @@ function PreviewSheet({ slug, from, onClose }) {
     <Sheet
       title={m?.name ?? ''}
       onCancel={onClose}
+      closeRef={closeRef}
       footer={
         added ? (
           <div className="space-y-1">
@@ -291,7 +293,7 @@ function PreviewSheet({ slug, from, onClose }) {
             </Link>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => close(onClose)}
               className="block w-full py-2 text-center text-body font-medium text-ink-soft"
             >
               {t('library.momentOk')}

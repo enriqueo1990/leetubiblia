@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { TESTIMONY_REACTIONS, setTestimonyReaction } from '../lib/db.js'
 import InlineError from './InlineError.jsx'
+import CountTick from './CountTick.jsx'
 
 // kind (guardado en la base) → emoji. Los nombres viven en i18n: testimonyReactions.<kind>.
 const EMOJI = { amen: '🙏', gloria: '🙌', alegria: '❤️' }
@@ -62,7 +63,7 @@ export default function TestimonyReactions({ prayerId, initial, isAuthor = false
               aria-label={t(`testimonyReactions.${kind}`) + (n > 0 ? `, ${n}` : '')}
               title={t(`testimonyReactions.${kind}`)}
               onClick={() => pick(kind)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border px-3.5 text-meta font-medium transition-colors disabled:cursor-default"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border px-3.5 text-meta font-medium transition-colors duration-base ease-standard disabled:cursor-default"
               style={{
                 backgroundColor: on ? 'var(--accent-tint)' : 'transparent',
                 borderColor: on ? 'var(--accent-ink)' : 'var(--control-border)',
@@ -70,7 +71,11 @@ export default function TestimonyReactions({ prayerId, initial, isAuthor = false
               }}
             >
               <span aria-hidden="true" className="text-[1.125rem] leading-none">{EMOJI[kind]}</span>
-              {n > 0 && <span aria-hidden="true" className="tabular-nums">{n}</span>}
+              {n > 0 && (
+                <span aria-hidden="true">
+                  <CountTick value={n} />
+                </span>
+              )}
             </button>
           )
         })}

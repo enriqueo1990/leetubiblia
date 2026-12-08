@@ -304,7 +304,7 @@ function useActiveSection(ids, enabled) {
 // en acento sobre tinte. Abajo, refrescar los números y volver a la app.
 function AdminSidebar({ items, active, onSelect, updatedAt, onRefresh, refreshing }) {
   const itemClass =
-    'flex min-h-11 w-full items-center gap-3 rounded-inner px-3 py-2.5 text-left transition-colors duration-300 ease-soft'
+    'flex min-h-11 w-full items-center gap-3 rounded-inner px-3 py-2.5 text-left transition-colors duration-base ease-standard'
   return (
     <aside
       className="fixed inset-y-0 left-0 hidden w-[250px] flex-col border-r border-hairline bg-surface px-4 py-7 lg:flex"
@@ -416,7 +416,7 @@ function AdminNav({ items, active, onSelect }) {
                   e.preventDefault()
                   onSelect(it.id)
                 }}
-                className="flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-meta transition-colors duration-200"
+                className="flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-meta transition-colors duration-base ease-standard"
                 style={{
                   backgroundColor: on ? 'var(--accent-action)' : 'var(--segment-track)',
                   color: on ? '#fff' : 'var(--text-soft)',
@@ -566,7 +566,7 @@ function PlansHealth({ rows }) {
                   parts[st.key] ? (
                     <div
                       key={st.key}
-                      className="h-full transition-opacity duration-150"
+                      className="h-full transition-opacity duration-fast"
                       style={{
                         flexGrow: parts[st.key],
                         flexBasis: 0,

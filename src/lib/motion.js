@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+
+// Movimiento en JS: el espejo de los tokens de tokens.css («Movimiento») para
+// los lugares que tienen que ESPERAR a que termine una animación (desmontar
+// después de una salida, enfocar un campo después de que entra la hoja). Si
+// cambian allá, cambian acá.
+export const DUR = {
+  fast: 150,
+  base: 240,
+  sheet: 380,
+  exit: 200,
+  moment: 500,
+}
+
+export function prefersReducedMotion() {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
+// Lo que hay que esperar por una animación de `name` (o de N ms): 0 con
+// movimiento reducido, porque ahí las animaciones duran ~0 (index.css) y una
+// espera de 200 ms solo sería un retraso sin nada que mirar.
+export function motionMs(nameOrMs) {
+  if (prefersReducedMotion()) return 0
+  return typeof nameOrMs === 'number' ? nameOrMs : DUR[nameOrMs] ?? 0
+}
+
+// Salida animada antes de desmontar: `leave(after)` pone `leaving` en true
+// (la clase de salida hace el fundido) y llama a `after` cuando termina. Un
+// segundo toque mientras se va no hace nada.
+export function useLeaving(duration = 'exit') {
+  const [leaving, setLeaving] = useState(false)
+  const timer = useRef(null)
+  const busy = useRef(false)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const leave = useCallback(
+    (after) => {
+      if (busy.current) return
+      busy.current = true
+      setLeaving(true)
+      timer.current = setTimeout(() => {
+        after?.()
+      }, motionMs(duration))
+    },
+    [duration]
+  )
+  return [leaving, leave]
+}
+
+// Mover una fila entre secciones / sacarla: si el navegador tiene View
+// Transitions y la persona no pidió movimiento reducido, el cambio de estado se
+// hace adentro de una transición de vista (cada fila lleva su
+// view-transition-name, así que el navegador la desliza de un lugar al otro).
+// Si no, el cambio es inmediato, como siempre. flushSync: la transición toma
+// la «foto» nueva apenas vuelve el callback, así que React tiene que haber
+// pintado ya.
+export function withViewTransition(update) {
+  if (typeof document === 'undefined' || !document.startViewTransition || prefersReducedMotion()) {
+    update()
+    return
+  }
+  try {
+    document.startViewTransition(() => flushSync(update))
+  } catch {
+    update()
+  }
+}
+
+// Aviso que se muestra un rato y se va solo («Listo, seguimos desde hoy»):
+// devuelve null (no está), 'in' (entrando / a la vista) u 'out' (desvaneciéndose
+// los últimos dur-exit antes de desmontar). Pintar con `moment-in-now` en 'in'
+// y `fade-out` en 'out'.
+export function useTimedNotice(on, ms) {
+  const [phase, setPhase] = useState(null)
+  useEffect(() => {
+    if (!on) return
+    setPhase('in')
+    const a = setTimeout(() => setPhase('out'), Math.max(0, ms - motionMs('exit')))
+    const b = setTimeout(() => setPhase(null), ms)
+    return () => {
+      clearTimeout(a)
+      clearTimeout(b)
+    }
+  }, [on, ms])
+  return phase
+}
+
+// Contenido que reemplaza a un esqueleto: devuelve 'content-in' solo si al
+// montar la pantalla NO había datos (hubo esqueleto) y ahora sí. Si los datos
+// ya venían de la caché, no se anima lo que ya estaba.
+export function useContentIn(ready) {
+  const [hadSkeleton] = useState(() => !ready)
+  return hadSkeleton && ready ? 'content-in' : ''
+}

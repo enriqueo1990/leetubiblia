@@ -24,7 +24,8 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
     setTapped(false)
     requestAnimationFrame(() => {
       setTapped(true)
-      timerRef.current = setTimeout(() => setTapped(false), 1500)
+      // Lo que dura el guiño del ícono (600 ms en index.css).
+      timerRef.current = setTimeout(() => setTapped(false), 600)
     })
   }
 
@@ -34,12 +35,14 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
         to={to}
         end={end}
         className={`flex flex-col items-center justify-center gap-1 py-2 select-none${tapped ? ' tab-tapped' : ''}`}
-        onTouchStart={triggerAnim}
         // Precarga la pantalla al apoyar el dedo o pasar el mouse: el chunk
         // llega en los ~100 ms que faltan para el click (si la precarga ociosa
         // de Layout no lo trajo antes).
         onPointerDown={() => prefetchRoute(to)}
         onPointerEnter={() => prefetchRoute(to)}
+        // Un solo disparador: antes touchstart y click lo arrancaban dos veces
+        // seguidas en el teléfono (el segundo cortaba al primero). click cubre
+        // dedo, mouse y teclado.
         onClick={triggerAnim}
         style={({ isActive }) => ({
           color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',

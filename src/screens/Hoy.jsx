@@ -45,6 +45,7 @@ import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 import { readCache, writeCache } from '../lib/memCache.js'
+import { motionMs, useTimedNotice, useContentIn } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
 // la foto, Mi tiempo) o en un momento puntual: van en chunks aparte para que el
@@ -83,6 +84,9 @@ function isRecentAccount(profile) {
 
 export default function Hoy() {
   const r = useReading()
+  // Hoy se hidrata del snapshot local: casi siempre monta con datos y no se
+  // anima. Solo si hubo esqueleto, la pantalla aparece en su lugar.
+  const contentIn = useContentIn(!r.loading)
   const navigate = useNavigate()
   const { user, profile, updateProfile } = useAuth()
   const { t, locale, bibleProvider } = usePreferences()
@@ -95,7 +99,6 @@ export default function Hoy() {
   const [renewError, setRenewError] = useState(false)
   // Confirmación de reprogramar: visible unos segundos aunque el aviso de atraso
   // ya haya desaparecido (con éxito el atraso baja a 0 en el mismo render).
-  const [showReprogramado, setShowReprogramado] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [shareNote, setShareNote] = useState(null) // 'downloaded' | null
   const [photoOpen, setPhotoOpen] = useState(false) // "Tu Biblia, hoy"
@@ -181,14 +184,24 @@ export default function Hoy() {
   }, [planId, shownDayForMoment])
 
   // Respiro tras marcar: el botón confirma en su lugar (~2.4s) y recién después
-  // la zona de acción ofrece lo siguiente.
+  // la zona de acción ofrece lo siguiente. Los últimos dur-exit la barra se
+  // desvanece (breathLeaving) para no desaparecer de golpe.
+  const [breathLeaving, setBreathLeaving] = useState(false)
   useEffect(() => {
     if (!justMarked) {
       setBreathDone(false)
+      setBreathLeaving(false)
       return
     }
-    const id = setTimeout(() => setBreathDone(true), 2400)
-    return () => clearTimeout(id)
+    const fade = setTimeout(() => setBreathLeaving(true), 2400 - motionMs('exit'))
+    const id = setTimeout(() => {
+      setBreathDone(true)
+      setBreathLeaving(false)
+    }, 2400)
+    return () => {
+      clearTimeout(fade)
+      clearTimeout(id)
+    }
   }, [justMarked])
 
   // Foco al marcar: va a la barra durante el respiro y, cuando la barra se va, al
@@ -212,13 +225,9 @@ export default function Hoy() {
     }
   }, [breathDone])
 
-  // Mostrar "Listo, seguimos desde hoy" unos segundos al terminar de reprogramar.
-  useEffect(() => {
-    if (!r.reprogramado || r.loading) return
-    setShowReprogramado(true)
-    const id = setTimeout(() => setShowReprogramado(false), 4000)
-    return () => clearTimeout(id)
-  }, [r.reprogramado, r.loading])
+  // Mostrar "Listo, seguimos desde hoy" unos segundos al terminar de reprogramar:
+  // entra con moment-in y se desvanece antes de irse.
+  const reprogramadoNotice = useTimedNotice(r.reprogramado && !r.loading, 4000)
 
   // Día mostrado (ancla o adelantado) y si está leído — base de la reflexión.
   const shownDay = aheadDay != null ? aheadDay : r.displayDay
@@ -564,7 +573,7 @@ export default function Hoy() {
     : t(`hoy.greet.${period}`)
 
   return (
-    <div className="relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0">
+    <div className={`relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0 ${contentIn}`}>
       <div aria-hidden="true" className={`day-light ${period}`} />
       {/* Título de la pantalla para quien navega por encabezados (rotor de VoiceOver). */}
       <h1 className="sr-only">{t('nav.hoy')}</h1>
@@ -617,8 +626,11 @@ export default function Hoy() {
           {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} />}
         </>
       )}
-      {showReprogramado && (
-        <p className="mt-3 text-label text-accent-ink" role="status">
+      {reprogramadoNotice && (
+        <p
+          className={`mt-3 text-label text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`}
+          role="status"
+        >
           ✓ {t('hoy.reprogramado')}
         </p>
       )}
@@ -716,9 +728,9 @@ export default function Hoy() {
               aria-hidden="true"
             >
               <div
-                className="h-full rounded-full transition-[width] duration-500 ease-soft"
+                className="progress-fill h-full rounded-full transition-transform duration-moment ease-standard"
                 style={{
-                  width: `${Math.max(r.percent, r.completedCount > 0 ? 1 : 0)}%`,
+                  '--progress': Math.max(r.percent, r.completedCount > 0 ? 1 : 0) / 100,
                   backgroundColor: 'var(--accent)',
                 }}
               />
@@ -777,7 +789,11 @@ export default function Hoy() {
               lugar donde estaban los botones. Después, lo que sigue vive en
               «Tu día» y el pie pasa a ser «Leer el día siguiente». */}
           {(!doneShown ? !readingUnavailable : breathing) && (
-            <div ref={actionBarRef} tabIndex={-1} className="-mx-4 border-t border-hairline px-4 py-3 outline-none">
+            <div
+              ref={actionBarRef}
+              tabIndex={-1}
+              className={`-mx-4 border-t border-hairline px-4 py-3 outline-none ${breathing && breathLeaving ? 'fade-out' : ''}`}
+            >
               {!doneShown ? (
                 myTime.enabled && !viewingAhead ? (
                   // Con "Mi tiempo" activo: el recorrido es lo primario, y marcar
