@@ -159,7 +159,7 @@ export default function GroupReading() {
                 <button
                   type="button"
                   onClick={toggle}
-                  className="block min-h-11 w-full py-2 text-center text-meta font-medium text-ink-soft"
+                  className="text-action text-ink-soft"
                 >
                   {t('hoy.unmark')}
                 </button>

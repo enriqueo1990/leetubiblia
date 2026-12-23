@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
+import { BookIcon, HeartIcon, PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -9,7 +9,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { initials } from '../lib/avatarMath.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getMyGroups, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
+import { getMyGroups, getGroupsNews, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
@@ -220,8 +220,54 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
   )
 }
 
+// Lo que pasó en el grupo, en una o dos líneas: la lectura de hoy y lo más nuevo
+// de la semana en oración. Sin novedades no ocupa lugar (no se dice «nadie leyó»).
+function GroupNews({ news, showReading }) {
+  const { t } = usePreferences()
+  const lines = []
+  if (showReading && news?.othersRead > 0) {
+    lines.push({
+      key: 'read',
+      icon: <BookIcon size={16} />,
+      text: news.iRead
+        ? t('groupDetail.youAndOthersRead', { count: news.othersRead })
+        : `${news.othersRead} ${t('groupDetail.readTodaySuffix', { count: news.othersRead })}`,
+    })
+  }
+  const prayer = [
+    news?.prayers > 0 && t('grupos.newPrayers', { count: news.prayers }),
+    news?.testimonies > 0 && t('grupos.newTestimonies', { count: news.testimonies }),
+  ].filter(Boolean)
+  if (prayer.length) {
+    // Cada dato entero: si no entran en la línea, baja el segundo completo.
+    const text = (
+      <span>
+        {prayer.map((p, i) => (
+          <Fragment key={p}>
+            {i > 0 && ' '}
+            <span className="inline-block">{p}{i < prayer.length - 1 && ' ·'}</span>
+          </Fragment>
+        ))}
+      </span>
+    )
+    lines.push({ key: 'prayer', icon: <HeartIcon size={16} />, text })
+  }
+  if (!lines.length) return null
+  return (
+    <div className="mt-3 space-y-1.5 border-t border-hairline pt-3">
+      {lines.map((l) => (
+        <p key={l.key} className="flex items-center gap-2 text-meta text-ink">
+          <span className="shrink-0 text-accent-ink" aria-hidden="true">{l.icon}</span>
+          {l.text}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 export default function Grupos() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const iShare = !!profile?.share_reading
   const { t } = usePreferences()
   const navigate = useNavigate()
   const location = useLocation()
@@ -229,6 +275,7 @@ export default function Grupos() {
   // Copia de esta sesión (memCache): la lista aparece al instante y load() la
   // refresca. Crear, unirse o salir de un grupo la invalida en db.js.
   const [groups, setGroups] = useState(() => (user ? readCache(`grupos:${user.id}`) ?? null : null))
+  const [news, setNews] = useState(() => (user ? readCache(`grupos:news:${user.id}`) ?? null : null))
   // La lista aparece en lugar del esqueleto; si venía de la caché, quieta.
   const groupsIn = useContentIn(groups !== null)
   const [error, setError] = useState(false)
@@ -247,12 +294,21 @@ export default function Grupos() {
     const since = cacheEpoch() // ver memCache.js: una respuesta vieja no se guarda
     try {
       const gs = await getMyGroups(user.id)
-      setGroups(gs)
       writeCache(`grupos:${user.id}`, gs, since)
+      const pending = getGroupsNews(user.id, gs.map((g) => g.id), { withReading: iShare })
+        .then((n) => {
+          setNews(n)
+          writeCache(`grupos:news:${user.id}`, n, since)
+        })
+        .catch(() => {})
+      // Un instante de espera para que lista y novedades lleguen juntas y las
+      // tarjetas no crezcan bajo el dedo; si tardan, la lista no las espera.
+      await Promise.race([pending, new Promise((done) => setTimeout(done, 400))])
+      setGroups(gs)
     } catch {
       setError(true)
     }
-  }, [user])
+  }, [user, iShare])
 
   useEffect(() => {
     load()
@@ -297,22 +353,25 @@ export default function Grupos() {
             <Link
               to={`/grupos/${g.id}`}
               state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
-              className="card flex items-center gap-3 p-4"
+              className="card block p-4"
             >
-              <div
-                className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-body font-semibold bg-accent-tint text-accent-ink"
-                aria-hidden="true"
-              >
-                {initials(g.name)}
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-body font-semibold bg-accent-tint text-accent-ink"
+                  aria-hidden="true"
+                >
+                  {initials(g.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-callout font-semibold text-ink">{g.name}</p>
+                  <p className="text-label text-ink-soft">
+                    {t('grupos.members', { count: g.member_count })}
+                    {g.role === 'owner' && ` · ${t('grupos.admin')}`}
+                  </p>
+                </div>
+                <RowChevron />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-callout font-semibold text-ink">{g.name}</p>
-                <p className="text-label text-ink-soft">
-                  {t('grupos.members', { count: g.member_count })}
-                  {g.role === 'owner' && ` · ${t('grupos.admin')}`}
-                </p>
-              </div>
-              <RowChevron />
+              <GroupNews news={news?.[g.id]} showReading={iShare} />
             </Link>
           </li>
         ))}

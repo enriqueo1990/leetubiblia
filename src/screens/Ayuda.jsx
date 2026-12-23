@@ -46,8 +46,8 @@ const HOY = [
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
   { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tu racha, el porcentaje completado y un mapa de las últimas cinco semanas. Para acomodar lo que ya leíste, usá «¿En qué día vas?» en Ajustes.' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de los grupos que seguís y las de tus materiales. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
-  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'Tus días, planes terminados y oraciones respondidas en un solo lugar.' },
-  { icon: <PencilIcon size={22} />, name: 'Mi camino', desc: 'Un diario para anotar lo que Dios te va hablando en la lectura. Privado, solo tuyo.' },
+  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'Arriba de todo en Progreso: tus días en la Palabra, planes terminados y oraciones respondidas.' },
+  { icon: <PencilIcon size={22} />, name: 'Mi camino', desc: 'Un diario por mes, con el pasaje que leíste y lo que Dios te fue hablando. Privado, solo tuyo.' },
 ]
 
 // Los 13 planes sembrados (supabase/migrations, reading_plans). Uno activo a la vez.
@@ -106,9 +106,9 @@ const ORACION = [
 
 const GRUPOS = [
   { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
-  { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo. Cada uno decide cómo sumarse: hacerlo su plan principal, o seguirlo en Hoy como lectura adicional sin soltar el propio. Así leen lo mismo, el mismo día.' },
+  { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo. Con «Leer con el grupo», la lectura se suma a tu Hoy sin soltar tu propio plan. Si preferís que sea tu plan principal, tocá su nombre. Así leen lo mismo, el mismo día.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
-  { icon: <ChartIcon size={22} />, name: 'Pulso de lectura', desc: 'Si liderás, ves quién viene leyendo, con el historial de los últimos siete días de cada miembro. Para acompañar, no vigilar.' },
+  { icon: <ChartIcon size={22} />, name: 'Pulso de lectura', desc: 'Si liderás, en el engranaje del grupo ves quién viene leyendo, con el historial de los últimos siete días de cada miembro. Para acompañar, no vigilar.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Resumen para el líder', desc: 'Un panorama del grupo para saber por quién preguntar y a quién animar esta semana.' },
 ]
 
@@ -240,9 +240,9 @@ export default function Ayuda() {
             <Eyebrow>Pestaña · Progreso</Eyebrow>
             <SubTitle className="mt-4">Tu constancia, sin reproches</SubTitle>
             <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
-              Tu racha, el porcentaje del plan y un mapa de las últimas cinco semanas: cada cuadrado pintado es un día
-              que marcaste tu lectura. Los días en blanco quedan en blanco, sin avisos rojos. Desde ahí también entrás a
-              «Tu recorrido» y a «Mi camino».
+              Todos tus días en la Palabra, cuánto llevás del plan y un mapa de las últimas cinco semanas: cada cuadrado
+              pintado es un día que marcaste tu lectura. Los demás quedan suaves, sin avisos rojos. Ahí también está
+              «Mi camino».
             </p>
           </div>
           <div className="mt-10 shrink-0 lg:mt-0">

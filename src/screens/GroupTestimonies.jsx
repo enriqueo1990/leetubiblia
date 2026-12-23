@@ -77,7 +77,7 @@ export default function GroupTestimonies() {
       <ul className="mt-5 space-y-3">
         {items?.map((item) => (
           <li key={item.id} className="card p-[18px]">
-            <div className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-accent-ink">
+            <div className="flex items-center gap-1.5 eyebrow text-accent-ink">
               <CheckIcon size={13} strokeWidth={2.4} />
               {t('oracion.answeredOn', { date: fmtD(item.answered_at) })}
             </div>
@@ -95,7 +95,7 @@ export default function GroupTestimonies() {
         <button
           type="button"
           onClick={loadMore}
-          className="mt-3 min-h-11 w-full text-center text-meta font-semibold text-accent-ink"
+          className="text-action mt-3 text-accent-ink"
         >
           {t('common.loadMore')}
         </button>

@@ -8,8 +8,8 @@ import { CheckIcon, RowChevron } from './icons.jsx'
 // `a11yLabel` es lo que dice el lector de pantalla de una fila tocable (qué
 // hace al tocarla); con `describeTitle` el texto visible queda como descripción
 // (útil cuando es largo, como una nota). Sin onClick la fila es
-// solo lectura (por ejemplo la oración ya hecha). «Leíste tu lectura» sí lleva
-// onClick: es la puerta a desmarcar.
+// solo lectura (por ejemplo la oración ya hecha). Desmarcar la lectura vive en su
+// propia tarjeta, no acá.
 export default function TodayCard({ rows, footer = null, className = '' }) {
   return (
     <div className={`card overflow-hidden ${className}`}>

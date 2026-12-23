@@ -28,7 +28,7 @@ import { useContentIn, withViewTransition } from '../lib/motion.js'
 // en negrita es una pared), datos 14 px en gris que bajan de línea antes que
 // cortarse, cada dato entero. Solo se marca la excepción: candado si es privado;
 // los compartidos no llevan ícono.
-function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children, vt = false }) {
+function PrayerRow({ p, meta = [], category = null, mark, onClick, dimmed, actions, children, vt = false }) {
   const { t } = usePreferences()
   const count = p.intercessor_count ?? 0
   const bits = meta.filter(Boolean)
@@ -70,6 +70,9 @@ function PrayerRow({ p, meta = [], mark, onClick, dimmed, actions, children, vt 
                   </span>
                 </Fragment>
               ))}
+              {/* En su renglón: es larga («Iglesia › Familia») y, seguida, dejaba un
+                  punto suelto al final de la línea de la fecha. */}
+              {category && <span className="block break-words">{category}</span>}
             </span>
           </span>
           {!actions && <RowChevron className="mr-2" />}
@@ -100,16 +103,13 @@ function Chip({ on, onClick, children, count, label }) {
       className="flex min-h-11 shrink-0 items-center"
     >
       <span
-        className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-meta font-medium"
-        style={
-          on
-            ? { backgroundColor: 'var(--accent-tint)', color: 'var(--accent-ink)', boxShadow: 'inset 0 0 0 1.5px var(--accent-ink)' }
-            : { boxShadow: 'inset 0 0 0 1px var(--control-border)', color: 'var(--text-primary)' }
-        }
+        className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-meta font-medium ring-inset ${
+          on ? 'bg-accent-tint text-accent-ink ring-[1.5px] ring-accent-ink' : 'text-ink ring-1 ring-control-border'
+        }`}
       >
         {children}
         {count != null && (
-          <span aria-hidden="true" style={{ color: on ? 'var(--accent-ink)' : 'var(--text-soft)', fontWeight: 400 }}>
+          <span aria-hidden="true" className={`font-normal tabular-nums ${on ? '' : 'text-ink-soft'}`}>
             {count}
           </span>
         )}
@@ -307,7 +307,7 @@ export default function Oracion() {
       {activeToPray > 0 && (
         <Link
           to="/orar"
-          className="card mt-5 flex items-center justify-between gap-4 p-5 transition-transform active:scale-[0.99] bg-accent-tint"
+          className="card mt-4 flex items-center justify-between gap-4 px-5 py-4 transition-transform active:scale-[0.99] bg-accent-tint"
           style={{ boxShadow: 'none' }}
         >
           <span className="min-w-0">
@@ -319,14 +319,14 @@ export default function Oracion() {
           </span>
           <span
             aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-on-accent bg-accent-action"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-on-accent bg-accent-action"
           >
             <HeartIcon size={22} />
           </span>
         </Link>
       )}
 
-      <Segmented label={t('oracion.title')} className="mt-5" options={SEGMENTS} value={seg} onChange={changeSeg} />
+      <Segmented label={t('oracion.title')} className="mt-4" options={SEGMENTS} value={seg} onChange={changeSeg} />
 
       {/* Sin red pero con la copia de esta sesión: se muestran los datos y el
           aviso de sin conexión del Layout, en vez de un error que tapa la lista. */}
@@ -334,14 +334,11 @@ export default function Oracion() {
 
       {/* Míos */}
       {seg === 'mine' && (
-        <div className={`mt-4 ${mineIn}`}>
+        <div className={`${topCats.length > 0 ? 'mt-2.5' : 'mt-4'} ${mineIn}`}>
           {/* Filtros de categoría: solo si hay alguna, en una sola fila. Al elegir
               una madre, la misma fila pasa a «‹ Todos · madre · sus hijas · ✎». */}
           {topCats.length > 0 && (
-            <div
-              className="-mx-1 mb-4 flex items-center gap-2 overflow-x-auto px-1"
-              style={{ scrollbarWidth: 'none' }}
-            >
+            <div className="scroll-row mb-3 items-center gap-2">
               {!filterParent ? (
                 <>
                   <Chip on onClick={() => setCatFilter(null)} count={allActive.length}>
@@ -421,7 +418,8 @@ export default function Oracion() {
                 <PrayerRow
                   key={p.id}
                   p={p}
-                  meta={[fmtD(p.created_at), catPath(p)]}
+                  meta={[fmtD(p.created_at)]}
+                  category={catPath(p)}
                   mark={again.has(p.id) ? t('oracion.lookAgain') : null}
                   onClick={() => openPrayer(p)}
                   vt={vtIds.has(p.id)}
@@ -447,11 +445,11 @@ export default function Oracion() {
                 type="button"
                 onClick={() => setAnsweredOpen((v) => !v)}
                 aria-expanded={answeredOpen}
-                className="card mt-6 flex min-h-[3.5rem] w-full items-center justify-between px-4 text-left"
+                className="card mt-4 flex min-h-[3.5rem] w-full items-center justify-between pl-4 pr-3.5 text-left"
               >
-                <span className="text-section font-bold tracking-tight text-ink">
+                <span className="text-row font-medium text-ink">
                   {t('oracion.answeredSection')}{' '}
-                  <span className="font-normal text-ink-soft">· {answeredShown.length}</span>
+                  <span className="font-normal tabular-nums text-ink-soft">{answeredShown.length}</span>
                 </span>
                 <ChevronRight
                   size={18}
@@ -467,7 +465,8 @@ export default function Oracion() {
                       key={p.id}
                       p={p}
                       dimmed
-                      meta={[fmtD(p.answered_at || p.created_at), catPath(p)]}
+                      meta={[fmtD(p.answered_at || p.created_at)]}
+                      category={catPath(p)}
                       onClick={() => openPrayer(p)}
                       vt={vtIds.has(p.id)}
                     />
@@ -505,7 +504,16 @@ export default function Oracion() {
                 </Link>
               </EmptyState>
             ) : (
-              <EmptyState text={t('oracion.empty.noShared')} />
+              <EmptyState icon={<PeopleIcon size={32} />} text={t('oracion.empty.noShared')}>
+                <button
+                  type="button"
+                  onClick={() => setSheet({ mode: 'create', shared: true })}
+                  disabled={!online}
+                  className="btn btn-secondary inline-block px-8"
+                >
+                  {t('oracion.shareRequest')}
+                </button>
+              </EmptyState>
             ))}
           {Object.entries(byGroup).map(([name, items]) => {
             const active = items.filter((p) => p.status === 'active')
@@ -550,6 +558,7 @@ export default function Oracion() {
           mode={sheet.mode}
           prayer={sheet.prayer}
           groups={groups}
+          presetShared={Boolean(sheet.shared)}
           presetCategoryId={sheet.mode === 'create' ? catFilter : null}
           onClose={() => closeSheet(false)}
           onSaved={() => closeSheet(true)}

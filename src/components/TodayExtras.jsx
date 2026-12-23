@@ -60,7 +60,7 @@ export default function TodayExtras() {
     if (expected === 0) return null
     return (
       <div className="mt-8" aria-hidden="true">
-        <SectionLabel inside>{t('hoy.alsoToday')}</SectionLabel>
+        <SectionLabel>{t('hoy.alsoToday')}</SectionLabel>
         <SkeletonRows count={expected} cover libraryRow />
       </div>
     )
@@ -74,7 +74,7 @@ export default function TodayExtras() {
     // No ofrecer la pista de materiales a quien quizá sí tiene lecturas: avisar.
     return (
       <div className="mt-8">
-        <SectionLabel inside className="mb-0">{t('hoy.alsoToday')}</SectionLabel>
+        <SectionLabel className="mb-0">{t('hoy.alsoToday')}</SectionLabel>
         {errorBlock}
       </div>
     )
@@ -89,7 +89,7 @@ export default function TodayExtras() {
     if (!profile || cardSnoozed || suggested.length === 0) return null
     return (
       <div className="mt-8">
-        <SectionLabel inside>{t('library.cardLabel')}</SectionLabel>
+        <SectionLabel>{t('library.cardLabel')}</SectionLabel>
         <div className="card p-4">
           <Link to="/materiales" state={{ from }} className="block" aria-label={t('library.cardCta')}>
             <div className="grid grid-cols-4 gap-2.5" aria-hidden="true">
@@ -123,7 +123,7 @@ export default function TodayExtras() {
 
   return (
     <div className="mt-8">
-      <SectionLabel inside>{t('hoy.alsoToday')}</SectionLabel>
+      <SectionLabel>{t('hoy.alsoToday')}</SectionLabel>
       <div className="card divide-y divide-hairline">
         <TodayExtraRows rows={rows} />
         {/* La puerta fija a la Biblioteca: siempre a un toque, también para quien

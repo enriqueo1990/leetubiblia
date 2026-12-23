@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { createPrayer, updatePrayer, deletePrayer, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
+import { RowChevron } from '../components/icons.jsx'
 import { inputStyle } from '../components/formStyles.js'
 import { motionMs } from '../lib/motion.js'
 
@@ -16,7 +17,7 @@ function FieldLabel({ children, optional, htmlFor }) {
   const { t } = usePreferences()
   const Tag = htmlFor ? 'label' : 'p'
   return (
-    <Tag htmlFor={htmlFor} className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
+    <Tag htmlFor={htmlFor} className="mb-1.5 mt-4 block eyebrow text-ink-soft">
       {children}
       {optional && <span className="font-normal lowercase"> ({t('common.optional')})</span>}
     </Tag>
@@ -28,6 +29,7 @@ export default function PrayerSheet({
   prayer,
   groups,
   presetGroupId,
+  presetShared = false, // empieza en «Un grupo», pero se confirma con quién igual
   presetCategoryId = null,
   onClose,
   onSaved,
@@ -49,8 +51,9 @@ export default function PrayerSheet({
 
   const [title, setTitle] = useState(prayer?.title ?? '')
   const [description, setDescription] = useState(prayer?.description ?? '')
+  const initialVisibility = prayer?.visibility ?? (presetGroupId || presetShared ? 'shared' : 'private')
   const [visibility, setVisibility] = useState(
-    prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')
+    initialVisibility
   )
   // Con varios grupos NO se preselecciona ninguno al crear: un ✓ ya puesto hace
   // fácil publicar al grupo equivocado. Con uno solo (o desde el grupo mismo) sí.
@@ -70,6 +73,8 @@ export default function PrayerSheet({
   const [categories, setCategories] = useState(null)
   const initialCategoryId = prayer?.category_id ?? presetCategoryId
   const [categoryId, setCategoryId] = useState(initialCategoryId)
+  const [catOpen, setCatOpen] = useState(false) // la lista, desplegada
+  const catRowRef = useRef(null)
   const [newCat, setNewCat] = useState(null) // { name, parentId } mientras se crea una
   const [catBusy, setCatBusy] = useState(false)
   const titleRef = useRef(null)
@@ -89,6 +94,13 @@ export default function PrayerSheet({
     if (user) getPrayerCategories(user.id).then(setCategories)
   }, [user])
 
+  // Elegir cierra la lista y devuelve el foco al renglón, que ya dice la elegida.
+  function pickCategory(id) {
+    setCategoryId(id)
+    setCatOpen(false)
+    setTimeout(() => catRowRef.current?.focus(), 0)
+  }
+
   async function addCategory() {
     const name = newCat?.name.trim()
     if (!name || catBusy) return
@@ -96,8 +108,8 @@ export default function PrayerSheet({
     try {
       const c = await createPrayerCategory({ name, parentId: newCat.parentId })
       setCategories((prev) => [...(prev ?? []), c])
-      setCategoryId(c.id)
       setNewCat(null)
+      pickCategory(c.id)
     } catch {
       setError(t('category.saveError'))
     } finally {
@@ -112,12 +124,14 @@ export default function PrayerSheet({
     for (const child of categories.filter((c) => c.parent_id === top.id)) catOptions.push({ ...child, depth: 1 })
   }
   const selectedCat = categories?.find((c) => c.id === categoryId)
+  const selectedParent = selectedCat?.parent_id != null ? categories.find((c) => c.id === selectedCat.parent_id) : null
+  const selectedPath = selectedCat ? [selectedParent?.name, selectedCat.name].filter(Boolean).join(' › ') : t('category.none')
 
   // ¿Hay cambios sin guardar? Para confirmar el descarte al cerrar por scrim/Escape.
   const dirty =
     title !== (prayer?.title ?? '') ||
     description !== (prayer?.description ?? '') ||
-    visibility !== (prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')) ||
+    visibility !== initialVisibility ||
     groupId !== initialGroupId ||
     categoryId !== initialCategoryId ||
     duration !== (prayer?.duration_type ?? 'forever')
@@ -299,15 +313,34 @@ export default function PrayerSheet({
       {categories && (
         <>
           <FieldLabel optional>{t('prayerSheet.fieldCategory')}</FieldLabel>
+          {/* Un renglón con la elegida; la lista se abre al tocarlo. */}
           {catOptions.length > 0 && (
-            <div className="card divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
+            <button
+              ref={catRowRef}
+              type="button"
+              onClick={() => {
+                setCatOpen((o) => !o)
+                setNewCat(null)
+              }}
+              aria-expanded={catOpen}
+              aria-label={`${t('prayerSheet.fieldCategory')}: ${selectedPath}`}
+              className="card flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            >
+              <span className={`min-w-0 break-words text-callout ${selectedCat ? 'text-ink' : 'text-ink-soft'}`}>{selectedPath}</span>
+              <span className={`flex shrink-0 transition-transform duration-base ease-standard ${catOpen ? '-rotate-90' : 'rotate-90'}`}>
+                <RowChevron />
+              </span>
+            </button>
+          )}
+          {catOpen && catOptions.length > 0 && (
+            <div className="card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
               {[{ id: null, name: t('category.none'), depth: 0 }, ...catOptions].map((c) => (
                 <button
                   key={c.id ?? 'none'}
                   type="button"
                   role="radio"
                   aria-checked={categoryId === c.id}
-                  onClick={() => setCategoryId(c.id)}
+                  onClick={() => pickCategory(c.id)}
                   className="flex min-h-11 w-full items-center justify-between py-3 pr-4 text-left"
                   style={{ paddingLeft: c.depth ? 32 : 16 }}
                 >
@@ -320,7 +353,7 @@ export default function PrayerSheet({
               ))}
             </div>
           )}
-          {newCat ? (
+          {(catOpen || catOptions.length === 0) && (newCat ? (
             <div className="mt-3 flex gap-2">
               <input
                 type="text"
@@ -369,7 +402,7 @@ export default function PrayerSheet({
                 </button>
               )}
             </div>
-          )}
+          ))}
         </>
       )}
 
@@ -384,7 +417,7 @@ export default function PrayerSheet({
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="mt-7 w-full py-3 text-center text-callout text-danger"
+            className="text-action mt-7 text-danger"
           >
             {t('prayerSheet.deletePrayer')}
           </button>

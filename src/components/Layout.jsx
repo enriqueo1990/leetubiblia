@@ -62,7 +62,6 @@ export default function Layout() {
     pathname === '/ajustes' ||
     pathname.startsWith('/ajustes/') ||
     pathname === '/progreso' ||
-    pathname === '/recorrido' ||
     /^\/grupos\/[^/]+$/.test(pathname)
 
   return (
@@ -82,7 +81,7 @@ export default function Layout() {
           <main
             key={pathname}
             data-focus={focusMode ? '' : undefined}
-            className={`${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
+            className={`app-main ${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
             style={{
               paddingTop: 'max(env(safe-area-inset-top), 16px)',
               // Espacio para no quedar bajo la tab bar en móvil/tablet

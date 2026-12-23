@@ -27,13 +27,13 @@ export function SkeletonCards({ count = 3 }) {
 export function SkeletonPassages() {
   return (
     <div className="animate-pulse space-y-2" aria-hidden="true">
-      {bar('60%', 32)}
-      {bar('44%', 32)}
+      {bar('56%', 40)}
+      {bar('48%', 36)}
     </div>
   )
 }
 
-// `cover`: filas de ficha con portada (50 px, 3:4) y tres líneas, como los
+// `cover`: filas de portada (28 px, 3:4) y dos líneas, como los
 // materiales de «También hoy»; `libraryRow` suma al final la fila fija de la
 // Biblioteca, para que el esqueleto mida lo mismo que lo que reemplaza.
 // `rowHeight`: alto de la fila de dos líneas, igual al de la lista real.
@@ -42,12 +42,11 @@ export function SkeletonRows({ count = 5, twoLine = false, cover = false, librar
     <div className="card animate-pulse divide-y divide-hairline" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) =>
         cover ? (
-          <div key={i} className="flex items-start gap-3.5 p-3.5">
-            <div className="shrink-0 rounded-cover bg-surface-alt" style={{ width: 50, aspectRatio: '3 / 4' }} />
+          <div key={i} className="flex items-center gap-3.5 px-4 py-2" style={{ minHeight: 58 }}>
+            <div className="shrink-0 rounded-cover bg-surface-alt" style={{ width: 28, aspectRatio: '3 / 4' }} />
             <div className="min-w-0 flex-1">
               {bar('55%', 14)}
-              <div className="mt-2.5">{bar('85%', 13)}</div>
-              <div className="mt-3">{bar('100%', 3)}</div>
+              <div className="mt-2">{bar('38%', 11)}</div>
             </div>
           </div>
         ) : twoLine ? (
@@ -93,8 +92,8 @@ export function SkeletonHoy() {
 // el contenido aparezca (content-in) sin que nada salte. Medido en 375 px:
 //   prayer → miga (44) · tarjeta con título de dos líneas y datos · dos tarjetas
 //            de sección (PrayerDetail).
-//   group  → miga · título de dos líneas afuera + metadata · tarjeta «Hoy» ·
-//            rótulo + tarjeta (GroupDetail).
+//   group  → miga · título afuera + una línea · rótulo + tarjeta de lectura ·
+//            rótulo + pedidos (GroupDetail).
 //   (sin variant) → la forma genérica de antes (Orar ahora, lector).
 export function SkeletonDetail({ variant } = {}) {
   if (variant === 'prayer') {
@@ -125,24 +124,18 @@ export function SkeletonDetail({ variant } = {}) {
     return (
       <div className="animate-pulse pt-2" aria-hidden="true">
         <div className="flex h-11 items-center">{bar(80, 14)}</div>
-        <div className="mt-5 space-y-2.5">
-          {bar('58%', 30)}
-          {bar('40%', 30)}
-        </div>
-        <div className="mt-4 space-y-3">
-          {bar('38%', 13)}
-          {bar('56%', 13)}
-        </div>
-        <div className="card mt-6 space-y-4 p-4" style={{ minHeight: 116 }}>
-          {bar('18%', 11)}
-          {bar('64%', 14)}
-          {bar('72%', 14)}
-        </div>
-        <div className="mt-7">{bar('34%', 11)}</div>
-        <div className="card mt-3 space-y-3 p-4" style={{ minHeight: 148 }}>
-          {bar('55%', 16)}
+        <div className="mt-4">{bar('62%', 30)}</div>
+        <div className="mt-4">{bar('46%', 14)}</div>
+        <div className="mt-8">{bar('30%', 11)}</div>
+        <div className="card mt-3 space-y-3 p-4" style={{ minHeight: 190 }}>
+          {bar('55%', 30)}
           {bar('68%', 12)}
-          <div className="pt-1">{bar('100%', 56, { borderRadius: 20 })}</div>
+          <div className="pt-6">{bar('100%', 52, { borderRadius: 20 })}</div>
+        </div>
+        <div className="mt-8">{bar('30%', 11)}</div>
+        <div className="card mt-3 space-y-3 p-4" style={{ minHeight: 116 }}>
+          {bar('64%', 16)}
+          {bar('40%', 12)}
         </div>
       </div>
     )

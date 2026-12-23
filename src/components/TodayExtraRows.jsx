@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import { RowChevron, PeopleIcon } from './icons.jsx'
 import BookCover from './BookCover.jsx'
 
@@ -14,12 +13,13 @@ function refsLine(refs, locale) {
 }
 
 // Filas de "También hoy".
-//  - Material: una ficha con su portada (el color de su tapa en la Biblioteca),
-//    el nombre entero, el avance compacto ("28 de 107"), QUÉ toca hoy completo
-//    —la pregunta, en serif, como en el libro— y una barra fina de avance.
+//  - Material: dos líneas junto a su portada (el color de su tapa en la
+//    Biblioteca): el nombre entero y por dónde va ("Pregunta 28 de 107"). La
+//    pregunta y la barra de avance viven en el lector y en la Biblioteca: acá,
+//    con varios materiales, tapaban la lista.
 //  - Grupo: dos líneas, el ícono y el nombre arriba; abajo los pasajes; a la
 //    derecha el día del plan del grupo.
-export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from }) {
+export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-2', from }) {
   const { t, locale } = usePreferences()
   const origin = from ?? { to: '/', label: t('nav.hoy') }
 
@@ -33,37 +33,20 @@ export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-3', from 
           key={row.key}
           to={`/materiales/${r.slug}`}
           state={{ from: origin }}
-          className="flex w-full items-start gap-3.5 p-3.5 text-left"
+          className="flex w-full items-center gap-3.5 px-4 py-2 text-left"
         >
-          <BookCover slug={r.slug} size="xs" className="w-[50px] shrink-0" style={done ? { opacity: 0.6 } : undefined} />
+          <BookCover slug={r.slug} size="thumb" className="w-[28px] shrink-0" style={done ? { opacity: 0.6 } : undefined} />
           <span className="min-w-0 flex-1" style={done ? { opacity: 0.6 } : undefined}>
             <span className="sr-only">{t('hoy.extrasTypeMaterial')}: </span>
-            {/* El nombre entero, hasta dos líneas: el avance va abajo, junto a la
-                barra, para no robarle lugar. */}
-            <span className="line-clamp-2 text-body font-semibold leading-snug text-ink">{r.label}</span>
-            {r.question && (
-              <span className="mt-1 line-clamp-3 text-body leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
-                {r.question}
-              </span>
-            )}
-            <span className="mt-2 flex items-center gap-2.5">
-              {r.progress != null && (
-                <span className="block h-[3px] flex-1 overflow-hidden rounded-full bg-hairline"  aria-hidden="true">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{ width: `${Math.max(r.progress * 100, 2)}%`, backgroundColor: 'var(--accent)' }}
-                  />
-                </span>
+            <span className="line-clamp-2 text-body font-medium leading-snug text-ink">{r.label}</span>
+            <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
+              {done && (
+                <>
+                  <span aria-hidden="true" className="text-accent-ink">✓ </span>
+                  <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
+                </>
               )}
-              <span className="shrink-0 text-caption tabular-nums text-ink-soft">
-                {done && (
-                  <>
-                    <span aria-hidden="true" className="text-accent-ink">✓ </span>
-                    <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
-                  </>
-                )}
-                {r.shortMeta ?? r.meta}
-              </span>
+              {r.meta}
             </span>
           </span>
         </Link>

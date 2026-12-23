@@ -4,7 +4,10 @@ import { useAuth } from '../lib/auth.jsx'
 import {
   LIBRARY_SHELVES,
   getMaterial,
+  calendarEntryNumber,
   currentEntryLabel,
+  entryOfLabel,
+  isCalendarMaterial,
   activeMaterials,
   isMaterialActive,
   positionOf,
@@ -18,6 +21,7 @@ import { materialTheme } from '../lib/materialTheme.js'
 import { splitSentences } from '../lib/sentences.js'
 import BackLink from '../components/BackLink.jsx'
 import BookCover from '../components/BookCover.jsx'
+import SectionLabel from '../components/SectionLabel.jsx'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -31,7 +35,7 @@ import { BRAND_SERIF } from '../lib/brandFont.js'
 // el Índice del lector). Sin repisa dibujada: el estante es una sección.
 export default function Materiales() {
   const { profile, updateProfile } = useAuth()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
   const location = useLocation()
   const [editing, setEditing] = useState(false) // modo «Editar» del estante
   const [removing, setRemoving] = useState(null) // slug a quitar (confirmación abierta)
@@ -41,8 +45,6 @@ export default function Materiales() {
   // propio origen (`back`) para que su miga no cambie según por dónde pasaste.
   const from = { to: '/materiales', label: t('nav.materiales'), back: location.state?.from }
   const [preview, setPreview] = useState(null) // slug del libro en vista previa
-  // Total por slug (avance y "Completado" cuando el marcador pasó el final).
-  const [totals, setTotals] = useState({})
 
   // El estante sigue el orden de «También hoy» (el de activación): el libro nuevo
   // entra al final, no se cuela en su lugar del catálogo.
@@ -72,65 +74,60 @@ export default function Materiales() {
     else setRemoving(null)
   }
 
-  useEffect(() => {
-    let on = true
-    const slugs = shelfKey ? shelfKey.split(',') : []
-    Promise.all(slugs.map((slug) => loadMaterialContent(slug).catch(() => null))).then((loaded) => {
-      if (!on) return
-      const next = {}
-      loaded.forEach((c) => {
-        if (c) next[c.slug] = c.total
-      })
-      setTotals(next)
-    })
-    return () => {
-      on = false
-    }
-  }, [shelfKey])
-
   return (
     <div className="pt-2">
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('library.title')}</h1>
-      <p className="mt-2 px-1 text-meta text-ink-soft">{t('library.subtitle')}</p>
+      <p className="mt-2 text-meta text-ink-soft">{t('library.subtitle')}</p>
 
       {shelf.length > 0 && (
         <section className="mt-7">
           {/* «Editar» en el encabezado de la sección (la acción va donde está lo que
               cambia): en ese modo cada libro muestra «Quitar», con la misma
               confirmación que el Índice del lector. */}
-          <div className="mb-3 flex items-center justify-between px-1">
-            <h2 className="text-row font-semibold text-ink">
-              {t('library.shelf')} <span className="ml-1 text-label font-normal tabular-nums text-ink-soft">{shelf.length}</span>
-            </h2>
-            <button
-              type="button"
-              onClick={() => setEditing((e) => !e)}
-              aria-pressed={editing}
-              className="-my-2 -mr-1 min-h-11 px-1 text-body font-semibold text-accent-ink"
-            >
-              {editing ? t('common.done') : t('common.edit')}
-            </button>
-          </div>
+          <SectionLabel
+            action={
+              <button
+                type="button"
+                onClick={() => setEditing((e) => !e)}
+                aria-pressed={editing}
+                className="-my-3 min-h-11 pl-3 text-body font-semibold text-accent-ink"
+              >
+                {editing ? t('common.done') : t('common.edit')}
+              </button>
+            }
+            className="mb-3"
+          >
+            {t('library.shelf')}
+          </SectionLabel>
           {/* Con uno o dos libros, tapas grandes; con más, tres por fila para que el
               estante no empuje lo que queda por descubrir dos pantallas más abajo. */}
           <div className={`grid gap-y-6 ${wide ? 'grid-cols-2 gap-x-4 sm:grid-cols-3' : 'grid-cols-3 gap-x-3 sm:grid-cols-4'}`}>
             {shelf.map((m) => {
-              const total = totals[m.slug]
+              const total = m.total
               const position = positionOf(profile, m.slug) ?? 1
-              const done = total != null && position > total
-              const progress = total ? Math.min(1, (position - 1) / total) : 0
+              const calendar = isCalendarMaterial(m.slug)
+              const done = !calendar && position > total
+              const progress = Math.min(1, (position - 1) / total)
               const th = materialTheme(m.slug)
               const body = (
                 <>
                   <BookCover slug={m.slug} meta={wide ? coverMeta(t, m.slug, th, total) : null} />
-                  <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-hairline">
-                    <div className="h-full rounded-full" style={{ width: `${Math.max(progress * 100, 2)}%`, backgroundColor: 'var(--accent)' }} />
-                  </div>
-                  <p className={`mt-1.5 font-medium leading-snug text-ink ${wide ? 'text-label' : 'text-caption'}`}>
-                    {done ? `✓ ${t('materiales.completedReview')}` : currentEntryLabel(t, m.slug, position)}
+                  {/* Una línea por libro: la tapa ya dice qué es. La barra, solo donde
+                      hay un recorrido (un devocional por fecha no lo tiene). */}
+                  <p className="mt-2 text-label font-medium leading-snug tabular-nums text-ink">
+                    {done
+                      ? `✓ ${t('library.finished')}`
+                      : calendar
+                        ? entryOfLabel(t, m.slug, calendarEntryNumber(), total, locale)
+                        : t('library.progress', { n: position, total })}
                   </p>
+                  {!calendar && !done && (
+                    <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-hairline" aria-hidden="true">
+                      <div className="h-full rounded-full" style={{ width: `${Math.max(progress * 100, 3)}%`, backgroundColor: 'var(--accent)' }} />
+                    </div>
+                  )}
                 </>
               )
               // Editando: el estante no cambia; solo aparece una marca chica en la
@@ -157,8 +154,8 @@ export default function Materiales() {
                   key={m.slug}
                   to={`/materiales/${m.slug}`}
                   state={{ from }}
-                  className="block transition-transform active:scale-[0.98]"
-                  aria-label={m.name}
+                  className="block self-start transition-transform active:scale-[0.98]"
+                  aria-label={`${m.name}. ${done ? t('materiales.completedReview') : currentEntryLabel(t, m.slug, position, locale)}`}
                 >
                   {body}
                 </Link>
@@ -169,18 +166,19 @@ export default function Materiales() {
       )}
 
       {groups.length > 0 && (
-        <section className="mt-10">
-          <div className="flex items-baseline justify-between px-1">
-            <h2 className="text-row font-semibold text-ink">{shelf.length ? t('library.toAdd') : t('library.startHere')}</h2>
-            <span className="text-label text-ink-soft">{t('library.tapToSee')}</span>
-          </div>
-          {/* Por tradición, como en la landing: cada estante con su nombre y de
-              dónde viene, y debajo de cada tapa el nombre y el año. */}
+        <section className="mt-9">
+          <SectionLabel className="mb-0">{shelf.length ? t('library.toAdd') : t('library.startHere')}</SectionLabel>
+          {/* Un estante por tradición, que se desliza de lado: la tapa cortada al
+              borde dice que hay más, y se recorren todos sin bajar tres pantallas.
+              La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
           {groups.map((g) => (
-            <div key={g.id} className="mt-5 border-t pt-4 border-hairline">
-              <h3 className="px-1 text-body font-semibold text-ink">{t(`library.group.${g.id}.title`)}</h3>
-              <p className="mt-0.5 px-1 text-label leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
-              <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
+            <section key={g.id} className="mt-5" aria-labelledby={`shelf-${g.id}`}>
+              <h3 id={`shelf-${g.id}`} className="text-row font-semibold leading-snug text-ink">
+                {t(`library.group.${g.id}.title`)}
+              </h3>
+              <p className="mt-0.5 text-label leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
+              {/* pb/-mb: lugar para la sombra de las tapas dentro del recorte. */}
+              <div className="scroll-row -mb-4 snap-x gap-3 pb-5 pt-3 lg:gap-y-5">
                 {g.items.map((m) => {
                   const year = materialTheme(m.slug).year
                   return (
@@ -188,20 +186,19 @@ export default function Materiales() {
                       key={m.slug}
                       type="button"
                       onClick={() => setPreview(m.slug)}
-                      className="self-start text-left transition-transform active:scale-[0.98]"
+                      className="w-[116px] shrink-0 snap-start self-start text-left transition-transform active:scale-[0.98]"
                       aria-label={m.name}
                     >
                       <BookCover slug={m.slug} size="sm" />
-                      {/* La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
                       <span className="mt-2 block text-label font-medium leading-snug text-ink">
                         {t(`library.count.${m.unit ?? 'question'}`, { count: m.total })}
                       </span>
-                      {year && <span className="mt-0.5 block text-caption tabular-nums text-ink-soft">{year}</span>}
+                      {year && <span className="block text-label leading-snug tabular-nums text-ink-soft">{year}</span>}
                     </button>
                   )
                 })}
               </div>
-            </div>
+            </section>
           ))}
         </section>
       )}
@@ -294,7 +291,7 @@ function PreviewSheet({ slug, from, onClose }) {
             <button
               type="button"
               onClick={() => close(onClose)}
-              className="block w-full py-2 text-center text-body font-medium text-ink-soft"
+              className="text-action text-ink-soft"
             >
               {t('library.momentOk')}
             </button>
@@ -321,7 +318,7 @@ function PreviewSheet({ slug, from, onClose }) {
         <div className="min-w-0 pb-1">
           {group && (
             <>
-              <p className="text-label font-semibold uppercase tracking-[0.12em] text-ink-soft">
+              <p className="eyebrow text-ink-soft">
                 {t(`library.group.${group}.title`)}
               </p>
               <p className="mt-1 text-label leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
@@ -330,7 +327,7 @@ function PreviewSheet({ slug, from, onClose }) {
           <p className="mt-2 text-body font-medium leading-snug text-ink">
             {[th.year, m && t(`library.count.${m.unit ?? 'question'}`, { count: m.total })].filter(Boolean).join(' · ')}
           </p>
-          {locale !== 'es' && <p className="mt-0.5 text-caption text-ink-soft">{t('materiales.inSpanish')}</p>}
+          {locale !== 'es' && <p className="mt-0.5 text-label text-ink-soft">{t('materiales.inSpanish')}</p>}
         </div>
       </div>
       <p className="mt-4 text-body leading-relaxed text-ink-soft">{m?.description}</p>
@@ -345,7 +342,7 @@ function PreviewSheet({ slug, from, onClose }) {
       )}
       {sample && (
         <div className="card mt-4 p-4">
-          <p className="text-label font-semibold uppercase tracking-[0.12em] text-ink-soft">{t('library.sample')}</p>
+          <p className="eyebrow text-ink-soft">{t('library.sample')}</p>
           <p className="mt-2 text-callout leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
             «{sample}»
           </p>

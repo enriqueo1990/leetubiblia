@@ -130,7 +130,7 @@ export default function ReminderOffer({ onStart, onClose }) {
       </button>
       <button
         type="button"
-        className="mt-1 min-h-11 w-full text-center text-body font-medium text-ink-soft"
+        className="text-action mt-1 text-ink-soft"
         onClick={dismiss}
       >
         {t('hoy.install.dismiss')}

@@ -29,7 +29,7 @@ import { activeMaterials, getMaterial } from '../lib/materials.js'
 import { planName } from '../lib/planLabels.js'
 import { avatarBlob, removeAvatarFile, uploadAvatar } from '../lib/avatar.js'
 import { saveOrRevert } from '../lib/saveWithRevert.js'
-import { BellIcon, BookIcon, InfoIcon, RowChevron, InstallIcon, PencilIcon, ShareIcon, SunIcon } from '../components/icons.jsx'
+import { BellIcon, BookIcon, CheckIcon, InfoIcon, RowChevron, InstallIcon, PencilIcon, ShareIcon, SunIcon } from '../components/icons.jsx'
 import { subscribeToPush, unsubscribeFromPush, getTimezone, isPushSupported } from '../lib/push.js'
 import { exportJournal } from '../lib/exportJournal.js'
 import { flushQueue, pendingCount } from '../lib/offline.js'
@@ -747,8 +747,8 @@ export default function Ajustes() {
         value={bibleProvider}
         onChange={pickBibleProvider}
       />
-      <InlineError message={errorFor('provider')} className="mt-2 px-1" />
-      <p className="mt-2 px-1 text-label leading-snug text-ink-soft">
+      <InlineError message={errorFor('provider')} className="mt-2" />
+      <p className="mt-2 text-label leading-snug text-ink-soft">
         {t('ajustes.proveedorBibliaHelp')}
       </p>
 
@@ -784,7 +784,7 @@ export default function Ajustes() {
           control={<Switch on={myTime.prayer} onChange={() => setMyTime({ prayer: !myTime.prayer })} label={t('myTime.includePrayer')} disabled={!myTime.enabled} />}
         />
       </div>
-      <p className="mt-2 px-1 text-label leading-snug text-ink-soft">{t('myTime.settingNote')}</p>
+      <p className="mt-2 text-label leading-snug text-ink-soft">{t('myTime.settingNote')}</p>
       <SectionLabel className="mt-7">{t('ajustes.section.diario')}</SectionLabel>
       <div className="card divide-y divide-hairline">
         <Row
@@ -912,7 +912,8 @@ export default function Ajustes() {
       <SectionLabel className="mt-7">{t('ajustes.section.acento')}</SectionLabel>
       {/* Swatch chico (28px) centrado en un área táctil de 44px: neto como en
           iOS, no círculos enormes que llenan la celda. */}
-      <div className="card grid grid-cols-4 gap-1 p-3 sm:grid-cols-8">
+      <div className="card">
+      <div className="grid grid-cols-4 gap-1 p-3 sm:grid-cols-8">
         {accents.map((a) => {
           const selected = a.key === accent
           const swatch = resolvedMode === 'dark' ? a.dark : a.light
@@ -939,19 +940,33 @@ export default function Ajustes() {
           )
         })}
       </div>
+      {/* El nombre del elegido y cómo queda en la app: un capítulo, el avance y lo leído. */}
+      <div className="flex min-h-14 items-center justify-between gap-4 border-t border-hairline px-4 py-2.5">
+        <span className="text-callout font-medium text-ink" aria-live="polite">{t(`accent.${accent}`)}</span>
+        <span className="flex items-center gap-3" aria-hidden="true">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-tint text-body font-semibold text-accent-ink">8</span>
+          <span className="block h-1 w-14 overflow-hidden rounded-full bg-hairline">
+            <span className="block h-full w-3/5 rounded-full bg-accent" />
+          </span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-action">
+            <CheckIcon size={13} stroke="#fff" strokeWidth={3} />
+          </span>
+        </span>
+      </div>
+      </div>
 
-      <InlineError message={errorFor('accent')} className="mt-2 px-1" />
+      <InlineError message={errorFor('accent')} className="mt-2" />
 
       <SectionLabel className="mt-7">{t('ajustes.section.tema')}</SectionLabel>
       <Segmented label={t('ajustes.section.tema')} options={THEMES} value={themePref} onChange={pickTheme} />
-      <InlineError message={errorFor('theme')} className="mt-2 px-1" />
+      <InlineError message={errorFor('theme')} className="mt-2" />
 
       <SectionLabel className="mt-7">{t('ajustes.textSize')}</SectionLabel>
       <Segmented label={t('ajustes.textSize')} options={TEXT_SIZES} value={textSize} onChange={setTextSize} />
 
       <SectionLabel className="mt-7">{t('ajustes.idioma')}</SectionLabel>
       <Segmented label={t('ajustes.idioma')} options={locales} value={locale} onChange={pickLocale} />
-      <InlineError message={errorFor('locale')} className="mt-2 px-1" />
+      <InlineError message={errorFor('locale')} className="mt-2" />
 
         </div>
       )}
@@ -1085,7 +1100,7 @@ export default function Ajustes() {
                 </button>
               )}
             </div>
-            <p className="text-caption leading-snug text-ink-soft">{t('ajustes.photo.help')}</p>
+            <p className="text-label leading-snug text-ink-soft">{t('ajustes.photo.help')}</p>
             <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={pickPhoto} aria-label={t('ajustes.photo.add')} />
             <InlineError message={avatarError && !cropFile ? t('ajustes.photo.error') : null} />
           </div>
@@ -1111,7 +1126,7 @@ export default function Ajustes() {
         </button>
       </div>
       {deleteError && (
-        <p className="mt-2 px-1 text-label text-danger" role="alert">
+        <p className="mt-2 text-label text-danger" role="alert">
           {t('ajustes.deleteError')}
         </p>
       )}

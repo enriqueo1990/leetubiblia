@@ -8,7 +8,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import Switch from './Switch.jsx'
 import { inputStyle } from './formStyles.js'
 
-export default function ResumeFromDay({ durationDays, day, onChange }) {
+export default function ResumeFromDay({ durationDays, day, onChange, focusOnMount = false }) {
   const { t } = usePreferences()
   const on = day != null
   // El texto del campo es un borrador local: vacío es válido mientras escribís
@@ -16,7 +16,12 @@ export default function ResumeFromDay({ durationDays, day, onChange }) {
   // llega 1 en ese caso; solo el Switch lo pone en null.
   const [draft, setDraft] = useState(day != null ? String(day) : '')
 
+  // El teclado se abre al prender el interruptor, no si ya venía con un día
+  // (`focusOnMount`: se llegó tocando «¿Ya venías leyendo este plan?»).
+  const [toggled, setToggled] = useState(focusOnMount)
+
   function toggle() {
+    setToggled(true)
     setDraft(on ? '' : '1')
     onChange(on ? null : 1)
   }
@@ -51,7 +56,7 @@ export default function ResumeFromDay({ durationDays, day, onChange }) {
             id="resume-day"
             type="text"
             inputMode="numeric"
-            autoFocus
+            autoFocus={toggled}
             value={draft}
             onChange={onInput}
             placeholder={t('resume.placeholder')}

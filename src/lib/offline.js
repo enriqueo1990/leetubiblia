@@ -1,4 +1,5 @@
 import { markRead, unmarkRead } from './db.js'
+import { createReadingQueue } from './readingQueue.js'
 
 // Capa offline para la lectura (documento maestro Tarea 8): el marcado se encola
 // y se sincroniza al recuperar conexión; el contenido de Hoy se cachea para
@@ -28,19 +29,19 @@ function writeQueue(userId, ops) {
   }
 }
 
-// Encola una operación. Si ya hay una opuesta para el mismo día, se cancelan
-// (marcar y luego desmarcar offline = nada que sincronizar).
-export function enqueue(userId, op) {
-  const ops = readQueue(userId)
-  const opposite = op.type === 'mark' ? 'unmark' : 'mark'
-  const idx = ops.findIndex(
-    (o) => o.planId === op.planId && o.dayNumber === op.dayNumber && o.type === opposite
-  )
-  if (idx >= 0) ops.splice(idx, 1)
-  else if (!ops.some((o) => o.planId === op.planId && o.dayNumber === op.dayNumber && o.type === op.type))
-    ops.push(op)
-  writeQueue(userId, ops)
-}
+const queue = createReadingQueue({
+  read: readQueue,
+  write: writeQueue,
+  isOnline,
+  send: (userId, op) =>
+    op.type === 'mark'
+      ? markRead(userId, op.planId, op.dayNumber, op.completedOn)
+      : unmarkRead(userId, op.planId, op.dayNumber),
+})
+// Encolar, descartar lo pendiente de un día y sincronizar: ver readingQueue.js.
+export const enqueue = queue.enqueue
+export const discardPending = queue.discard
+export const flushQueue = queue.flush
 
 export function hasPending(userId) {
   return readQueue(userId).length > 0
@@ -49,29 +50,6 @@ export function hasPending(userId) {
 // Cuántos marcados esperan sincronizarse (para avisar antes de cerrar sesión).
 export function pendingCount(userId) {
   return readQueue(userId).length
-}
-
-// Reproduce la cola contra Supabase. Se detiene ante el primer fallo de red para
-// reintentar luego. Los errores permanentes se descartan para que una operación
-// inválida no bloquee para siempre las lecturas posteriores.
-export async function flushQueue(userId) {
-  if (!isOnline()) return false
-  let ops = readQueue(userId)
-  while (ops.length) {
-    const op = ops[0]
-    try {
-      if (op.type === 'mark') await markRead(userId, op.planId, op.dayNumber, op.completedOn)
-      else await unmarkRead(userId, op.planId, op.dayNumber)
-    } catch (error) {
-      if (error?.isNetworkError) return false // reintentar cuando vuelva la red
-      ops = ops.slice(1)
-      writeQueue(userId, ops)
-      continue
-    }
-    ops = ops.slice(1)
-    writeQueue(userId, ops)
-  }
-  return true
 }
 
 // ---- Snapshot del estado de lectura (para Hoy offline) ----

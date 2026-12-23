@@ -161,7 +161,7 @@ export default function ReflectionSheet({
         <ShareIcon size={16} /> {t('reflectionSheet.shareImage')}
       </button>
       {dirty && (
-        <p id={shareHintId} className="text-center text-caption text-ink-soft">
+        <p id={shareHintId} className="text-center text-label text-ink-soft">
           {t('reflectionSheet.shareNeedsSave')}
         </p>
       )}
@@ -216,7 +216,7 @@ export default function ReflectionSheet({
             style={inputStyle}
           />
           <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-caption text-ink-soft">
+            <p className="text-label text-ink-soft">
               {t('reflectionSheet.editHint')}
             </p>
             {initialBody && onDelete && (
@@ -236,7 +236,7 @@ export default function ReflectionSheet({
             </p>
           )}
           {shareError && (
-            <p className="mt-1 text-caption text-danger" role="alert">
+            <p className="mt-1 text-label text-danger" role="alert">
               {t('hoy.imageError')}
             </p>
           )}
@@ -249,7 +249,7 @@ export default function ReflectionSheet({
           <p className="mt-5 text-label text-ink-soft">
             {[cap(dateLabel), t('planes.dayN', { n: dayNumber })].filter(Boolean).join(' · ')}
           </p>
-          <p className="mt-9 text-caption font-medium">
+          <p className="mt-9 text-label font-medium">
             <span aria-hidden="true" className="text-accent-ink">✦ </span>
             <span className="text-ink-soft" style={{ opacity: 0.8 }}>Lee Tu Biblia</span>
           </p>

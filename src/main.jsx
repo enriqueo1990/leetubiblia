@@ -9,6 +9,9 @@ import { initInstallPrompt } from './lib/installPrompt.js'
 import { initAppUpdate } from './lib/appUpdate.js'
 import { initChunkRecovery } from './lib/chunkRecovery.js'
 import { isStoreApp } from './lib/platform.js'
+import { importPrivateRoot } from './lib/privateRoot.js'
+import { initialLocale } from './hooks/useLocale.js'
+import { ensureLocale, hasLocale } from './i18n/index.js'
 import './styles/index.css'
 
 // Capturarlo antes de montar React evita perder el único evento nativo si la
@@ -53,20 +56,37 @@ const app = (
 // cualquier carga que llegue con el #root vacío, p. ej. el index.html de respaldo
 // del service worker— monta de cero, con el splash.
 const container = document.getElementById('root')
-if (container.hasAttribute('data-prerendered')) {
-  // scrollTopOnEnter (landingHydration.js) consume esta marca: en la carga en frío
-  // no se fuerza el scroll arriba.
-  window.__ltbHydrating = true
-  hydrateRoot(container, app)
-} else {
-  createRoot(container).render(app)
-}
-window.__ltbReactMounted = true
+const prerendered = container.hasAttribute('data-prerendered')
 
-// React montó: liberamos el flag del watchdog de arranque (ver index.html) para
-// que un eventual cuelgue posterior en esta misma sesión también pueda recargar.
-try {
-  sessionStorage.removeItem('ltb.bootReload')
-} catch {
-  /* no-op */
+function mount() {
+  if (prerendered) {
+    // scrollTopOnEnter (landingHydration.js) consume esta marca: en la carga en frío
+    // no se fuerza el scroll arriba.
+    window.__ltbHydrating = true
+    hydrateRoot(container, app)
+  } else {
+    createRoot(container).render(app)
+  }
+  window.__ltbReactMounted = true
+
+  // React montó: liberamos el flag del watchdog de arranque (ver index.html) para
+  // que un eventual cuelgue posterior en esta misma sesión también pueda recargar.
+  try {
+    sessionStorage.removeItem('ltb.bootReload')
+  } catch {
+    /* no-op */
+  }
+}
+
+// En inglés o portugués la app espera su catálogo detrás del splash (3 s como
+// mucho; si no llega, arranca en español y cambia al llegar). Mientras tanto ya baja
+// la app privada, para no sumar una espera a la otra. Las landings no esperan: su
+// texto ya está en el HTML.
+const LOCALE_WAIT_MS = 3000
+const locale = initialLocale()
+if (prerendered || hasLocale(locale)) {
+  mount()
+} else {
+  importPrivateRoot().catch(() => {})
+  Promise.race([ensureLocale(locale), new Promise((r) => setTimeout(r, LOCALE_WAIT_MS))]).then(mount)
 }

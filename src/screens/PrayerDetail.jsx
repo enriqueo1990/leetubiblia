@@ -64,7 +64,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
     if (data.status !== 'answered' || !data.testimony_shared || !hasText) return null
     return (
       <section className="card mt-4 px-5 py-5" aria-labelledby="answer-title">
-        <SectionLabel id="answer-title" inside className="mb-0">{t('prayerDetail.answerHeading')}</SectionLabel>
+        <SectionLabel id="answer-title" className="mb-0">{t('prayerDetail.answerHeading')}</SectionLabel>
         <p className="mt-2.5 whitespace-pre-line text-callout leading-[1.6] text-ink">{data.testimony}</p>
         {data.reactions && (
           <TestimonyReactions key={data.id} prayerId={data.id} initial={data.reactions} isAuthor={false} />
@@ -76,7 +76,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
   if (data.status === 'active') {
     return (
       <section className="card mt-4 p-4" aria-labelledby="answer-title">
-        <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answeredQuestion')}</SectionLabel>
+        <SectionLabel id="answer-title" className="mb-1">{t('prayerDetail.answeredQuestion')}</SectionLabel>
         <p className="text-body leading-snug text-ink-soft">{t('prayerDetail.answeredQuestionHelp')}</p>
         <button
           type="button"
@@ -126,7 +126,7 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
   // pantalla, quietos.
   return (
     <section className={`card mt-4 p-4 ${justAnswered ? 'moment-in-now' : ''}`} aria-labelledby="answer-title">
-      <SectionLabel id="answer-title" inside className="mb-1">{t('prayerDetail.answerHeading')}</SectionLabel>
+      <SectionLabel id="answer-title" className="mb-1">{t('prayerDetail.answerHeading')}</SectionLabel>
       <p className={`text-body font-medium text-accent-ink ${justAnswered ? 'content-in' : ''}`}>
         {t('prayerDetail.answeredOnLong', { date: fmtLongD(data.answered_at || data.created_at) })}
       </p>
@@ -486,7 +486,7 @@ export default function PrayerDetail() {
           la tiene: nadie más lo ve. */}
       {data.visibility !== 'private' && (
       <section className="card mt-4 p-4" aria-labelledby="praying-title">
-        <SectionLabel id="praying-title" inside className="mb-3">
+        <SectionLabel id="praying-title" className="mb-3">
           {t('prayerDetail.whoPrays')}
         </SectionLabel>
         <div className="flex items-center justify-between gap-3">
@@ -550,7 +550,7 @@ export default function PrayerDetail() {
 
       {(updates.length > 0 || isAuthor) && (
         <section className="card mt-4 p-4" aria-labelledby="updates-title">
-          <SectionLabel id="updates-title" inside className="mb-0">
+          <SectionLabel id="updates-title" className="mb-0">
             {t('prayerDetail.updates')}
           </SectionLabel>
 
@@ -628,7 +628,7 @@ export default function PrayerDetail() {
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 text-body font-semibold text-accent-ink"
+              className="-mb-1.5 mt-1.5 flex min-h-11 w-full items-center gap-1.5 text-body font-semibold text-accent-ink"
             >
               <PlusIcon size={17} /> {addUpdateLabel}
             </button>

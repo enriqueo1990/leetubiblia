@@ -243,7 +243,7 @@ export default function ShareImageSheet({
         )}
 
         <div>
-          <SectionLabel as="p" inside>{t('share.style')}</SectionLabel>
+          <SectionLabel as="p">{t('share.style')}</SectionLabel>
           <div className="grid grid-cols-2 gap-2">
             {styles.map((s) => {
               const active = s.id === variant
@@ -272,7 +272,7 @@ export default function ShareImageSheet({
         </div>
 
         <div>
-          <SectionLabel as="p" inside>{t('photo.format')}</SectionLabel>
+          <SectionLabel as="p">{t('photo.format')}</SectionLabel>
           <Segmented
             value={format}
             label={t('photo.format')}

@@ -5,6 +5,7 @@ import Avatars from '../../components/Avatars.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
+import { ROOM_LABEL } from './roomLabel.js'
 import CountTick from '../../components/CountTick.jsx'
 
 // Oración — visible para todos, con "Orar" inline. Una sola card agrupada
@@ -46,26 +47,27 @@ export default function GroupPrayers({
   return (
     <>
       <SectionLabel
-        className="mt-7 mb-0"
+        className={prayers.length > 0 ? 'mt-4 mb-0' : ROOM_LABEL}
         action={
-          // Enlace de sección: el relleno de acento queda para «Invitar» (una sola
+          // Enlace de sección: el relleno de acento queda para la lectura (una sola
           // acción primaria por pantalla). Sin pedidos, la tarjeta vacía ya invita.
           prayers.length > 0 ? (
             <button
               type="button"
               onClick={onAddPrayer}
               disabled={!online}
+              aria-label={t('groupDetail.sharePrayerAria')}
               className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-label font-medium disabled:opacity-45 text-accent-ink"
             >
-              <PlusIcon size={16} /> {t('groupDetail.sharePrayerAria')}
+              <PlusIcon size={16} /> {t('groupDetail.addPrayer')}
             </button>
           ) : null
         }
       >
-        {t('nav.oracion')}
+        {t('groupDetail.wePray')}
       </SectionLabel>
       {prayers.length === 0 ? (
-        <button type="button" onClick={onAddPrayer} disabled={!online} className="card mt-3 flex w-full items-center gap-3 p-4 text-left disabled:opacity-60">
+        <button type="button" onClick={onAddPrayer} disabled={!online} className="card flex w-full items-center gap-3 p-4 text-left disabled:opacity-60">
           <span
             className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-accent-ink bg-accent-tint"
             aria-hidden="true"
@@ -81,7 +83,7 @@ export default function GroupPrayers({
         </button>
       ) : (
         <>
-          <ul className="card mt-3 divide-y divide-hairline">
+          <ul className="card divide-y divide-hairline">
             {(expanded ? prayers : prayers.slice(0, LIMIT)).map((p, i) => (
               <li
                 key={p.id}
@@ -110,7 +112,7 @@ export default function GroupPrayers({
                   )}
                 </button>
                 <div className="flex items-center justify-between gap-3 px-4 pb-4">
-                  <div className="flex min-w-0 items-center gap-1.5 text-caption text-ink-soft">
+                  <div className="flex min-w-0 items-center gap-1.5 text-label text-ink-soft">
                     <span className="min-w-0 truncate">{p.author_name ?? t('common.someone')} ·</span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {p.intercessors.length > 0 && (
@@ -126,7 +128,7 @@ export default function GroupPrayers({
                     </span>
                   </div>
                   {p.user_id === user?.id ? (
-                    <span className="shrink-0 text-caption text-ink-soft">{t('groupDetail.yourPrayer')}</span>
+                    <span className="shrink-0 text-label text-ink-soft">{t('groupDetail.yourPrayer')}</span>
                   ) : interceding(p) ? (
                     <button
                       type="button"
@@ -177,7 +179,7 @@ export default function GroupPrayers({
               }}
               className="mt-2 inline-flex min-h-11 items-center text-meta font-semibold text-accent-ink"
             >
-              {t('groupDetail.seeRemaining', { count: hidden })} ↓
+              {t('groupDetail.seeAllPrayers', { count: prayers.length })} ↓
             </button>
           )}
         </>

@@ -162,7 +162,7 @@ export default function Lideres() {
           [
             'Invitá a tu gente',
             <>
-              Tocá <b>«Invitar»</b> y mandá el link al chat del grupo.
+              Tocá <b>«Invitar a alguien»</b> y mandá el link al chat del grupo.
             </>,
           ],
         ]}
@@ -185,8 +185,8 @@ export default function Lideres() {
           [
             'Se suma al plan del grupo',
             <>
-              En el grupo toca <b>«Leer este plan con el grupo»</b>. Si ya tenía su propio plan,
-              puede sumar este como lectura extra.
+              En el grupo toca <b>«Leer con el grupo»</b> y la lectura aparece en su pantalla Hoy. Si
+              ya tenía su propio plan, sigue igual.
             </>,
           ],
           [
@@ -199,7 +199,7 @@ export default function Lideres() {
           [
             'Cada día, lee y marca',
             <>
-              Lee en su Biblia los pasajes del día y toca <b>«Marcar como leído»</b>.
+              Lee en su Biblia los pasajes del día y toca <b>«Marcar como leído»</b> en el grupo, o la marca desde Hoy.
             </>,
           ],
         ]}
@@ -245,7 +245,7 @@ export default function Lideres() {
           </Week>
 
           <Week title="Solo para vos: a quién escribirle" demo={<PulsoLiderDemo width={380} />}>
-            Al final del grupo, con un candado, ves los últimos 7 días de lectura de cada
+            Tocá el engranaje del grupo. Ahí, con un candado, ves los últimos 7 días de lectura de cada
             uno. Sirve para mandarle un mensaje de ánimo a quien lo necesite esta semana.
           </Week>
         </div>

@@ -212,7 +212,10 @@ function criticalPrecacheFiles(bundle) {
       holds(chunk, (id) => CRITICAL_SCREENS.some((s) => id.endsWith(s))) ||
       // El onboarding (lazy en Gate.jsx) también: antes viajaba dentro de
       // PrivateRoot; sin red, una sesión vencida tiene que poder mostrar la bienvenida.
-      holds(chunk, (id) => id.includes('/src/screens/onboarding/'))
+      holds(chunk, (id) => id.includes('/src/screens/onboarding/')) ||
+      // Inglés y portugués (i18n/index.js los baja aparte): sin esto, quien usa la
+      // app en esos idiomas la vería en español al abrirla sin conexión.
+      holds(chunk, (id) => /\/src\/i18n\/(en|pt)\.json$/.test(id))
   )
   const hoy = chunks.find((chunk) => holds(chunk, (id) => id.endsWith('/src/screens/Hoy.jsx')))
   if (!hoy) throw new Error('[pwa-precache] No encuentro el chunk de Hoy en el bundle.')
@@ -493,6 +496,16 @@ export default defineConfig({
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'ltb-app-code',
+              // El fallback SPA de _redirects responde index.html con 200 a un chunk
+              // que ya no existe. Guardarlo como si fuera JS rompería esa pantalla.
+              plugins: [
+                {
+                  cacheWillUpdate: async ({ response }) =>
+                    response.ok && /javascript/.test(response.headers.get('content-type') || '')
+                      ? response
+                      : null,
+                },
+              ],
               expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },

@@ -14,7 +14,7 @@
 // Catálogo curado. Para sumar un material: agregá el JSON en src/data/materials/ y
 // una entrada acá. `load` difiere la descarga del contenido hasta que se necesita.
 // `unit` nombra cada entrada en la UI ("Pregunta 3 de 107", "Artículo 3 de 37"):
-//   'question' (default) · 'article' · 'item' (solo el número: para materiales
+//   'question' (default) · 'article' · 'item' ("Lectura 3 de 59": para materiales
 //   cuya numeración propia no coincide con la corrida 1..N, como Dort, que
 //   reinicia los artículos en cada cabeza de doctrina) · 'day' (la fecha).
 // `total`: cantidad de entradas, para mostrarla sin descargar el JSON (el test de
@@ -245,7 +245,7 @@ function unitKeys(slug) {
   return UNIT_KEYS[getMaterial(slug)?.unit] ?? UNIT_KEYS.question
 }
 
-// "Pregunta 3 de 107" / "Artículo 3 de 37" / "3 de 59" / "12 de octubre", según
+// "Pregunta 3 de 107" / "Artículo 3 de 37" / "Lectura 3 de 59" / "12 de octubre", según
 // el material.
 export function entryOfLabel(t, slug, n, total, locale) {
   if (getMaterial(slug)?.unit === 'day') return calendarDateLabel(n, locale)

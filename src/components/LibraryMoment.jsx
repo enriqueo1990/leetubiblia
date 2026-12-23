@@ -56,7 +56,7 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
           </>
         ) : (
           <>
-            <p className="text-label font-semibold uppercase tracking-[0.12em] text-accent-ink">
+            <p className="eyebrow text-accent-ink">
               {t('library.momentKicker', { count: streak })}
             </p>
             <h3 id="library-moment-title" className="mt-1 text-callout font-semibold leading-snug text-ink">

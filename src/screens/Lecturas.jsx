@@ -2,20 +2,17 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
-import { useTodayExtras } from '../lib/todayExtras.js'
 import { activeMaterials } from '../lib/materials.js'
 import { planName } from '../lib/planLabels.js'
 import BackLink from '../components/BackLink.jsx'
-import EmptyState from '../components/EmptyState.jsx'
 import RetryError from '../components/RetryError.jsx'
-import TodayExtraRows from '../components/TodayExtraRows.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
-import { BookIcon, RowChevron } from '../components/icons.jsx'
+import { RowChevron } from '../components/icons.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 // Lecturas — hub de segundo anillo colgado de Hoy. Reúne en un solo lugar todo
-// lo que se LEE: el plan activo (y cambiarlo), las otras lecturas de hoy (grupos
-// que seguís + materiales activos) y el catálogo de materiales. Antes Planes y
+// lo que se LEE: el plan activo (y cambiarlo) y la Biblioteca. Las otras lecturas
+// de hoy viven en Hoy, no se repiten acá. Antes Planes y
 // Materiales colgaban de Ajustes, donde nadie busca "cambiar de plan": eso es
 // contenido, no configuración. No es pestaña: el mapa primario sigue en 4 y Hoy
 // sigue siendo la cara de la app; se llega acá tocando el plan en Hoy.
@@ -44,7 +41,6 @@ export default function Lecturas() {
   const { t } = usePreferences()
   const { profile } = useAuth()
   const r = useReading()
-  const extras = useTodayExtras()
   const from = { to: '/lecturas', label: t('nav.lecturas') }
   const materialsCount = activeMaterials(profile).length
   const duration = r.plan?.duration_days ?? null
@@ -54,8 +50,7 @@ export default function Lecturas() {
       <BackLink to="/" label={t('nav.hoy')} />
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('nav.lecturas')}</h1>
 
-      {/* Orden: Tu plan → También hoy → Materiales (primero lo que se lee hoy, el
-          catálogo al final). Una sola columna también en desktop: dos columnas en
+      {/* Orden: Tu plan → Biblioteca. Una sola columna también en desktop: dos columnas en
           ~620px truncaban los nombres de las filas. */}
       <div>
         <div>
@@ -81,7 +76,6 @@ export default function Lecturas() {
                         ? t('lecturas.planMeta', {
                             day: r.displayDay,
                             total: duration,
-                            percent: r.percent,
                           })
                         : null}
                   </span>
@@ -107,34 +101,6 @@ export default function Lecturas() {
         </div>
 
         <div>
-          {/* ── También hoy ───────────────────────────────────────────── */}
-          <SectionLabel className="mt-7">{t('hoy.alsoToday')}</SectionLabel>
-          {extras.loading && <SkeletonRows count={3} twoLine />}
-          {!extras.loading && extras.rows.length === 0 && extras.error && (
-            <RetryError message={t('hoy.extrasLoadError')} onRetry={extras.retry} />
-          )}
-          {!extras.loading && extras.rows.length === 0 && !extras.error && (
-            <EmptyState icon={<BookIcon size={32} />} text={t('hoy.extrasEmpty')}>
-              <Link
-                to="/materiales"
-                state={{ from }}
-                className="btn btn-secondary inline-block px-8"
-              >
-                {t('library.cardCta')}
-              </Link>
-            </EmptyState>
-          )}
-          {!extras.loading && extras.rows.length > 0 && (
-            <div className="card divide-y divide-hairline">
-              <TodayExtraRows rows={extras.rows} from={from} />
-            </div>
-          )}
-          {!extras.loading && extras.rows.length > 0 && extras.error && (
-            <RetryError message={t('hoy.extrasLoadError')} onRetry={extras.retry} />
-          )}
-        </div>
-
-        <div>
           {/* ── Materiales ────────────────────────────────────────────── */}
           <SectionLabel className="mt-7">{t('nav.materiales')}</SectionLabel>
           <div className="card">
@@ -149,7 +115,7 @@ export default function Lecturas() {
               }
             />
           </div>
-          <p className="mt-2 px-1 text-label text-ink-soft">{t('lecturas.materialsHelp')}</p>
+          <p className="mt-2 text-label text-ink-soft">{t('lecturas.materialsHelp')}</p>
         </div>
       </div>
     </div>

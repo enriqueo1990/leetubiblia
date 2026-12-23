@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { fmtWeekdayDayMonth, fmtISODate, capitalize } from '../i18n/dates.js'
+import { fmtWeekdayDayMonth, fmtDate, fmtISODate, capitalize } from '../i18n/dates.js'
 import {
   getReflectionJournal,
   upsertReflection,
@@ -10,15 +10,19 @@ import {
   localDateISO,
   todayLocalISO,
 } from '../lib/db.js'
+import { passageLine } from '../lib/passageLine.js'
+import { BRAND_SERIF } from '../lib/brandFont.js'
 import { planName } from '../lib/planLabels.js'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ReflectionSheet from '../components/ReflectionSheet.jsx'
 import { PencilIcon } from '../components/icons.jsx'
+import SectionLabel from '../components/SectionLabel.jsx'
 
 // "Mi camino" — diario de reflexiones del usuario (Feature 1). Se renderiza dentro
 // de Progreso (segmento "Mi camino"). Las notas de hoy se editan/borran; las
+// (Un diario: por mes, con el pasaje que se leyó y las palabras en la serif.) Las
 // pasadas quedan selladas (solo lectura). Cross-plan, más recientes primero.
 const PAGE = 30
 
@@ -89,46 +93,59 @@ export default function Diario() {
     )
   }
 
+  // Un grupo por mes, en el orden en que vienen (lo último primero).
+  const months = []
+  for (const e of entries) {
+    const key = localDateISO(e.created_at).slice(0, 7)
+    if (months[months.length - 1]?.key !== key) months.push({ key, items: [] })
+    months[months.length - 1].items.push(e)
+  }
+  const monthLabel = (key) =>
+    fmtISODate(`${key}-01`, locale, { month: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })
+
   return (
     // En escritorio Progreso es ancha (grilla); las notas se leen en renglones de ~600 px.
-    <div className="mt-5 lg:max-w-content">
-      <ul className="space-y-3">
-        {entries.map((e) => {
-          const editable = isEditable(e)
-          return (
-            <li key={e.id}>
-              {/* La nota es el título: primero las palabras, la metadata como pie
-                  en voz baja (sin plan — se ve al abrir; sin mayúsculas de sección). */}
-              <button
-                type="button"
-                onClick={() => setSheet(e)}
-                className="card w-full p-4 text-left"
-              >
-                <span className="block text-callout leading-relaxed text-ink">{e.body}</span>
-                <span className="mt-2.5 flex items-center justify-between gap-3">
-                  <span className="block text-caption text-ink-soft">
-                    {t('diario.entryMeta', { date: fmtDay(e.created_at), day: e.day_number })}
+    <div className="mt-6 lg:max-w-content">
+      {months.map((m) => (
+        <section key={m.key} className="mb-7">
+          <SectionLabel>{monthLabel(m.key)}</SectionLabel>
+          <ul className="card divide-y divide-hairline">
+            {m.items.map((e) => (
+              <li key={e.id}>
+                <button type="button" onClick={() => setSheet(e)} className="w-full px-4 py-4 text-left">
+                  {/* Qué leíste y cuándo; después, tus palabras. */}
+                  <span className="flex items-baseline justify-between gap-3 text-label text-ink-soft">
+                    <span className="min-w-0 font-medium">
+                      {e.refs?.length ? passageLine(e.refs, locale) : t('planes.dayN', { n: e.day_number })}
+                    </span>
+                    <span className="shrink-0">
+                      {capitalize(fmtDate(e.created_at, locale, { weekday: 'short', day: 'numeric' }))}
+                    </span>
                   </span>
-                  {editable && (
-                    <span
-                      className="flex shrink-0 items-center gap-1 text-caption font-medium text-accent-ink"
-                    >
+                  <span
+                    className="mt-1.5 block whitespace-pre-line break-words text-[1.1875rem] leading-relaxed text-ink"
+                    style={{ fontFamily: BRAND_SERIF }}
+                  >
+                    {e.body}
+                  </span>
+                  {isEditable(e) && (
+                    <span className="mt-2 flex items-center gap-1 text-label font-medium text-accent-ink">
                       <PencilIcon size={13} />
                       {t('common.edit')}
                     </span>
                   )}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {hasMore && (
         <button
           type="button"
           onClick={loadMore}
-          className="mt-3 min-h-11 w-full text-center text-meta font-semibold text-accent-ink"
+          className="text-action mt-3 text-accent-ink"
         >
           {t('common.loadMore')}
         </button>

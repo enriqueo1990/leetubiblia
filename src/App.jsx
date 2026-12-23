@@ -16,7 +16,6 @@ if (typeof window !== 'undefined' && window.location.pathname === '/') importHoy
 const Hoy = lazy(importHoy)
 const Lecturas = lazy(importLecturas)
 const Progreso = lazy(importProgreso)
-const Recorrido = lazy(() => import('./screens/Recorrido.jsx'))
 const Planes = lazy(() => import('./screens/Planes.jsx'))
 const PlanDetail = lazy(() => import('./screens/PlanDetail.jsx'))
 const Oracion = lazy(importOracion)
@@ -24,6 +23,8 @@ const OrarAhora = lazy(() => import('./screens/OrarAhora.jsx'))
 const PrayerDetail = lazy(() => import('./screens/PrayerDetail.jsx'))
 const Grupos = lazy(importGrupos)
 const GroupDetail = lazy(() => import('./screens/GroupDetail.jsx'))
+const GroupPeople = lazy(() => import('./screens/GroupPeople.jsx'))
+const GroupManage = lazy(() => import('./screens/GroupManage.jsx'))
 const GroupTestimonies = lazy(() => import('./screens/GroupTestimonies.jsx'))
 const GroupReading = lazy(() => import('./screens/GroupReading.jsx'))
 const Join = lazy(() => import('./screens/Join.jsx'))
@@ -63,7 +64,8 @@ export default function App() {
               {/* Ruta vieja de "Ver todas": ahora vive en el hub de Lecturas. */}
               <Route path="hoy/lecturas" element={<Navigate to="/lecturas" replace />} />
               <Route path="progreso" element={<Progreso />} />
-              <Route path="recorrido" element={<Recorrido />} />
+              {/* Tu recorrido vive adentro de Progreso (2026-12-23). */}
+              <Route path="recorrido" element={<Navigate to="/progreso" replace />} />
               <Route path="planes" element={<Planes />} />
               <Route path="planes/:id" element={<PlanDetail />} />
               <Route path="oracion" element={<Oracion />} />
@@ -71,6 +73,8 @@ export default function App() {
               <Route path="oracion/:id" element={<PrayerDetail />} />
               <Route path="grupos" element={<Grupos />} />
               <Route path="grupos/:id" element={<GroupDetail />} />
+              <Route path="grupos/:id/personas" element={<GroupPeople />} />
+              <Route path="grupos/:id/administrar" element={<GroupManage />} />
               <Route path="grupos/:id/testimonios" element={<GroupTestimonies />} />
               <Route path="grupos/:id/lectura" element={<GroupReading />} />
               <Route path="join" element={<Join />} />

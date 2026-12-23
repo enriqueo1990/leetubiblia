@@ -1,13 +1,12 @@
-import { LockIcon } from '../../components/icons.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import StatTile from '../../components/StatTile.jsx'
-import SectionLabel from '../../components/SectionLabel.jsx'
 
-// Lo privado del líder en UNA sola card con separador interno (resumen +
+// Lo privado de quien lidera, en Administrar, en UNA sola card con separador interno (resumen +
 // semana): dos cajas gemelas apiladas eran ritmo monótono. Los miembros nunca
-// ven esta sección.
-export default function GroupPrivateStats({ stats, weekRows, answeredPct }) {
+// ven esta sección. Sin porcentaje de respondidos: que Dios responda no es una
+// meta del grupo.
+export default function GroupPrivateStats({ stats, weekRows }) {
   const { t } = usePreferences()
   const { user } = useAuth()
 
@@ -21,34 +20,10 @@ export default function GroupPrivateStats({ stats, weekRows, answeredPct }) {
   })
 
   return (
-    <div className="card mt-7 divide-y divide-hairline">
-      {stats && (
-        <div className="p-5">
-          <div className="flex items-center gap-1.5 text-ink-soft">
-            <LockIcon size={13} />
-            <SectionLabel inside className="mb-0">{t('groupDetail.summaryPrivate')}</SectionLabel>
-          </div>
-          <div className="mt-4 flex">
-            <StatTile bare accent value={stats.active} label={t('groupDetail.statActive')} />
-            <StatTile bare accent value={stats.answered} label={t('groupDetail.statAnswered')} />
-            <StatTile bare accent value={stats.praying_week} label={t('groupDetail.statPrayingWeek')} />
-          </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-alt">
-            <div className="h-full" style={{ width: `${answeredPct}%`, backgroundColor: 'var(--accent)' }} />
-          </div>
-          <p className="mt-2 text-caption text-ink-soft">{t('groupDetail.answeredPct', { pct: answeredPct })}</p>
-        </div>
-      )}
-
+    <div className="card divide-y divide-hairline">
       {weekRows.length > 0 && (
         <div className="p-5">
-          {/* «Solo vos lo ves» una sola vez por tarjeta: el primer bloque lo dice. */}
-          <div className="flex items-center gap-1.5 text-ink-soft">
-            {!stats && <LockIcon size={13} />}
-            <SectionLabel inside className="mb-0">
-              {stats ? t('groupDetail.weekLabel') : t('groupDetail.weekPrivate')}
-            </SectionLabel>
-          </div>
+          <h3 className="text-label font-semibold text-ink-soft">{t('groupDetail.weekLabel')}</h3>
           <div className="mt-4 space-y-2.5">
             {/* Header con la letra del día real de cada columna; "hoy" en acento. */}
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -57,7 +32,7 @@ export default function GroupPrivateStats({ stats, weekRows, answeredPct }) {
                 {weekDates.map((d, i) => (
                   <span
                     key={i}
-                    className="flex h-[18px] w-[18px] items-center justify-center text-[0.625rem] font-semibold"
+                    className="flex h-[18px] w-[18px] items-center justify-center text-label font-semibold"
                     style={{ color: i === 6 ? 'var(--accent-ink)' : 'var(--text-soft)' }}
                   >
                     {DAY_LETTERS[d.getDay()]}
@@ -95,7 +70,18 @@ export default function GroupPrivateStats({ stats, weekRows, answeredPct }) {
               )
             })}
           </div>
-          <p className="mt-3 text-caption text-ink-soft">{t('groupDetail.weekHint')}</p>
+          <p className="mt-3 text-label text-ink-soft">{t('groupDetail.weekHint')}</p>
+        </div>
+      )}
+
+      {stats && (
+        <div className="p-5">
+          <h3 className="text-label font-semibold text-ink-soft">{t('groupDetail.summary')}</h3>
+          <div className="mt-4 flex gap-4">
+            <StatTile bare accent value={stats.active} label={t('groupDetail.statActive')} />
+            <StatTile bare accent value={stats.answered} label={t('groupDetail.statAnswered')} />
+            <StatTile bare accent value={stats.praying_week} label={t('groupDetail.statPrayingWeek')} />
+          </div>
         </div>
       )}
     </div>

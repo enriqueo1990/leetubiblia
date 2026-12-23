@@ -88,7 +88,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
           }}
         >
           <div className="flex items-center justify-between px-5 pt-4">
-            <span className="text-caption font-semibold uppercase tracking-[0.12em] text-accent-ink">
+            <span className="eyebrow text-accent-ink">
               {t('whatsNew.kicker')}
             </span>
             {!last && (

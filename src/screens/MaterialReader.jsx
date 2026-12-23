@@ -546,7 +546,7 @@ export default function MaterialReader() {
             </h1>
             {content.author && <p className="mt-1.5 text-body text-ink-soft">{content.author}</p>}
             {coverCount && <p className="mt-1 text-label text-ink-soft">{coverCount}</p>}
-            {locale !== 'es' && <p className="mt-1 text-caption text-ink-soft">{t('materiales.inSpanish')}</p>}
+            {locale !== 'es' && <p className="mt-1 text-label text-ink-soft">{t('materiales.inSpanish')}</p>}
             <BookOrnament className="mt-5" />
           </div>
           <p className="sr-only">{t('materialReader.intro')}</p>
@@ -737,7 +737,7 @@ export default function MaterialReader() {
           recorre el texto. */}
       <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
         {saveError && (
-          <p className="pb-1 text-caption text-danger" role="alert">
+          <p className="pb-1 text-label text-danger" role="alert">
             {t('materialReader.saveError')}
           </p>
         )}
@@ -756,7 +756,7 @@ export default function MaterialReader() {
             <button
               type="button"
               onClick={() => setPick(null)}
-              className="block w-full py-2 text-center text-body font-medium text-ink-soft"
+              className="text-action text-ink-soft"
             >
               {t('common.cancel')}
             </button>
@@ -783,7 +783,7 @@ export default function MaterialReader() {
                 {t('materialReader.markedNote')}
               </p>
             )}
-            <div className="-mx-3 flex items-center gap-1">
+            <div className="-mx-3 flex items-center gap-1 lg:justify-center">
               {canPrev ? (
                 <button
                   type="button"

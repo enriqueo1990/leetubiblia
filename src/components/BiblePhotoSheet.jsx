@@ -163,7 +163,7 @@ export default function BiblePhotoSheet({ data, onClose }) {
             )}
           </div>
           <div>
-            <SectionLabel as="p" inside>{t('photo.layer')}</SectionLabel>
+            <SectionLabel as="p">{t('photo.layer')}</SectionLabel>
             <Segmented
               value={layer}
               onChange={setLayer}
@@ -172,7 +172,7 @@ export default function BiblePhotoSheet({ data, onClose }) {
             />
           </div>
           <div>
-            <SectionLabel as="p" inside>{t('photo.format')}</SectionLabel>
+            <SectionLabel as="p">{t('photo.format')}</SectionLabel>
             <Segmented
               value={format}
               onChange={setFormat}
@@ -184,7 +184,7 @@ export default function BiblePhotoSheet({ data, onClose }) {
             />
           </div>
           <div>
-            <SectionLabel as="p" inside>{t('photo.position')}</SectionLabel>
+            <SectionLabel as="p">{t('photo.position')}</SectionLabel>
             <Segmented
               value={position}
               onChange={setPosition}

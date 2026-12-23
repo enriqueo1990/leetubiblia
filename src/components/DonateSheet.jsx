@@ -51,7 +51,7 @@ export default function DonateSheet({ goal, fromGoal = false, title = null, onCl
   const { t, locale } = usePreferences()
   const goalBlock = goal ? (
     <section className="rounded-card p-4 bg-surface">
-      <p className="text-caption font-semibold uppercase tracking-wide text-ink-soft">{t('goal.eyebrow')}</p>
+      <p className="eyebrow text-ink-soft">{t('goal.eyebrow')}</p>
       <p className="mt-1 text-body leading-snug text-ink">
         {t('goal.text', { currency: goal.currency, target: money(goal.target, locale) })}
       </p>

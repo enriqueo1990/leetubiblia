@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
 import LaunchReady from './components/LaunchReady.jsx'
+import { importPrivateRoot } from './lib/privateRoot.js'
 
-const PrivateRoot = lazy(() => import('./PrivateRoot.jsx'))
+const PrivateRoot = lazy(importPrivateRoot)
 const Info = lazy(() => import('./screens/Info.jsx'))
 const Ayuda = lazy(() => import('./screens/Ayuda.jsx'))
 const Lideres = lazy(() => import('./screens/Lideres.jsx'))

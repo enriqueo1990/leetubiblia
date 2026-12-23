@@ -4,6 +4,9 @@
 // sepia se conmutan sin recompilar: solo cambian las variables en :root.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  // Tailwind lee un `if (!btn)` del código como la clase «!btn» y duplica las
+  // reglas de .btn con !important (y rompe sus `:not(.btn)`).
+  blocklist: ['!btn', '!card'],
   theme: {
     extend: {
       colors: {

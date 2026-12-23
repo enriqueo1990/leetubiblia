@@ -13,6 +13,13 @@ test('los pasos siguen lo elegido', () => {
   assert.deepEqual(myTimeSteps({ note: true, prayer: false, reflectionsEnabled: true }), ['prepare', 'read', 'note', 'done'])
 })
 
+test('con la lectura ya hecha arranca en lo que queda', () => {
+  const all = { note: true, prayer: true, reflectionsEnabled: true }
+  assert.deepEqual(myTimeSteps({ ...all, done: { read: true } }), ['note', 'pray', 'done'])
+  assert.deepEqual(myTimeSteps({ ...all, done: { read: true, note: true } }), ['pray', 'done'])
+  assert.deepEqual(myTimeSteps({ ...all, done: { read: true, note: true, prayer: true } }), ['done'])
+})
+
 test('sin el diario activo no se pide la nota', () => {
   assert.deepEqual(myTimeSteps({ note: true, prayer: true, reflectionsEnabled: false }), ['prepare', 'read', 'pray', 'done'])
 })

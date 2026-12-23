@@ -76,7 +76,7 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
         <button
           type="button"
           onClick={onClear}
-          className="mt-4 min-h-11 w-full text-center text-meta text-danger"
+          className="text-action mt-4 text-danger"
         >
           {t('groupDetail.clearPlan')}
         </button>

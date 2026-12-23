@@ -16,4 +16,6 @@ Réplica estática de las clases `.btn`, `.btn-primary`, `.btn-secondary` y `.bt
 - Alto mínimo `touch-target` (44 px); radio `radius-card`.
 - El texto del primario es BLANCO sobre `accent-action` (decisión tomada, 5,3–6,5:1 con los 8 acentos): no proponer cambiarlo.
 - La confirmación aparece en el botón mismo (el respiro al marcar leído), no en un toast aparte.
+- El texto de una acción es un **verbo** («Marcar leído»), sin ✓ y nunca en pasado: «✓ Ya leí» se leía como el resultado. El ✓ aparece recién al confirmar.
+- La salida callada debajo de un botón («Ahora no», «Eliminar») es `.text-action`: 15 px, 44 px de alto, todo el ancho; el color dice el tono.
 - No poner botones full-width permanentes arriba de una lista: la acción de pantalla va en el header (HeaderAction).

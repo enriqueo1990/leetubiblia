@@ -14,6 +14,7 @@ import {
 } from '../lib/db.js'
 import {
   enqueue,
+  discardPending,
   flushQueue,
   cacheReading,
   getCachedReading,
@@ -363,6 +364,7 @@ export function useReading() {
       try {
         if (shouldComplete) await markRead(user.id, planId, dayNumber, completedOn)
         else await unmarkRead(user.id, planId, dayNumber)
+        discardPending(user.id, { planId, dayNumber })
         // markRead/unmarkRead invalidan 'reading:' para las demás pantallas; la
         // copia de este hook es la más nueva y se vuelve a guardar (salvo que
         // haya otra marca después, que guardará la suya).

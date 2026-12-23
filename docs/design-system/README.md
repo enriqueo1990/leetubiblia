@@ -66,6 +66,8 @@ Escala (comparada con YouVersion en un iPhone real): pantalla `screen-title` 30 
 
 - Columna de lectura de `content-max` (600 px); en pantallas grandes crece el aire, no el contenido. Margen lateral `space-6` (24 px).
 - Padding de tarjeta `space-4`; entre tarjetas `space-3`; entre secciones `space-7`.
+- **Un solo borde izquierdo**: título, rótulos, notas y tarjetas empiezan en el mismo margen.
+- Filas que se deslizan de lado (filtros de Oración, estantes de la Biblioteca): `.scroll-row`, de borde a borde, con el último elemento cortado para que se note que sigue. En escritorio bajan de renglón.
 - Todo lo tocable mide al menos `touch-target` (44 px). Filas de lista, 56 px.
 - Radios (clases de Tailwind): `rounded-cover` (6) portadas chicas · `rounded-pill` (8) chips · `rounded-inner` (10) dentro de un riel o lista · `rounded-input` (14) campos y segmented · `rounded-card` (20) tarjetas y botones de bloque · `rounded-container` (24) hojas y diálogos · `rounded-full` avatares, HeaderAction y switch. No usar `rounded-[…px]` sueltos. Concéntricos: 14 − 4 = 10.
 - Elevación: una sola escala. `shadow-card` en tarjetas; `shadow-overlay` en hojas y diálogos. En oscuro, la separación es un filete claro.

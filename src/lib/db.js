@@ -127,24 +127,27 @@ export async function getCompletionMap(userId, planId) {
 // Se pagina de a 1000 (el tope de filas de PostgREST): con años de lecturas en
 // varios planes, cortar en silencio dejaría días leídos como no leídos.
 const PROGRESS_PAGE = 1000
-export async function getReadingProgress(userId, activePlanId) {
-  const fetchAll = async (cols) => {
-    const rows = []
-    for (let from = 0; ; from += PROGRESS_PAGE) {
-      const { data, error } = await supabase
-        .from('reading_progress')
-        .select(cols)
-        .eq('user_id', userId)
-        .order('plan_id')
-        .order('day_number')
-        .range(from, from + PROGRESS_PAGE - 1)
-      if (error) return { error }
-      rows.push(...data)
-      if (data.length < PROGRESS_PAGE) return { data: rows }
-    }
+async function fetchAllProgress(userId, cols) {
+  const rows = []
+  for (let from = 0; ; from += PROGRESS_PAGE) {
+    const { data, error } = await supabase
+      .from('reading_progress')
+      .select(cols)
+      .eq('user_id', userId)
+      .order('plan_id')
+      .order('day_number')
+      .range(from, from + PROGRESS_PAGE - 1)
+    if (error) return { error }
+    rows.push(...data)
+    if (data.length < PROGRESS_PAGE) return { data: rows }
   }
-  let { data, error } = await fetchAll('plan_id, day_number, completed_on')
-  if (missingCompletedOn(error)) ({ data, error } = await fetchAll('plan_id, day_number, completed_at'))
+}
+
+export async function getReadingProgress(userId, activePlanId) {
+  let { data, error } = await fetchAllProgress(userId, 'plan_id, day_number, completed_on')
+  if (missingCompletedOn(error)) {
+    ;({ data, error } = await fetchAllProgress(userId, 'plan_id, day_number, completed_at'))
+  }
   if (error) throw dbError(error)
   const completions = new Map()
   const otherDates = new Set()
@@ -281,7 +284,7 @@ export async function getCompletedPlans(userId) {
 // larga = máx entre la actual y la guardada en logros.
 export async function getYearStats(userId) {
   let [prog, comps, answered] = await Promise.all([
-    supabase.from('reading_progress').select('plan_id, completed_on').eq('user_id', userId),
+    fetchAllProgress(userId, 'plan_id, completed_on'),
     supabase.from('plan_completions').select('plan_id, days_read, longest_streak, completed_on').eq('user_id', userId),
     supabase
       .from('prayer_requests')
@@ -290,7 +293,7 @@ export async function getYearStats(userId) {
       .eq('status', 'answered'),
   ])
   if (missingCompletedOn(prog.error)) {
-    prog = await supabase.from('reading_progress').select('plan_id, completed_at').eq('user_id', userId)
+    prog = await fetchAllProgress(userId, 'plan_id, completed_at')
   }
   if (prog.error) throw dbError(prog.error)
   if (comps.error) throw dbError(comps.error)
@@ -301,13 +304,26 @@ export async function getYearStats(userId) {
     .filter((r) => r.completed_on)
   const dates = new Set(rows.map((r) => r.completed_on))
   const curStreak = longestStreak([...dates])
+  const total = totalDaysRead({ liveDates: dates, progressRows: rows, completions: comps.data ?? [] })
   const compStreak = Math.max(0, ...(comps.data ?? []).map((c) => c.longest_streak ?? 0))
   return {
-    totalDaysRead: totalDaysRead({ liveDates: dates, progressRows: rows, completions: comps.data ?? [] }),
+    totalDaysRead: total,
+    closedDays: total - dates.size, // de planes vueltos a empezar (ver useClosedDays)
     longestStreak: Math.max(curStreak, compStreak),
     plansCompleted: (comps.data ?? []).length,
     prayersAnswered: answered.count ?? 0,
   }
+}
+
+// Solo los días de planes vueltos a empezar. Casi nadie tiene un plan terminado:
+// en ese caso alcanza con una consulta mínima.
+export async function getClosedDays(userId) {
+  const { count, error } = await supabase
+    .from('plan_completions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+  if (error) throw dbError(error)
+  return count ? (await getYearStats(userId)).closedDays : 0
 }
 
 // ============================================================================
@@ -337,6 +353,41 @@ export async function getMyGroups(userId) {
     return groups.map((g) => ({ ...g, member_count: counts[g.id] || 0 }))
   }
   return groups
+}
+
+// Novedades de cada grupo para la lista: quiénes leyeron hoy (solo si vos también
+// compartís: el RPC es recíproco), pedidos de otros y testimonios de la última
+// semana. Devuelve { [groupId]: { iRead, othersRead, prayers, testimonies } }.
+// Es un extra: lo que no carga queda en cero, no rompe la lista.
+export async function getGroupsNews(userId, groupIds, { withReading = false } = {}) {
+  const news = Object.fromEntries(
+    groupIds.map((id) => [id, { iRead: false, othersRead: 0, prayers: 0, testimonies: 0 }])
+  )
+  if (!groupIds.length) return news
+  const since = new Date(Date.now() - 7 * 86400000).toISOString()
+  const shared = () =>
+    supabase
+      .from('prayer_requests')
+      .select('shared_group_id')
+      .in('shared_group_id', groupIds)
+      .eq('visibility', 'shared')
+      .neq('user_id', userId)
+  const [prayers, testimonies, ...readings] = await Promise.all([
+    shared().eq('status', 'active').gte('created_at', since),
+    shared().eq('status', 'answered').eq('testimony_shared', true).gte('answered_at', since),
+    ...(withReading ? groupIds.map((id) => getGroupReadingToday(id).catch(() => [])) : []),
+  ])
+  for (const p of prayers.data ?? []) news[p.shared_group_id].prayers++
+  for (const p of testimonies.data ?? []) news[p.shared_group_id].testimonies++
+  readings.forEach((rows, i) => {
+    const n = news[groupIds[i]]
+    for (const row of rows) {
+      if (!row.has_read) continue
+      if (row.user_id === userId) n.iRead = true
+      else n.othersRead++
+    }
+  })
+  return news
 }
 
 // Detalle de un grupo: datos + lista de miembros (con display_name vía 0004).
@@ -873,6 +924,19 @@ export async function getGroupTestimonies(groupId, userId, { limit = 50, before 
   return data.map((p) => ({ ...p, author_name: names[p.user_id] || null, reactions: rx ? rx.get(p.id) : null }))
 }
 
+// Cuántos testimonios tiene el grupo (mismos filtros que la lista), sin traerlos.
+export async function countGroupTestimonies(groupId) {
+  const { count, error } = await supabase
+    .from('prayer_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('shared_group_id', groupId)
+    .eq('visibility', 'shared')
+    .eq('status', 'answered')
+    .eq('testimony_shared', true)
+  if (error) throw dbError(error)
+  return count ?? 0
+}
+
 // Datos mínimos de un grupo (para encabezados; RLS permite ver mis grupos).
 export async function getGroup(groupId) {
   const { data, error } = await supabase
@@ -968,7 +1032,8 @@ export async function getFollowedGroupReadings(userId) {
       .from('reading_progress')
       .select('plan_id, day_number')
       .eq('user_id', userId)
-      .in('plan_id', planIds),
+      .in('plan_id', planIds)
+      .in('day_number', dayNumbers),
     supabase
       .from('plan_days')
       .select('plan_id, day_number, refs')
@@ -999,13 +1064,18 @@ export async function getFollowedGroupReadings(userId) {
 // La lectura del día de UN grupo, para su vista de lectura (/grupos/:id/lectura):
 // grupo + plan + día del calendario del grupo + refs + si ya lo marqué. Devuelve
 // null si el grupo no tiene plan (la vista vuelve al detalle del grupo).
-export async function getGroupReadingDay(groupId, userId) {
-  const { data: g, error } = await supabase
-    .from('groups')
-    .select('id, name, plan_id, plan_start_date')
-    .eq('id', groupId)
-    .single()
-  if (error) throw dbError(error)
+// `group` (opcional): el grupo ya cargado, para no volver a pedirlo.
+export async function getGroupReadingDay(groupId, userId, group = null) {
+  let g = group
+  if (!g) {
+    const { data, error } = await supabase
+      .from('groups')
+      .select('id, name, plan_id, plan_start_date')
+      .eq('id', groupId)
+      .single()
+    if (error) throw dbError(error)
+    g = data
+  }
   if (!g.plan_id || !g.plan_start_date) return null
 
   const day = dayNumberFor(g.plan_start_date)
@@ -1202,6 +1272,17 @@ export async function getReflectionJournal(userId, { limit = 30, before = null }
     ;({ data, error } = await build('id, plan_id, day_number, body, created_at, plan:reading_plans(name, slug)'))
   }
   if (error) throw dbError(error)
+  // El pasaje de cada nota: los días de plan, en una sola consulta. Si falla, el
+  // diario se ve igual, con «Día N».
+  const refs = new Map()
+  if (data.length) {
+    const days = await supabase
+      .from('plan_days')
+      .select('plan_id, day_number, refs')
+      .in('plan_id', [...new Set(data.map((r) => r.plan_id))])
+      .in('day_number', [...new Set(data.map((r) => r.day_number))])
+    for (const d of days.data ?? []) refs.set(`${d.plan_id}:${d.day_number}`, d.refs)
+  }
   return data.map((r) => ({
     id: r.id,
     plan_id: r.plan_id,
@@ -1209,6 +1290,7 @@ export async function getReflectionJournal(userId, { limit = 30, before = null }
     plan_slug: r.plan?.slug ?? null,
     day_number: r.day_number,
     cycle: r.cycle ?? 0,
+    refs: refs.get(`${r.plan_id}:${r.day_number}`) ?? null,
     body: r.body,
     created_at: r.created_at,
   }))
@@ -1250,31 +1332,21 @@ export async function getGroupActivePrayers(groupId, { limit = 200 } = {}) {
     .limit(limit)
   if (error) throw dbError(error)
 
-  const authorIds = [...new Set(data.map((p) => p.user_id))]
-  let names = {}
-  if (authorIds.length) {
-    const { data: profs, error: pe } = await supabase
-      .from('profiles')
-      .select('id, display_name')
-      .in('id', authorIds)
-    if (pe) throw pe
-    names = Object.fromEntries(profs.map((p) => [p.id, p.display_name]))
-  }
+  if (!data.length) return []
 
+  // Autores e intercesores se resuelven en una sola consulta de nombres.
+  const { data: ints } = await supabase
+    .from('prayer_intercessions')
+    .select('prayer_id, user_id')
+    .in('prayer_id', data.map((p) => p.id))
+  const names = await namesFor([...data.map((p) => p.user_id), ...(ints ?? []).map((i) => i.user_id)])
   const interByPrayer = {}
-  if (data.length) {
-    const { data: ints } = await supabase
-      .from('prayer_intercessions')
-      .select('prayer_id, user_id')
-      .in('prayer_id', data.map((p) => p.id))
-    const interNames = await namesFor((ints ?? []).map((i) => i.user_id))
-    for (const i of ints ?? []) {
-      ;(interByPrayer[i.prayer_id] ??= []).push({
-        user_id: i.user_id,
-        display_name: interNames[i.user_id] || null,
-        avatar_url: avatarOf(i.user_id),
-      })
-    }
+  for (const i of ints ?? []) {
+    ;(interByPrayer[i.prayer_id] ??= []).push({
+      user_id: i.user_id,
+      display_name: names[i.user_id] || null,
+      avatar_url: avatarOf(i.user_id),
+    })
   }
 
   return data.map((p) => ({

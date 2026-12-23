@@ -60,8 +60,15 @@ export function writeLocalMyTime(uid, prefs, storage = globalThis.localStorage) 
 
 // Los pasos del recorrido según lo que la persona eligió. La nota respeta
 // también el diario de la app (si lo apagó en Ajustes, no se le pide).
-export function myTimeSteps({ note, prayer, reflectionsEnabled }) {
-  return ['prepare', 'read', ...(note && reflectionsEnabled ? ['note'] : []), ...(prayer ? ['pray'] : []), 'done']
+// `done`: lo que ya estaba hecho al abrirlo. Con la lectura marcada no tiene sentido
+// «Antes de leer»: arranca en lo que queda.
+export function myTimeSteps({ note, prayer, reflectionsEnabled, done = {} }) {
+  return [
+    ...(done.read ? [] : ['prepare', 'read']),
+    ...(note && reflectionsEnabled && !done.note ? ['note'] : []),
+    ...(prayer && !done.prayer ? ['pray'] : []),
+    'done',
+  ]
 }
 
 // La invitación: a quien ya leyó algún día (no el primero), con la lectura de

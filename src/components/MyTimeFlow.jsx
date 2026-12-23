@@ -15,11 +15,12 @@ import useDialogFocus from '../hooks/useDialogFocus.js'
 // completa y sin apuro. Prepararse → leer en tu Biblia (la app muestra los
 // pasajes y espera) → una línea → orar por un pedido → cierre. La nota y la
 // oración son opcionales (Ajustes) y cada paso se puede saltar. Leer se marca al
-// tocar "Ya leí": si cerrás después, la lectura igual quedó.
+// tocar "Marcar como leído": si cerrás después, la lectura igual quedó.
 export default function MyTimeFlow({
   refs,
   doneToday,
   onMarkRead,
+  prayedToday = false,
   note,
   noteEditable,
   onSaveNote,
@@ -32,7 +33,9 @@ export default function MyTimeFlow({
   const { user } = useAuth()
   const { t, locale, bibleProvider } = usePreferences()
   // Una nota de un día pasado no se reescribe: ese paso no aplica.
-  const steps = myTimeSteps({ ...prefs, reflectionsEnabled: reflectionsEnabled && (!note || noteEditable) })
+  // Lo hecho se fija al abrir: marcar o anotar durante el recorrido no quita pasos.
+  const [alreadyDone] = useState(() => (doneToday ? { read: true, note: Boolean(note), prayer: prayedToday } : {}))
+  const steps = myTimeSteps({ ...prefs, reflectionsEnabled: reflectionsEnabled && (!note || noteEditable), done: alreadyDone })
   const [i, setI] = useState(0)
   const step = steps[i]
   const next = () => setI((n) => Math.min(n + 1, steps.length - 1))
@@ -126,7 +129,7 @@ export default function MyTimeFlow({
     </button>
   )
   const link = (label, onClick) => (
-    <button type="button" onClick={onClick} className="block min-h-11 w-full text-center text-body font-medium text-ink-soft">
+    <button type="button" onClick={onClick} className="text-action text-ink-soft">
       {label}
     </button>
   )
@@ -137,7 +140,7 @@ export default function MyTimeFlow({
     </h2>
   )
   const kicker = (text) => (
-    <p className="text-caption font-semibold uppercase tracking-[0.12em] text-accent-ink">
+    <p className="eyebrow text-accent-ink">
       {text}
     </p>
   )
@@ -165,7 +168,7 @@ export default function MyTimeFlow({
         <p className="mt-5 text-callout leading-relaxed text-ink-soft">{t('myTime.read.text')}</p>
       </>
     )
-    foot = btn(doneToday ? t('myTime.read.ctaDone') : t('myTime.read.cta'), read)
+    foot = btn(doneToday ? t('myTime.read.ctaDone') : t('hoy.markRead'), read)
   } else if (step === 'note') {
     content = (
       <>
@@ -239,7 +242,7 @@ export default function MyTimeFlow({
         <button
           type="button"
           onClick={onPhoto}
-          className="block min-h-11 w-full text-center text-body font-semibold text-accent-ink"
+          className="text-action text-accent-ink"
         >
           {t('photo.cta')}
         </button>

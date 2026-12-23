@@ -462,10 +462,52 @@
      achica cuando es largo). */
   .text-display-sm {
     font-family: "Newsreader", Georgia, "Times New Roman", serif;
-    font-size: 1.9375rem;
+    font-size: clamp(1.9375rem, 8.6vw, 2.125rem);
     font-weight: 500;
     letter-spacing: -0.3px;
     line-height: 1.2;
+  }
+
+  /* Rótulo en mayúsculas: el único estilo de encabezado chico (SectionLabel, los
+     «momentos» y los campos de formulario). El color lo pone cada uso. */
+  .eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+  }
+  /* Acción de texto a todo el ancho: la salida callada debajo de un botón («Ahora
+     no», «Cancelar», «Eliminar»). El color dice el tono: ink-soft, accent-ink o
+     danger. */
+  .text-action {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding-block: 8px;
+    text-align: center;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  /* Fila que se desliza de borde a borde (filtros, estantes): llega al filo de la
+     pantalla para que se note que sigue. En escritorio baja de renglón. */
+  .scroll-row {
+    display: flex;
+    margin-inline: -24px;
+    padding-inline: 24px;
+    scroll-padding-inline: 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .scroll-row {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow: visible;
+    }
   }
 
   /* Botones base — el sistema visual (§4.4 / Design Tokens) */
@@ -537,6 +579,68 @@
     color: var(--on-accent);
     border: 0;
     opacity: 0.8 !important;
+  }
+
+  /* ── Escritorio con mouse ────────────────────────────────────────
+     En el teléfono el botón va a todo el ancho y con 60 px, para el pulgar. Con
+     mouse alcanza con 44 px y el ancho de su texto: si no, pesa más que el
+     contenido. Una tablet ancha (puntero grueso) conserva el tamaño del
+     teléfono. Hojas, diálogos y el ingreso siguen a todo el ancho: son angostos
+     y viven fuera de .app-main (Layout).
+     Las utilidades de Tailwind se nombran con [class~=…]: como clase, .text-center
+     chocaría con el @apply de .btn. */
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    .btn.btn-primary,
+    .btn.btn-secondary,
+    .btn.btn-done {
+      padding: 9px 20px;
+      font-size: 1rem;
+      line-height: 1.5rem;
+    }
+    .app-main .btn:not([class~='flex-1']) {
+      width: fit-content;
+      min-width: 140px;
+      max-width: 100%;
+      margin-inline: auto;
+    }
+    .app-main .btn:not([class~='flex-1']):not([class~='flex']):not([class~='inline-block']) {
+      display: block;
+    }
+    /* Dentro de una tarjeta, y donde la pantalla lo pide, en línea con el texto. */
+    .app-main .card .btn:not([class~='flex-1']),
+    .app-main .btn.btn-start {
+      margin-inline: 0;
+    }
+    .app-main .card .btn:not([class~='flex-1']) ~ [class~='text-center']:not(.btn),
+    .app-main .btn-start ~ [class~='text-center']:not(.btn),
+    .app-main .card .btn:not([class~='flex-1']) ~ [class~='text-action'],
+    .app-main .btn-start ~ [class~='text-action'] {
+      text-align: left;
+    }
+
+    /* Lector: ‹ acción ›. Ancho fijo, para que las flechas no se corran al
+       cambiar el texto del botón. */
+    .app-main .action-inline .btn[class~='flex-1'] {
+      max-width: 280px;
+    }
+
+    /* Al pasar por encima, un aviso leve de que se puede tocar. */
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--accent-action) 88%, #000);
+      transition-duration: var(--dur-fast);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-alt);
+      transition-duration: var(--dur-fast);
+    }
+    a.card:hover,
+    button.card:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--surface) 60%, var(--surface-alt));
+    }
+    .app-main a:hover:not(.btn):not(.card):not(:active),
+    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']) {
+      opacity: 0.75;
+    }
   }
 
   /* Zona de acción sticky (móvil/tablet) — mismo cristal que la tab bar:

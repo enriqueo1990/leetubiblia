@@ -63,12 +63,8 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-greet{display:flex; justify-content:space-between; align-items:center; height:calc(36*var(--u)); font-size:calc(14*var(--u)); font-weight:500; color:var(--p-soft)}
 .in-sc-greet svg{width:calc(19*var(--u)); height:calc(19*var(--u)); fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round}
 .in-sc-card{background:var(--p-surface); border-radius:calc(18*var(--u)); box-shadow:var(--p-shadow); padding:calc(15*var(--u)) calc(16*var(--u)) calc(14*var(--u)); margin-top:calc(8*var(--u))}
-.in-sc-plan{display:flex; align-items:center; gap:calc(4*var(--u)); font-size:calc(17*var(--u)); font-weight:600; line-height:1.25}
+.in-sc-plan{display:flex; align-items:center; gap:calc(4*var(--u)); font-size:calc(14*var(--u)); font-weight:500; line-height:1.25; color:var(--p-soft)}
 .in-sc-plan svg{width:calc(14*var(--u)); height:calc(14*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:.8}
-.in-sc-dayrow{display:flex; justify-content:space-between; align-items:baseline; margin-top:calc(3*var(--u)); font-size:calc(13*var(--u)); color:var(--p-soft); font-variant-numeric:tabular-nums}
-.in-sc-streak{font-weight:600; color:var(--p-soft)}
-.in-sc-prog{margin-top:calc(11*var(--u)); height:calc(2*var(--u)); border-radius:2px; background:var(--p-hair); overflow:hidden}
-.in-sc-prog i{display:block; height:100%; width:3.8%; background:var(--p-accent); border-radius:2px; transition:width .7s var(--lk-ease)}
 .in-sc-hint{margin-top:calc(12*var(--u)); font-size:calc(12.5*var(--u)); line-height:1.5; color:var(--p-soft)}
 .in-sc-label{font-size:calc(11.5*var(--u)); font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--p-soft); padding-left:calc(2*var(--u)); margin-bottom:calc(7*var(--u))}
 .in-sc-rows{background:var(--p-surface); border-radius:calc(16*var(--u)); box-shadow:var(--p-shadow); overflow:hidden}
@@ -95,7 +91,8 @@ export const DEMO_CSS = FRAME_CSS + `
 /* Pantalla de Hoy: pasajes en la serif de la marca (libro en tinta, capítulo en acento) */
 .in-sc-pass{margin-top:calc(12*var(--u))}
 .in-sc-pass p{font:500 calc(31*var(--u))/1.2 var(--lk-serif); letter-spacing:-.01em; padding:calc(2*var(--u)) 0}
-.in-sc-pass p span{color:var(--p-ink-accent)}
+.in-sc-chs{display:flex; gap:calc(8*var(--u)); padding:calc(4*var(--u)) 0}
+.in-sc-chs span{display:flex; align-items:center; justify-content:center; min-width:calc(34*var(--u)); height:calc(34*var(--u)); padding:0 calc(9*var(--u)); border-radius:999px; background:color-mix(in srgb, var(--p-ink-accent) 12%, transparent); color:var(--p-ink-accent); font-weight:600; font-size:calc(14*var(--u))}
 .in-sc-extras{margin-top:calc(14*var(--u))}
 .in-sc-extras .in-sc-label{margin-bottom:calc(7*var(--u))}
 .in-sc-grow{padding-block:calc(10*var(--u))}
@@ -105,14 +102,10 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-grow .in-sc-meta{margin-left:auto; flex:none; font-size:calc(13*var(--u)); color:var(--p-soft); font-variant-numeric:tabular-nums}
 .in-sc-grow > span:first-child{flex:1; min-width:0}
 .in-sc-grow .in-sc-meta + .in-chev{margin-left:calc(6*var(--u))}
-.in-sc-mrow{padding:calc(12*var(--u)) calc(14*var(--u)); align-items:flex-start}
+.in-sc-mrow{padding:calc(8*var(--u)) calc(14*var(--u)); align-items:center}
 .in-sc-mrow > span:nth-child(2){flex:1; min-width:0}
-.in-sc-mrow b{font-size:calc(15*var(--u)); line-height:1.3}
-.in-sc-cover{flex:none; width:calc(40*var(--u)); height:calc(56*var(--u)); border-radius:calc(3*var(--u)) calc(7*var(--u)) calc(7*var(--u)) calc(3*var(--u)); background:#3B6A93; box-shadow:inset calc(3*var(--u)) 0 0 rgba(255,255,255,.18), 0 1px 3px rgba(28,28,30,.18)}
-.in-sc-mbar{display:flex; align-items:center; gap:calc(10*var(--u)); margin-top:calc(8*var(--u))}
-.in-sc-mbar i{display:block; flex:1; height:calc(3*var(--u)); border-radius:99px; background:var(--p-hair); position:relative; overflow:hidden}
-.in-sc-mbar i::after{content:""; position:absolute; inset:0 auto 0 0; width:var(--w, 20%); background:var(--p-accent); border-radius:99px}
-.in-sc-mbar em{font-style:normal; font-size:calc(12*var(--u)); color:var(--p-soft); font-variant-numeric:tabular-nums}
+.in-sc-mrow b{font-weight:500; font-size:calc(15*var(--u)); line-height:1.3}
+.in-sc-cover{flex:none; width:calc(28*var(--u)); height:calc(37*var(--u)); border-radius:calc(2*var(--u)) calc(4*var(--u)) calc(4*var(--u)) calc(2*var(--u)); background:#3B6A93; box-shadow:inset calc(3*var(--u)) 0 0 rgba(255,255,255,.18), 0 1px 3px rgba(28,28,30,.18)}
 
 /* Detalle de grupo: cabecera, «Hoy» del grupo, plan y pedidos */
 .in-sc-back{display:flex; align-items:center; height:calc(34*var(--u)); font-size:calc(14*var(--u)); font-weight:500; color:var(--p-ink-accent)}
@@ -121,14 +114,12 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-title{display:flex; align-items:center; gap:calc(6*var(--u)); min-width:0; font-size:calc(26*var(--u)); font-weight:700; letter-spacing:-.02em; line-height:1.15}
 .in-sc-title span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .in-sc-title svg{flex:none; width:calc(16*var(--u)); height:calc(16*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.55}
-.in-sc-fab{flex:none; width:calc(44*var(--u)); height:calc(44*var(--u)); border-radius:50%; background:var(--accent-action); color:#fff; display:grid; place-items:center}
-.in-sc-fab svg{width:calc(18*var(--u)); height:calc(18*var(--u)); fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.in-sc-gear{flex:none; color:var(--p-soft)}
+.in-sc-gear svg{display:block; width:calc(22*var(--u)); height:calc(22*var(--u))}
+.in-sc-readers{display:flex; align-items:center; gap:calc(8*var(--u)); margin-top:calc(12*var(--u)); font-size:calc(15*var(--u))}
+.in-sc-kv{display:flex; justify-content:space-between; gap:calc(12*var(--u)); padding:calc(13*var(--u)) calc(16*var(--u)); font-size:calc(15*var(--u))}
+.in-sc-kv em{font-style:normal; color:var(--p-soft); text-align:right}
 .in-sc-meta2{margin-top:calc(6*var(--u)); font-size:calc(14*var(--u)); color:var(--p-soft)}
-.in-sc-pulse{margin-top:calc(16*var(--u)); padding:calc(14*var(--u)) calc(16*var(--u)) calc(15*var(--u)); border-radius:calc(20*var(--u)); background:color-mix(in srgb, var(--p-accent) 15%, transparent); border:1px solid var(--p-accent)}
-.in-sc-pulse .in-sc-sl{color:var(--p-ink-accent); padding:0}
-.in-sc-pulse div{display:flex; align-items:center; gap:calc(10*var(--u)); margin-top:calc(10*var(--u)); font-size:calc(15*var(--u))}
-.in-sc-pulse div svg{width:calc(18*var(--u)); height:calc(18*var(--u)); fill:none; stroke:var(--p-ink-accent); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none}
-.in-sc-pulse b{font-weight:700}
 .in-sc-sec{display:flex; align-items:center; justify-content:space-between; gap:calc(8*var(--u)); margin-top:calc(18*var(--u)); min-height:calc(24*var(--u)); padding-inline:calc(4*var(--u))}
 .in-sc-sl{font-size:calc(13*var(--u)); font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--p-soft); line-height:1.2}
 .in-sc-act{display:inline-flex; align-items:center; gap:calc(3*var(--u)); font-size:calc(13*var(--u)); font-weight:500; color:var(--p-ink-accent); white-space:nowrap}
@@ -151,13 +142,6 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-pill.in-on{display:inline-flex; align-items:center; gap:calc(4*var(--u)); background:none; padding-inline:0}
 .in-sc-pill.in-on svg{width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
 
-.in-sc-mem{display:flex; align-items:center; gap:calc(12*var(--u)); padding:calc(10*var(--u)) calc(16*var(--u))}
-.in-sc-mem .in-ava{flex:none; width:calc(40*var(--u)); height:calc(40*var(--u)); border-radius:50%; display:grid; place-items:center; font-size:calc(15*var(--u)); font-weight:600; color:var(--p-ink-accent); background:color-mix(in srgb, var(--p-accent) 15%, var(--p-surface))}
-.in-sc-mem > span:nth-child(2){flex:1; min-width:0; font-size:calc(16*var(--u)); line-height:1.25}
-.in-sc-mem small{display:block; margin-top:calc(1*var(--u)); font-size:calc(13*var(--u)); color:var(--p-soft)}
-.in-sc-mem em{font-style:normal; color:var(--p-soft)}
-.in-sc-chip{display:inline-flex; align-items:center; gap:calc(4*var(--u)); padding:calc(5*var(--u)) calc(10*var(--u)); border-radius:99px; background:color-mix(in srgb, var(--p-accent) 15%, transparent); color:var(--p-ink-accent); font-size:calc(12*var(--u)); font-weight:500; white-space:nowrap; line-height:1}
-.in-sc-chip svg{width:calc(13*var(--u)); height:calc(13*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
 
 /* Pulso del líder: resumen y semana, solo para quien lidera */
 .in-sc-lock{display:flex; align-items:center; gap:calc(6*var(--u)); color:var(--p-soft)}
@@ -167,8 +151,6 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-stats div{flex:1; min-width:0}
 .in-sc-stats b{display:block; font-size:calc(30*var(--u)); font-weight:700; line-height:1.1; letter-spacing:-.02em; color:var(--p-ink-accent); font-variant-numeric:tabular-nums}
 .in-sc-stats span{display:block; margin-top:calc(2*var(--u)); font-size:calc(12.5*var(--u)); line-height:1.25; color:var(--p-soft)}
-.in-sc-meter{margin-top:calc(14*var(--u)); height:calc(8*var(--u)); border-radius:99px; background:var(--p-alt); overflow:hidden}
-.in-sc-meter i{display:block; height:100%; width:40%; background:var(--p-accent)}
 .in-sc-note{margin-top:calc(8*var(--u)); font-size:calc(12*var(--u)); line-height:1.4; color:var(--p-soft)}
 .in-sc-week{margin-top:calc(14*var(--u)); display:grid; gap:calc(6*var(--u))}
 .in-sc-week + .in-sc-note{margin-top:calc(12*var(--u))}

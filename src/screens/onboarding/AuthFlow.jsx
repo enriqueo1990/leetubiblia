@@ -371,7 +371,7 @@ export default function AuthFlow() {
 
         <button
           type="button"
-          className="mt-4 min-h-11 w-full text-center text-body font-medium text-accent-ink"
+          className="text-action mt-4 text-accent-ink"
           onClick={() => {
             savePendingPlan({ skipped: true })
             recordFunnel('ob_plan_chosen', { skipped: true })

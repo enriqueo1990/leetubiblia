@@ -3,7 +3,8 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import BackLink from '../components/BackLink.jsx'
-import { getPlans } from '../lib/db.js'
+import { getPlans, todayLocalISO } from '../lib/db.js'
+import { sortBySeason } from '../lib/seasons.js'
 import { DOOR_ORDER, planDoor } from '../lib/planCatalog.js'
 import PlanCard from '../components/PlanCard.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -41,7 +42,8 @@ export default function Planes() {
   const sections = DOOR_ORDER.map((door) => ({
     key: door,
     label: t(`planes.door.${door}`),
-    plans: availablePlans.filter((p) => planDoor(p.slug) === door),
+    // Las temporadas, por calendario: primero la que está en curso o llega antes.
+    plans: sortBySeason(availablePlans.filter((p) => planDoor(p.slug) === door), todayLocalISO()),
   }))
 
   function planCard(p, active = false) {
@@ -68,13 +70,13 @@ export default function Planes() {
         {activePlan && (
           <section>
             <SectionLabel>{t('planes.yourPlan')}</SectionLabel>
-            {planCard(activePlan, true)}
+            <div className="card card-active">{planCard(activePlan, true)}</div>
           </section>
         )}
         {sections.filter((section) => section.plans.length > 0).map((section) => (
           <section key={section.key} className="pt-3">
             <SectionLabel>{section.label}</SectionLabel>
-            <div className="space-y-3">{section.plans.map((p) => planCard(p))}</div>
+            <div className="card divide-y divide-hairline">{section.plans.map((p) => planCard(p))}</div>
           </section>
         ))}
       </div>

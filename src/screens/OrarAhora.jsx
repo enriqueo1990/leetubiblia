@@ -287,7 +287,7 @@ export default function OrarAhora() {
         <div className="prayer-card-enter flex flex-1 flex-col justify-center py-7 lg:mx-auto lg:w-full lg:max-w-[440px]">
           <article className="card flex min-h-[360px] flex-col items-center justify-center px-6 py-7 text-center">
             <div className="flex flex-col items-center justify-center gap-5">
-              <p className="text-caption font-semibold uppercase tracking-wide text-accent-ink">
+              <p className="eyebrow text-accent-ink">
                 {t('orar.groupsPrompt.eyebrow')}
               </p>
               <div className="mx-auto max-w-[340px] space-y-3">
@@ -332,7 +332,7 @@ export default function OrarAhora() {
           {/* Lo que marqué respondido en esta ronda: contar cómo, cuando quiera. */}
           {answeredHere.length > 0 && (
             <div className="mt-7 w-full max-w-[360px] text-left">
-              <p className="mb-2 px-1 text-label font-semibold uppercase tracking-wide text-ink-soft">
+              <p className="mb-2 eyebrow text-ink-soft">
                 {t('orar.done.answeredLabel')}
               </p>
               <ul className="card divide-y divide-hairline">
@@ -433,7 +433,7 @@ export default function OrarAhora() {
         className="prayer-card-enter flex flex-1 flex-col justify-center gap-3 py-7 lg:mx-auto lg:w-full lg:max-w-[440px]"
       >
         {eyebrow && (
-          <p className="text-center text-caption font-semibold uppercase tracking-wide text-accent-ink">
+          <p className="text-center eyebrow text-accent-ink">
             {eyebrow}
           </p>
         )}
@@ -463,13 +463,13 @@ export default function OrarAhora() {
               {p.latest_update && (
                 <div className="mx-auto max-w-[330px] pt-2">
                   <div className="mx-auto mb-4 h-px w-12 bg-hairline"  />
-                  <p className="text-label font-semibold uppercase tracking-wide text-ink-soft">
+                  <p className="eyebrow text-ink-soft">
                     {t('prayerDetail.updates')}
                   </p>
                   <p className="mt-2 whitespace-pre-line text-body leading-relaxed text-ink-soft">
                     {p.latest_update.body}
                   </p>
-                  <p className="mt-2 text-caption text-ink-soft">
+                  <p className="mt-2 text-label text-ink-soft">
                     {fmtD(p.latest_update.created_at)}
                   </p>
                 </div>
@@ -554,7 +554,7 @@ export default function OrarAhora() {
               type="button"
               onClick={() => advance(null, 'skip')}
               disabled={leaving}
-              className="mt-1 block min-h-11 w-full text-center text-body font-medium text-ink-soft"
+              className="text-action mt-1 text-ink-soft"
             >
               {t('orar.skip')}
             </button>

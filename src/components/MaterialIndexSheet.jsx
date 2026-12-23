@@ -47,7 +47,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
     <Sheet title={t('materialReader.index')} onCancel={onClose} closeRef={closeRef}>
       {/* Sin esta línea, las entradas futuras apagadas parecen un error. */}
       {frontier < content.total && (
-        <p className="mb-4 px-1 text-label leading-snug text-ink-soft">{t('materialReader.indexLockedHint')}</p>
+        <p className="mb-4 text-label leading-snug text-ink-soft">{t('materialReader.indexLockedHint')}</p>
       )}
       {Array.isArray(content.intro) && content.intro.length > 0 && (
         <div className="mb-6">

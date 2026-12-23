@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useLocation, useParams, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead } from '../lib/db.js'
+import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, followGroupPlan } from '../lib/db.js'
 import { firstUnreadDay } from '../lib/dateMath.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
@@ -32,7 +32,11 @@ export default function PlanDetail() {
   const [days, setDays] = useState(null)
   const [loadError, setLoadError] = useState(false)
   const [windowStart, setWindowStart] = useState(1)
-  const [resumeDay, setResumeDay] = useState(null)
+  // Desde un grupo que lee este plan: hacerlo tu plan arranca en su mismo día.
+  const { state } = useLocation()
+  const fromGroup = state?.group ?? null
+  const [resumeDay, setResumeDay] = useState(fromGroup?.day > 1 ? fromGroup.day : null)
+  const resumeOnArrival = fromGroup?.day > 1
   const [confirm, setConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false) // mirando si el plan ya tiene avance
@@ -113,6 +117,11 @@ export default function PlanDetail() {
       setSaveFailed(true)
       return
     }
+    // Ya es tu plan principal: seguirlo además como lectura del grupo lo
+    // duplicaría en Hoy.
+    if (fromGroup?.following && (resumeDay ?? 1) === fromGroup.day) {
+      followGroupPlan(fromGroup.id, false).catch(() => {})
+    }
     // Engancharse a mitad de plan: dar por leídos los días anteriores (1..N−1).
     // El plan ya quedó activo; si esto falla se avisa en vez de dejar un atraso
     // falso sin explicación.
@@ -190,13 +199,15 @@ export default function PlanDetail() {
         <p className="mt-3 text-callout text-ink-soft">{planDescription(t, plan)}</p>
       )}
 
-      {/* Engancharse a un plan ya empezado (solo si aún no es el activo) */}
-      {!isActive && plan && (
+      {/* Engancharse a un plan ya empezado es la excepción: un enlace debajo del
+          botón, que abre el día (abierto de entrada si se llega desde un grupo). */}
+      {!isActive && plan && resumeDay != null && (
         <div className="mt-5">
           <ResumeFromDay
             durationDays={plan.duration_days}
             day={resumeDay}
             onChange={setResumeDay}
+            focusOnMount={!resumeOnArrival}
           />
         </div>
       )}
@@ -207,10 +218,15 @@ export default function PlanDetail() {
         onClick={onActivateClick}
         disabled={saving || checking}
         aria-busy={saving || checking}
-        className={`btn mt-5 ${isActive ? 'btn-secondary' : 'btn-primary'}`}
+        className={`btn btn-start mt-5 ${isActive ? 'btn-secondary' : 'btn-primary'}`}
       >
         {isActive ? t('planes.goToday') : saving ? t('planes.activating') : t('planes.useThisPlan')}
       </button>
+      {!isActive && plan && resumeDay == null && (
+        <button type="button" onClick={() => setResumeDay(1)} className="text-action mt-1 text-ink-soft">
+          {t('resume.alreadyReadingQ')}
+        </button>
+      )}
       {saveFailed && !confirm && <InlineError message={t('common.saveError')} className="mt-2 text-center" />}
       {previousFailed && <InlineError message={t('planes.markPreviousError')} className="mt-2 text-center" />}
       {isActive && (
@@ -275,7 +291,7 @@ export default function PlanDetail() {
               }
             >
               <span
-                className="w-14 shrink-0 whitespace-nowrap pt-0.5 text-caption font-semibold uppercase tabular-nums tracking-wide"
+                className="w-16 shrink-0 whitespace-nowrap pt-0.5 text-label font-semibold uppercase tabular-nums tracking-wide"
                 style={{ color: isCurrent || read ? 'var(--accent-ink)' : 'var(--text-soft)' }}
               >
                 {t('planes.dayN', { n: d.day_number })}

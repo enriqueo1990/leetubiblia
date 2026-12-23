@@ -1,5 +1,7 @@
+import { Fragment } from 'react'
 import { DEMO_CSS } from './demoStyles.js'
 import { PS_CSS } from './phoneShotStyles.js'
+import { GearIcon } from '../components/icons.jsx'
 import { materialTheme } from '../lib/materialTheme.js'
 
 // Demos de pantalla para las landings: la app dibujada en HTML/CSS con datos de
@@ -63,16 +65,6 @@ const IconSliders = () => (
     <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
     <circle cx="16" cy="7" r="2" />
     <circle cx="8" cy="17" r="2" />
-  </Svg>
-)
-const IconPencil = () => (
-  <Svg>
-    <path d="M4 20l1-4L16.5 4.5a2 2 0 012.8 2.8L7.8 18.8 4 20zM14.5 6.5l3 3" />
-  </Svg>
-)
-const IconShare = () => (
-  <Svg>
-    <path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5" />
   </Svg>
 )
 const IconPlus = () => (
@@ -140,40 +132,38 @@ function DemoFrame({ alt, caption, time = '7:12', tab, width = 340, children }) 
 
 // ── Hoy ────────────────────────────────────────────────────────────────
 
-// Los pasajes del día en la serif de la marca: el libro en tinta y el capítulo en
-// el acento (PassageList). Son referencias: el texto queda en la Biblia de papel.
+// Los pasajes del día en la serif de la marca: la cita y, si son varios
+// capítulos, el libro con un botón por cada uno (PassageList). Son referencias: el texto queda en la Biblia de papel.
 function Passages({ refs }) {
   return (
     <div className="in-sc-pass">
-      {refs.map(([book, n]) => (
-        <p key={`${book}${n}`}>
-          {book} <span>{n}</span>
-        </p>
+      {refs.map(([book, ...chapters]) => (
+        <Fragment key={book}>
+          <p>
+            {book}
+            {chapters.length === 1 && ` ${chapters[0]}`}
+          </p>
+          {chapters.length > 1 && (
+            <div className="in-sc-chs">
+              {chapters.map((n) => (
+                <span key={n}>{n}</span>
+              ))}
+            </div>
+          )}
+        </Fragment>
       ))}
     </div>
   )
 }
 
-function ReadingCard({ plan, day, streak, pct, refs, hint }) {
+function ReadingCard({ plan, day, refs, hint }) {
   return (
     <div className="in-sc-card">
       <div className="in-sc-plan">
-        {plan}
+        {plan} · Día {day}
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 5l7 7-7 7" />
         </svg>
-      </div>
-      <div className="in-sc-dayrow">
-        <span>Día {day}</span>
-        {streak && (
-          <span className="in-sc-streak">
-            <span aria-hidden="true">✦ </span>
-            {streak}
-          </span>
-        )}
-      </div>
-      <div className="in-sc-prog" aria-hidden="true">
-        <i style={{ width: `${pct}%` }} />
       </div>
       <Passages refs={refs} />
       {hint && <p className="in-sc-hint">{hint}</p>}
@@ -218,17 +208,14 @@ function GroupRow({ name, refs, meta }) {
   )
 }
 
-// Fila de un material de la Biblioteca: su portada, el nombre y una barra de avance.
-function MaterialRow({ name, pct, meta, slug }) {
+// Fila de un material de la Biblioteca: su portada, el nombre y por dónde va.
+function MaterialRow({ name, meta, slug }) {
   return (
     <div className="in-sc-row in-sc-mrow">
       <span className="in-sc-cover" aria-hidden="true" style={{ background: materialTheme(slug).c }} />
       <span>
         <b>{name}</b>
-        <span className="in-sc-mbar" style={{ '--w': `${pct}%` }}>
-          <i />
-          <em>{meta}</em>
-        </span>
+        <small>{meta}</small>
       </span>
     </div>
   )
@@ -248,16 +235,14 @@ export function HoyConGruposDemo({ width }) {
         <ReadingCard
           plan="Cronológico"
           day={14}
-          streak="6 días seguidos"
-          pct={4}
-          refs={[['Génesis', 8], ['Génesis', 9], ['Génesis', 10], ['Génesis', 11]]}
+          refs={[['Génesis', 8, 9, 10, 11]]}
         />
         <div className="in-sc-extras">
           <p className="in-sc-label">También hoy</p>
           <div className="in-sc-rows">
             <GroupRow name="Grupo de los martes" refs="Proverbios 3" meta="Día 3 de 31" />
             <GroupRow name="Jóvenes" refs="Marcos 4" meta="Día 4 de 16" />
-            <MaterialRow slug="heidelberg" name="Catecismo de Heidelberg" pct={22} meta="28 de 129" />
+            <MaterialRow slug="heidelberg" name="Catecismo de Heidelberg" meta="Pregunta 28 de 129" />
           </div>
         </div>
       </div>
@@ -278,16 +263,15 @@ function Avatars({ initials }) {
   )
 }
 
-// La sala del grupo vista por quien lidera: el pulso de hoy, el plan en común y los
-// pedidos compartidos con «Estoy orando».
+// La sala del grupo vista por quien lidera: qué leemos hoy y por quién oramos.
 export function SalaGrupoDemo({ width }) {
   return (
     <DemoFrame
       width={width}
       tab={2}
       time="20:30"
-      caption="La sala del grupo: el pulso de hoy, el plan en común y la oración compartida."
-      alt="Sala del grupo de los martes: cinco personas, «Vos y 4 más leyeron hoy», el plan Proverbios en 31 días en el día 3 y dos pedidos de oración compartidos."
+      caption="La sala del grupo: qué leemos hoy y por quién oramos."
+      alt="Sala del grupo de los martes, de cinco personas que se juntan cada semana: la lectura de hoy, Proverbios 3, con «Vos y 4 más leyeron hoy», y dos pedidos de oración compartidos."
     >
       <div className="in-sc-body in-fade">
         <div className="in-sc-back">
@@ -299,46 +283,38 @@ export function SalaGrupoDemo({ width }) {
         <div className="in-sc-hd">
           <h2 className="in-sc-title">
             <span>Grupo de los martes</span>
-            <IconPencil />
           </h2>
-          <span className="in-sc-fab">
-            <IconShare />
+          <span className="in-sc-gear">
+            <GearIcon />
           </span>
         </div>
-        <p className="in-sc-meta2">5 caminando juntos · liderás el grupo</p>
-
-        <div className="in-sc-pulse">
-          <p className="in-sc-sl">Hoy</p>
-          <div>
-            <IconBook />
-            <span>Vos y 4 más leyeron hoy</span>
-          </div>
-          <div>
-            <IconHeart />
-            <span>
-              <b>2</b> orando · <b>3</b> pedidos activos
-            </span>
-          </div>
-        </div>
+        <p className="in-sc-meta2">5 personas · cada semana ›</p>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Plan del grupo</p>
-          <span className="in-sc-act">Cambiar</span>
+          <p className="in-sc-sl">Leemos hoy</p>
         </div>
         <div className="in-sc-c in-sc-pad">
-          <p className="in-sc-pt">Proverbios en 31 días</p>
-          <p className="in-sc-ps">Día 3 de 31</p>
+          <div className="in-sc-pass" style={{ marginTop: 0 }}>
+            <p>
+              Proverbios <span>3</span>
+            </p>
+          </div>
+          <p className="in-sc-ps">Día 3 de 31 · Proverbios en 31 días ›</p>
+          <p className="in-sc-readers">
+            <Avatars initials={['M', 'S', 'T', 'V']} />
+            Vos y 4 más leyeron hoy
+          </p>
           <p className="in-sc-ok">
             <IconCheck />
-            Lo estás leyendo con el grupo
+            Leído
           </p>
         </div>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Oración</p>
+          <p className="in-sc-sl">Oramos por</p>
           <span className="in-sc-act">
             <IconPlus />
-            Compartir un pedido
+            Pedido
           </span>
         </div>
         <div className="in-sc-c">
@@ -351,7 +327,7 @@ export function SalaGrupoDemo({ width }) {
                   Mateo ·
                   <Avatars initials={['S', 'T']} />2 orando
                 </span>
-                <span className="in-sc-pill">Estoy orando</span>
+                <span className="in-sc-pill">Orar</span>
               </div>
             </div>
           </div>
@@ -361,7 +337,7 @@ export function SalaGrupoDemo({ width }) {
               <p className="in-sc-pd">Esta semana le hacen unos estudios.</p>
               <div className="in-sc-pf">
                 <span>Sofía · nadie todavía</span>
-                <span className="in-sc-pill">Estoy orando</span>
+                <span className="in-sc-pill">Orar</span>
               </div>
             </div>
           </div>
@@ -380,8 +356,8 @@ const MEMBERS = [
   { name: 'Valentina', week: [1, 1, 1, 1, 1, 1, 1] },
 ]
 
-// Lo que ve solo quien lidera, más abajo en el grupo: el resumen de oración y la
-// lectura de los últimos siete días de cada miembro que la comparte.
+// Lo que ve solo quien lidera, en Administrar (el engranaje del grupo): la lectura
+// de los últimos siete días de cada miembro que la comparte y el resumen de oración.
 export function PulsoLiderDemo({ width }) {
   return (
     <DemoFrame
@@ -389,61 +365,37 @@ export function PulsoLiderDemo({ width }) {
       tab={2}
       time="20:31"
       caption="Solo para vos: los últimos siete días de lectura de cada miembro."
-      alt="Más abajo en el grupo, solo para quien lidera: un resumen de oración con tres pedidos activos y dos respondidos, y una grilla con los últimos siete días de lectura de Lucía, Mateo, Sofía, Tomás y Valentina."
+      alt="Administrar el grupo, solo para quien lidera: nombre, reunión, plan y código, y debajo una grilla con los últimos siete días de lectura de Lucía, Mateo, Sofía, Tomás y Valentina y un resumen de oración con tres pedidos activos y dos respondidos."
     >
       <div className="in-sc-body in-fade">
-        <div className="in-sc-sec" style={{ marginTop: 'calc(6*var(--u))' }}>
-          <p className="in-sc-sl">Miembros · 5</p>
+        <h2 className="in-sc-title" style={{ marginTop: 'calc(6*var(--u))' }}>
+          <span>Administrar</span>
+        </h2>
+        <div className="in-sc-sec">
+          <p className="in-sc-sl">El grupo</p>
         </div>
         <div className="in-sc-c">
-          <div className="in-sc-mem">
-            <span className="in-ava">L</span>
-            <span>
-              Lucía <em>(vos)</em>
-              <small>Lidera el grupo</small>
-            </span>
-            <span className="in-sc-chip">
-              <IconCheck />
-              Leyó hoy
-            </span>
-          </div>
-          <div className="in-sc-mem">
-            <span className="in-ava">M</span>
-            <span>Mateo</span>
-            <span className="in-sc-chip">
-              <IconCheck />
-              Leyó hoy
-            </span>
-          </div>
+          {[
+            ['Nombre', 'Grupo de los martes'],
+            ['Reunión', 'cada semana'],
+            ['Plan', 'Proverbios en 31 días'],
+          ].map(([k, v]) => (
+            <div key={k} className="in-sc-kv">
+              <span>{k}</span>
+              <em>{v} ›</em>
+            </div>
+          ))}
         </div>
 
-        <div className="in-sc-c" style={{ marginTop: 'calc(18*var(--u))' }}>
-          <div className="in-sc-pad" style={{ padding: 'calc(18*var(--u)) calc(18*var(--u)) calc(16*var(--u))' }}>
-            <div className="in-sc-lock">
-              <IconLock />
-              <p className="in-sc-sl">Resumen · solo vos lo ves</p>
-            </div>
-            <div className="in-sc-stats">
-              <div>
-                <b>3</b>
-                <span>Pedidos activos</span>
-              </div>
-              <div>
-                <b>2</b>
-                <span>Respondidos</span>
-              </div>
-              <div>
-                <b>4</b>
-                <span>Orando esta semana</span>
-              </div>
-            </div>
-            <div className="in-sc-meter" aria-hidden="true">
-              <i />
-            </div>
-            <p className="in-sc-note">40% de los pedidos del grupo ya fueron respondidos.</p>
+        <div className="in-sc-sec">
+          <div className="in-sc-lock">
+            <IconLock />
+            <p className="in-sc-sl">Para acompañar</p>
           </div>
-          <div className="in-sc-pad" style={{ padding: 'calc(18*var(--u)) calc(18*var(--u)) calc(16*var(--u))' }}>
-            <p className="in-sc-sl">Lectura de la semana</p>
+        </div>
+        <div className="in-sc-c">
+          <div className="in-sc-pad">
+            <p className="in-sc-ps">Lectura de la semana</p>
             <div className="in-sc-week">
               <div className="in-sc-wr">
                 <span />
@@ -472,6 +424,23 @@ export function PulsoLiderDemo({ width }) {
             <p className="in-sc-note">
               Cada punto es un día en que esa persona marcó su lectura. Solo aparecen quienes comparten.
             </p>
+          </div>
+          <div className="in-sc-pad">
+            <p className="in-sc-ps">Oración del grupo</p>
+            <div className="in-sc-stats">
+              <div>
+                <b>3</b>
+                <span>Pedidos activos</span>
+              </div>
+              <div>
+                <b>2</b>
+                <span>Respondidos</span>
+              </div>
+              <div>
+                <b>4</b>
+                <span>Orando esta semana</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

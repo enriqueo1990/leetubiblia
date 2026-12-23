@@ -70,7 +70,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
         </button>
       }
     >
-      <label htmlFor="category-name" className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
+      <label htmlFor="category-name" className="mb-1.5 mt-4 block eyebrow text-ink-soft">
         {t('category.fieldName')}
       </label>
       <input
@@ -88,7 +88,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
 
       {parents.length > 0 && (
         <>
-          <p className="mb-1.5 mt-4 block text-label font-semibold uppercase tracking-wide text-ink-soft">
+          <p className="mb-1.5 mt-4 block eyebrow text-ink-soft">
             {t('category.fieldParent')}
           </p>
           {hasChildren ? (
@@ -118,7 +118,7 @@ export default function CategorySheet({ category, categories, presetParentId = n
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="mt-7 w-full py-3 text-center text-callout text-danger"
+          className="text-action mt-7 text-danger"
         >
           {t('category.delete')}
         </button>

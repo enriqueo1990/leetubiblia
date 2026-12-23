@@ -85,6 +85,7 @@ export default function PlanCatalog({
             durationDays={selectedPlan.duration_days}
             day={resumeDay}
             onChange={setResumeDay}
+            focusOnMount={initialResumeDay == null}
           />
         </div>
       )}

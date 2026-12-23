@@ -57,7 +57,7 @@ test('las filas pendientes van antes que las hechas', () => {
   assert.deepEqual(rows.map((r) => r.pending), [true, true, false])
 })
 
-test('la meta del material es "Pregunta N de M" y trae la pregunta', () => {
+test('la meta del material es "Pregunta N de M"', () => {
   const [row] = buildExtraRows({
     groupReadings: [],
     materials: [{ slug: 'keach', position: 4 }],
@@ -66,7 +66,6 @@ test('la meta del material es "Pregunta N de M" y trae la pregunta', () => {
     t,
   })
   assert.equal(row.item.meta, 'materialsToday.questionOf:{"n":4,"total":10}')
-  assert.equal(row.item.question, 'P4')
 })
 
 test('un material por fecha muestra la lectura de hoy y baja al final al marcarla', () => {
@@ -82,7 +81,7 @@ test('un material por fecha muestra la lectura de hoy y baja al final al marcarl
   const open = buildExtraRows({ ...base, materials: [{ slug: 'spurgeon-matutinas' }], profile })
   assert.deepEqual(open.map((r) => r.key), ['group-1', 'material-spurgeon-matutinas'])
   assert.equal(open[1].pending, true)
-  assert.equal(open[1].item.question, 'D287') // 13 de octubre = día 287 del año bisiesto
+  assert.equal(open[1].item.meta, '13 de octubre')
 
   const readProfile = { ...profile, active_materials: [{ slug: 'spurgeon-matutinas', readOn: '2026-10-13' }] }
   const done = buildExtraRows({
@@ -104,16 +103,4 @@ test('un grupo con tu mismo plan pero otra fecha se marca como samePlan', () => 
     t,
   })
   assert.deepEqual(rows.map((r) => [r.key, r.samePlan]), [['group-1', true], ['group-2', false]])
-})
-
-test('el material trae su avance compacto y la fracción leída', () => {
-  const [row] = buildExtraRows({
-    groupReadings: [],
-    materials: [{ slug: 'keach', position: 4 }],
-    contents: { keach: content(10) },
-    profile,
-    t,
-  })
-  assert.equal(row.item.shortMeta, 'materialsToday.itemOf:{"n":4,"total":10}')
-  assert.equal(row.item.progress, 0.3)
 })

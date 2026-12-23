@@ -31,8 +31,9 @@ import { BookIcon, CameraIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, Sha
 import TodayCard from '../components/TodayCard.jsx'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
 import { BRAND_SERIF } from '../lib/brandFont.js'
+import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
-import { shouldInviteMyTime } from '../lib/myTime.js'
+import { myTimeSteps, shouldInviteMyTime } from '../lib/myTime.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
 import EmptyState from '../components/EmptyState.jsx'
@@ -133,6 +134,7 @@ export default function Hoy() {
   const [justMarked, setJustMarked] = useState(false)
   const [breathDone, setBreathDone] = useState(false)
   const [confirmUnmark, setConfirmUnmark] = useState(false)
+  const [readOpen, setReadOpen] = useState(false) // la lectura hecha, desplegada
   // Día recién desmarcado: se anuncia y el foco pasa a la acción de marcar (el
   // botón de «Tu día» donde estaba el foco ya no existe).
   const [unmarkedDay, setUnmarkedDay] = useState(null)
@@ -180,6 +182,7 @@ export default function Hoy() {
   useEffect(() => {
     setJustMarked(false)
     setConfirmUnmark(false)
+    setReadOpen(false)
     setUnmarkedDay(null)
   }, [planId, shownDayForMoment])
 
@@ -298,6 +301,9 @@ export default function Hoy() {
     window.addEventListener(PRAYED_EVENT, sync)
     return () => window.removeEventListener(PRAYED_EVENT, sync)
   }, [user])
+
+  // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
+  const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone)
 
   function readNext(target) {
     if (target != null) setAheadDay(target)
@@ -545,8 +551,18 @@ export default function Hoy() {
       : prayerNext
         ? { key: 'pray', done: false, title: t('hoy.day.prayTodo'), sub: prayerNext.title, onClick: () => navigate('/orar', { state: { from: '/' } }) }
         : null
-  // "Leíste tu lectura" es también la puerta a desmarcar (antes, el menú del chip).
-  const daySteps = [{ key: 'read', done: true, title: t('hoy.day.read'), a11yLabel: t('hoy.day.readA11y'), onClick: () => setConfirmUnmark(true) }, noteRow, prayerRow].filter(Boolean)
+  // Con la lectura hecha y pasado el respiro, la tarjeta se achica a un renglón: lo
+  // que sigue es «Tu día». Al tocarlo se abren los capítulos y «Desmarcar».
+  const readCompact = doneShown && !breathing && !aheadLoading && !readingUnavailable
+  // Lo que le queda a Mi tiempo si la lectura ya está: sin nada, no se ofrece.
+  const myTimeLeft =
+    myTimeSteps({
+      ...myTime,
+      prayer: myTime.prayer && prayerNext != null,
+      reflectionsEnabled: reflectionsEnabled && noteEditable,
+      done: { read: true, note: Boolean(note), prayer: Boolean(prayed) },
+    }).length > 1
+  const daySteps = [noteRow, prayerRow].filter(Boolean)
   const dayAllDone = daySteps.every((row) => row.done)
   // "Tu Biblia, hoy": una invitación más, como fila, no un botón suelto.
   const photoRow = !viewingAhead && refsShown?.length > 0 ? { key: 'photo', icon: <CameraIcon size={20} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) } : null
@@ -573,6 +589,59 @@ export default function Hoy() {
     ? t('hoy.greetName', { greet: t(`hoy.greet.${period}`), name })
     : t(`hoy.greet.${period}`)
 
+  const dayLabel =
+    dayShown == null
+      ? null
+      : viewingAhead && r.displayDay != null
+        ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
+        : t('hoy.dayN', { day: dayShown })
+
+  // Antes de leer va arriba; con la lectura hecha, debajo de «Tu día»: ya no es lo
+  // primero que hay para decir.
+  const behindNote = (
+    <>
+      {/* Aviso de atraso — sin culpa y sin caja: una línea en el tono del resto
+          del texto, con la acción en acento y el descarte apenas presente. */}
+      {r.showBehind && !r.planFinished && !viewingAhead && (
+        <>
+          <div className="mt-4 flex items-center gap-x-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+            <p className="text-meta text-ink-soft">
+              {t('hoy.behind', { count: r.behind })}
+            </p>
+            <button
+              type="button"
+              onClick={r.reprogramar}
+              disabled={r.reprogramando}
+              className="min-h-11 py-2 text-left text-meta font-semibold text-accent-ink"
+              style={{ opacity: r.reprogramando ? 0.5 : 1 }}
+            >
+              {r.reprogramando ? t('hoy.reprogramando') : t('hoy.reprogramar')}
+            </button>
+            </div>
+            <button
+              type="button"
+              onClick={r.dismissBehind}
+              aria-label={t('hoy.dismissBehind')}
+              className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft"
+            >
+              <XIcon size={18} />
+            </button>
+          </div>
+          {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} />}
+        </>
+      )}
+      {reprogramadoNotice && (
+        <p
+          className={`mt-3 text-label text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`}
+          role="status"
+        >
+          ✓ {t('hoy.reprogramado')}
+        </p>
+      )}
+    </>
+  )
+
   return (
     <div className={`relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0 ${contentIn}`}>
       <div aria-hidden="true" className={`day-light ${period}`} />
@@ -592,49 +661,13 @@ export default function Hoy() {
       </div>
 
       {r.offline && (
-        <p className="mt-2 text-caption text-ink-soft">
+        <p className="mt-2 text-label text-ink-soft">
           {r.staleReadings ? t('hoy.offline.stale') : t('hoy.offline.fresh')}
         </p>
       )}
       {r.readWriteError && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
 
-      {/* Aviso de atraso — sin culpa y sin caja: una línea en el tono del resto
-          del texto, con la acción en acento y el descarte apenas presente. */}
-      {r.showBehind && !r.planFinished && !viewingAhead && (
-        <>
-          <div className="mt-4 flex flex-wrap items-center">
-            <p className="text-meta text-ink-soft">
-              {t('hoy.behind', { count: r.behind })}
-            </p>
-            <button
-              type="button"
-              onClick={r.reprogramar}
-              disabled={r.reprogramando}
-              className="ml-3 min-h-11 py-2 text-meta font-semibold text-accent-ink"
-              style={{ opacity: r.reprogramando ? 0.5 : 1 }}
-            >
-              {r.reprogramando ? t('hoy.reprogramando') : t('hoy.reprogramar')}
-            </button>
-            <button
-              type="button"
-              onClick={r.dismissBehind}
-              aria-label={t('hoy.dismissBehind')}
-              className="ml-auto flex h-11 w-11 items-center justify-center text-ink-soft"
-            >
-              <XIcon size={18} />
-            </button>
-          </div>
-          {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} />}
-        </>
-      )}
-      {reprogramadoNotice && (
-        <p
-          className={`mt-3 text-label text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`}
-          role="status"
-        >
-          ✓ {t('hoy.reprogramado')}
-        </p>
-      )}
+      {!doneShown && behindNote}
 
       {r.planFinished ? (
         <div className="mt-8">
@@ -649,7 +682,7 @@ export default function Hoy() {
                 <CheckIcon size={32} strokeWidth={2.4} />
               </div>
               <p
-                className="mt-4 text-caption font-semibold uppercase tracking-wide text-accent-ink"
+                className="mt-4 eyebrow text-accent-ink"
               >
                 {t('hoy.planCompleted')}
               </p>
@@ -685,7 +718,7 @@ export default function Hoy() {
             <button
               type="button"
               onClick={() => navigate('/planes')}
-              className="w-full py-2 text-center text-body font-medium text-accent-ink"
+              className="text-action text-accent-ink"
             >
               {t('hoy.chooseAnotherPlan')}
             </button>
@@ -698,48 +731,77 @@ export default function Hoy() {
           {shareNote === 'error' && <InlineError message={t('hoy.imageError')} className="mt-3 text-center" />}
         </div>
       ) : (
-        // La lectura de hoy es una tarjeta: el plan (tocable hacia Lecturas),
-        // "Día N" una sola vez (el señalador: sirve para ponerse al día o ir a
-        // la par de un grupo; el total no suma, la barra ya dice cuánto falta),
-        // la regla de avance, los pasajes y, leído, el día siguiente en el pie.
+        // La lectura de hoy es una tarjeta: el pasaje manda. Arriba, en un renglón
+        // chico, el plan y "Día N" (el señalador: sirve para ponerse al día o ir a
+        // la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
+        // Progreso. Leído, el día siguiente va en el pie.
         // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
         // te espera donde dejaste el marcador.
         <>
         <div className="card mt-3 px-4 pb-1 pt-3.5">
-          {r.plan && (
-            <Link to="/lecturas" className="-my-2.5 flex min-h-11 min-w-0 items-center py-2.5">
-              <span className="flex w-full min-w-0 items-center gap-1">
-                <span className="line-clamp-2 text-row font-semibold leading-snug text-ink">
-                  {planName(t, r.plan)}
+          {readCompact ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setReadOpen((o) => !o)}
+                aria-expanded={readOpen}
+                className="-mt-1 mb-1.5 flex min-h-12 w-full items-center gap-3.5 text-left"
+              >
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-action">
+                  <CheckIcon size={13} stroke="#fff" strokeWidth={3} />
                 </span>
-                <RowChevron />
-              </span>
-            </Link>
-          )}
-          {dayShown != null && (
-            <p className="mt-0.5 text-label tabular-nums text-ink-soft">
-              {viewingAhead && r.displayDay != null
-                ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
-                : t('hoy.dayN', { day: dayShown })}
-            </p>
-          )}
-          {duration != null && (
-            <div
-              className="mt-3 h-[2px] w-full overflow-hidden rounded-full bg-hairline"
-              aria-hidden="true"
+                <span className="min-w-0 flex-1">
+                  {/* Abierta, los capítulos dicen el pasaje: acá no se repite. */}
+                  {readOpen ? (
+                    <span className="block text-row font-medium leading-snug text-ink">{t('hoy.read')}</span>
+                  ) : (
+                    <span className="block text-[1.3125rem] font-medium leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
+                      <span className="sr-only">{t('hoy.read')}: </span>
+                      {passageLine(refsShown, locale)}
+                    </span>
+                  )}
+                  <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
+                    {[r.plan && planName(t, r.plan), dayLabel].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className={`flex shrink-0 transition-transform duration-base ease-standard ${readOpen ? '-rotate-90' : 'rotate-90'}`}>
+                  <RowChevron />
+                </span>
+              </button>
+              {readOpen && (
+                <div className="pb-1">
+                  <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                  <div className="mt-1 flex items-center justify-between gap-3 text-meta font-medium">
+                    <Link to="/lecturas" className="flex min-h-11 items-center gap-1 text-ink-soft">
+                      {t('nav.lecturas')}
+                      <RowChevron />
+                    </Link>
+                    <button type="button" onClick={() => setConfirmUnmark(true)} className="min-h-11 text-ink-soft">
+                      {t('hoy.unmarkConfirm')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+          {r.plan ? (
+            <Link
+              to="/lecturas"
+              className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
             >
-              <div
-                className="progress-fill h-full rounded-full transition-transform duration-moment ease-standard"
-                style={{
-                  '--progress': Math.max(r.percent, r.completedCount > 0 ? 1 : 0) / 100,
-                  backgroundColor: 'var(--accent)',
-                }}
-              />
-            </div>
+              <span className="line-clamp-2 leading-snug tabular-nums">
+                {planName(t, r.plan)}
+                {dayLabel && ` · ${dayLabel}`}
+              </span>
+              <RowChevron />
+            </Link>
+          ) : (
+            dayLabel && <p className="text-meta font-medium tabular-nums text-ink-soft">{dayLabel}</p>
           )}
           {/* Los pasajes siempre a la vista, leídos o no: son la Palabra del día
               y abrirlos de nuevo no debería costar un toque. */}
-          <div className="mt-4 pb-2">
+          <div className="mt-2 pb-2">
           {viewingAhead && aheadLoading ? (
             <SkeletonPassages />
           ) : (
@@ -765,7 +827,7 @@ export default function Hoy() {
                       setAheadDay(null)
                       setAheadRefs(null)
                     }}
-                    className="mt-1 min-h-11 w-full text-center text-body font-medium text-accent-ink"
+                    className="text-action mt-1 text-accent-ink"
                   >
                     {t('hoy.unavailable.back', { day: r.displayDay })}
                   </button>
@@ -783,6 +845,8 @@ export default function Hoy() {
             )
           )}
           </div>
+            </>
+          )}
           {/* Acción del día, DENTRO de la tarjeta (no fija abajo): junto a la
               lectura sobre la que actúa y sin ocupar pantalla mientras se mira
               el resto. Solo mientras el día mostrado no está leído (marcar) y
@@ -799,23 +863,23 @@ export default function Hoy() {
                 myTime.enabled && !viewingAhead ? (
                   // Con "Mi tiempo" activo: el recorrido es lo primario, y marcar
                   // directo queda a un toque al lado, para los días con prisa.
-                  // «Ya leí» ocupa el espacio que queda y se centra en él.
-                  <div className="flex items-center gap-3">
+                  // Verbo y sin ✓: en pasado y con el tilde («✓ Ya leí») parecía el
+                  // resultado. Si no entra al lado (letra grande), baja de renglón.
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
-                      className="btn btn-primary w-auto px-5 py-3 text-callout"
+                      className="btn btn-primary w-auto grow whitespace-nowrap px-3 py-3 text-body lg:grow-0 lg:px-5"
                     >
                       {t('myTime.start')}
                     </button>
                     <button
                       type="button"
                       onClick={markShownDay}
-                      aria-label={t('myTime.justMark')}
-                      className="flex min-h-12 flex-1 items-center justify-center gap-1.5 px-1 text-body font-semibold transition-opacity active:opacity-50 text-accent-ink"
+                      aria-label={t('hoy.markRead')}
+                      className="btn btn-secondary w-auto grow whitespace-nowrap px-1.5 py-[11px] text-body font-semibold text-accent-ink lg:grow-0 lg:px-5"
                     >
-                      <CheckIcon size={17} strokeWidth={2.4} />
-                      {t('myTime.read.cta')}
+                      {t('hoy.markShort')}
                     </button>
                   </div>
                 ) : (
@@ -832,7 +896,7 @@ export default function Hoy() {
                       : t('hoy.markedNote')}
                   </p>
                   {/* Solo confirma: no es tocable, así un doble toque en «Marcar como
-                      leído» no desmarca el día. Desmarcar vive en «Tu día». */}
+                      leído» no desmarca el día. Desmarcar vive en la lectura ya hecha. */}
                   <div className="btn btn-done btn-just-marked py-3 text-callout">
                     <span className="flex items-center justify-center gap-2">
                       <svg
@@ -879,17 +943,16 @@ export default function Hoy() {
           {/* "Tu día": lo que sigue después de leer, en el recorrido de la pantalla.
               Con todo hecho, un cierre arriba: el número de días y "nos vemos
               mañana". Sin pedir más. */}
-          {doneShown && (
+          {doneShown && (dayRows.length > 0 || (!viewingAhead && !breathing)) && (
             <section className={`mt-7 ${justMarked ? 'moment-in' : ''}`} aria-labelledby="tu-dia">
               {/* La acción va en el encabezado: con Mi tiempo activo y algo
                   pendiente, el recorrido guiado se abre desde acá (la lectura
                   ya marcada no lo deja sin puerta). */}
               <SectionLabel
                 id="tu-dia"
-                inside
                 className="mb-2.5 min-h-7"
                 action={
-                  myTime.enabled && !viewingAhead && !dayAllDone ? (
+                  myTime.enabled && !viewingAhead && !dayAllDone && myTimeLeft ? (
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
@@ -910,7 +973,7 @@ export default function Hoy() {
                   !viewingAhead && !breathing ? (
                     <>
                       <span className="font-medium text-accent-ink" style={{ fontFamily: BRAND_SERIF }}>
-                        ✦ {r.completedCount} {t('myTime.done.days', { count: r.completedCount })}
+                        ✦ {totalDays} {t('myTime.done.days', { count: totalDays })}
                       </span>
                       <span className="text-ink-soft"> · {t('myTime.done.bye')}</span>
                     </>
@@ -919,6 +982,7 @@ export default function Hoy() {
               />
             </section>
           )}
+          {doneShown && behindNote}
         </div>
         </>
       )}
@@ -1004,7 +1068,7 @@ export default function Hoy() {
           </ol>
           <button
             type="button"
-            className="mt-2 min-h-11 w-full text-center text-body font-medium text-ink-soft"
+            className="text-action mt-2 text-ink-soft"
             onClick={dismissInstallCard}
           >
             {t('hoy.install.dismiss')}
@@ -1041,7 +1105,7 @@ export default function Hoy() {
           </button>
           <button
             type="button"
-            className="mt-1 min-h-11 w-full text-center text-body font-medium text-ink-soft"
+            className="text-action mt-1 text-ink-soft"
             onClick={dismissInstallCard}
           >
             {t('hoy.install.dismiss')}
@@ -1096,6 +1160,7 @@ export default function Hoy() {
               if (r.completedCount === 0 && isRecentAccount(profile)) recordFunnel('ob_first_mark')
               r.toggleDay(dayShown)
             }}
+            prayedToday={Boolean(prayed)}
             note={note}
             noteEditable={noteEditable}
             onSaveNote={async (body) => {
@@ -1104,7 +1169,7 @@ export default function Hoy() {
             }}
             prefs={myTime}
             reflectionsEnabled={reflectionsEnabled}
-            daysRead={r.completedCount}
+            daysRead={totalDays}
             onPhoto={() => {
               setMyTimeOpen(false)
               setPhotoOpen(true)
@@ -1120,7 +1185,7 @@ export default function Hoy() {
             data={{
               passage: passageLine(refsShown, locale),
               day: shownDay,
-              daysRead: r.completedCount,
+              daysRead: totalDays,
               streak: r.streak,
               note: note?.body ?? null,
             }}
