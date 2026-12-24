@@ -33,11 +33,9 @@ export function SkeletonPassages() {
   )
 }
 
-// `cover`: filas de portada (28 px, 3:4) y dos líneas, como los
-// materiales de «También hoy»; `libraryRow` suma al final la fila fija de la
-// Biblioteca, para que el esqueleto mida lo mismo que lo que reemplaza.
+// `cover`: filas de portada (28 px, 3:4) y dos líneas, como «También hoy».
 // `rowHeight`: alto de la fila de dos líneas, igual al de la lista real.
-export function SkeletonRows({ count = 5, twoLine = false, cover = false, libraryRow = false, rowHeight = 60 }) {
+export function SkeletonRows({ count = 5, twoLine = false, cover = false, rowHeight = 60 }) {
   return (
     <div className="card animate-pulse divide-y divide-hairline" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) =>
@@ -60,12 +58,6 @@ export function SkeletonRows({ count = 5, twoLine = false, cover = false, librar
             <div className="flex-1">{bar('65%', 12)}</div>
           </div>
         )
-      )}
-      {libraryRow && (
-        <div className="flex items-center gap-3 px-4 py-3" style={{ minHeight: 44 }}>
-          {bar(34, 20, { flexShrink: 0 })}
-          <div className="flex-1">{bar('30%', 13)}</div>
-        </div>
       )}
     </div>
   )

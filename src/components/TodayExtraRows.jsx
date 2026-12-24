@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
-import { RowChevron, PeopleIcon } from './icons.jsx'
+import { CheckIcon, PeopleIcon } from './icons.jsx'
 import BookCover from './BookCover.jsx'
 
 // Hasta 2 referencias en la línea; el resto se resume como "+N".
@@ -12,79 +12,40 @@ function refsLine(refs, locale) {
   return labels.join(' · ') + (extra > 0 ? ` +${extra}` : '')
 }
 
-// Filas de "También hoy".
-//  - Material: dos líneas junto a su portada (el color de su tapa en la
-//    Biblioteca): el nombre entero y por dónde va ("Pregunta 28 de 107"). La
-//    pregunta y la barra de avance viven en el lector y en la Biblioteca: acá,
-//    con varios materiales, tapaban la lista.
-//  - Grupo: dos líneas, el ícono y el nombre arriba; abajo los pasajes; a la
-//    derecha el día del plan del grupo.
-export default function TodayExtraRows({ rows, rowClassName = 'px-4 py-2', from }) {
+// Filas de "También hoy": lo que toca, no un catálogo. Todas iguales: la seña a la
+// izquierda (la tapa bien chica, o el ícono del grupo), el nombre entero y por
+// dónde va. Lo leído hoy se apaga y lleva su ✓ a la derecha.
+export default function TodayExtraRows({ rows }) {
   const { t, locale } = usePreferences()
-  const origin = from ?? { to: '/', label: t('nav.hoy') }
+  const from = { to: '/', label: t('nav.hoy') }
 
-  return rows.map((row) => {
-    const r = row.item
-    const done = !row.pending
-
-    if (row.type !== 'group') {
-      return (
-        <Link
-          key={row.key}
-          to={`/materiales/${r.slug}`}
-          state={{ from: origin }}
-          className="flex w-full items-center gap-3.5 px-4 py-2 text-left"
-        >
-          <BookCover slug={r.slug} size="thumb" className="w-[28px] shrink-0" style={done ? { opacity: 0.6 } : undefined} />
-          <span className="min-w-0 flex-1" style={done ? { opacity: 0.6 } : undefined}>
-            <span className="sr-only">{t('hoy.extrasTypeMaterial')}: </span>
-            <span className="line-clamp-2 text-body font-medium leading-snug text-ink">{r.label}</span>
-            <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
-              {done && (
-                <>
-                  <span aria-hidden="true" className="text-accent-ink">✓ </span>
-                  <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
-                </>
-              )}
-              {r.meta}
-            </span>
-          </span>
-        </Link>
-      )
-    }
-
-    const name = r.groupName
-    const detail = refsLine(r.refs, locale)
-    const meta = `${t('planes.dayN', { n: r.day })} ${t('ajustes.ofTotal', { total: r.totalDays })}`
+  return rows.map(({ key, type, item, pending }) => {
+    const group = type === 'group'
+    const detail = group
+      ? [refsLine(item.refs, locale), t('planes.dayN', { n: item.day })].filter(Boolean).join(' · ')
+      : item.meta
+    const faded = pending ? '' : 'opacity-60'
     return (
       <Link
-        key={row.key}
-        to={`/grupos/${r.groupId}/lectura`}
-        state={{ from: origin }}
-        className={`flex min-h-11 w-full items-center justify-between gap-3 text-left ${rowClassName}`}
+        key={key}
+        to={group ? `/grupos/${item.groupId}/lectura` : `/materiales/${item.slug}`}
+        state={{ from }}
+        className="flex min-h-[58px] w-full items-center gap-3.5 px-4 py-2 text-left"
       >
-        <span className="min-w-0 flex-1" style={done ? { opacity: 0.6 } : undefined}>
-          <span className="flex items-center gap-2">
-            <span className="shrink-0 text-ink-soft">
-              <PeopleIcon size={16} />
-            </span>
-            <span className="sr-only">{t('hoy.extrasTypeGroup')}: </span>
-            <span className="block min-w-0 truncate text-callout text-ink">{name}</span>
-          </span>
-          {detail && <span className="mt-0.5 block truncate pl-6 text-label text-ink-soft">{detail}</span>}
+        <span className={`flex w-[28px] shrink-0 justify-center text-ink-soft ${faded}`}>
+          {group ? <PeopleIcon size={20} /> : <BookCover slug={item.slug} size="thumb" className="w-full" />}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <span className="text-label tabular-nums text-ink-soft">
-            {done && (
-              <>
-                <span aria-hidden="true" className="text-accent-ink">✓ </span>
-                <span className="sr-only">{t('hoy.extrasReadDone')}. </span>
-              </>
-            )}
-            {meta}
-          </span>
-          <RowChevron />
+        <span className={`min-w-0 flex-1 ${faded}`}>
+          <span className="sr-only">{t(group ? 'hoy.extrasTypeGroup' : 'hoy.extrasTypeMaterial')}: </span>
+          <span className="line-clamp-2 text-body leading-snug text-ink">{group ? item.groupName : item.label}</span>
+          <span className="mt-0.5 block truncate text-label tabular-nums text-ink-soft">{detail}</span>
         </span>
+        {!pending && (
+          <span className="shrink-0 text-accent-ink">
+            <CheckIcon size={18} />
+            <span className="sr-only">{t('hoy.extrasReadDone')}</span>
+          </span>
+        )}
       </Link>
     )
   })

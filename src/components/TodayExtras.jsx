@@ -6,9 +6,8 @@ import { useTodayExtras } from '../lib/todayExtras.js'
 import TodayExtraRows from './TodayExtraRows.jsx'
 import { SkeletonRows } from './Skeleton.jsx'
 import RetryError from './RetryError.jsx'
-import { RowChevron } from './icons.jsx'
 import BookCover from './BookCover.jsx'
-import { MATERIALS, activeMaterials } from '../lib/materials.js'
+import { MATERIALS } from '../lib/materials.js'
 import { isLibraryCardSnoozed, snoozeLibraryCard, suggestedMaterials } from '../lib/libraryOffer.js'
 import SectionLabel from './SectionLabel.jsx'
 
@@ -60,8 +59,8 @@ export default function TodayExtras() {
     if (expected === 0) return null
     return (
       <div className="mt-8" aria-hidden="true">
-        <SectionLabel>{t('hoy.alsoToday')}</SectionLabel>
-        <SkeletonRows count={expected} cover libraryRow />
+        <SectionLabel className="mb-1 flex min-h-11 items-center">{t('hoy.alsoToday')}</SectionLabel>
+        <SkeletonRows count={expected} cover />
       </div>
     )
   }
@@ -117,29 +116,22 @@ export default function TodayExtras() {
     )
   }
 
-  const doorCovers = activeMaterials(profile)
-    .map((m) => m.slug)
-    .slice(0, 3)
-
+  // Una sola lista liviana: la lectura del día manda arriba. Las tapas grandes son
+  // para elegir, en la Biblioteca, que queda a un toque en el encabezado.
   return (
     <div className="mt-8">
-      <SectionLabel>{t('hoy.alsoToday')}</SectionLabel>
+      <SectionLabel
+        className="mb-1 min-h-11"
+        action={
+          <Link to="/materiales" state={{ from }} className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-meta font-semibold text-accent-ink">
+            {t('library.title')} <span aria-hidden="true">›</span>
+          </Link>
+        }
+      >
+        {t('hoy.alsoToday')}
+      </SectionLabel>
       <div className="card divide-y divide-hairline">
         <TodayExtraRows rows={rows} />
-        {/* La puerta fija a la Biblioteca: siempre a un toque, también para quien
-            solo tiene lecturas de grupo. Con las tapas de TUS libros (los que ya
-            habilitaste), no de los que faltan: acá no se ofrece nada. */}
-        <Link to="/materiales" state={{ from }} className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left">
-          {doorCovers.length > 0 && (
-            <span className="flex shrink-0" aria-hidden="true">
-              {doorCovers.map((slug, i) => (
-                <BookCover key={slug} slug={slug} size="thumb" className="w-[20px]" style={{ marginLeft: i ? -6 : 0 }} />
-              ))}
-            </span>
-          )}
-          <span className="min-w-0 flex-1 text-callout text-ink">{t('library.title')}</span>
-          <RowChevron />
-        </Link>
       </div>
       {errorBlock}
     </div>

@@ -396,9 +396,10 @@ export function withMaterialDeactivated(profile, slug) {
   return activeMaterials(profile).filter((m) => m.slug !== slug)
 }
 
-// Fija la posición de un material activo (avanzar, o reiniciar en 1).
-export function withMaterialPosition(profile, slug, position) {
-  return activeMaterials(profile).map((m) =>
+// Fija la posición de un material activo. Al avanzar se pasa además el día en que
+// se leyó (readOn), para que Hoy lo muestre como hecho; al reiniciar en 1, no.
+export function withMaterialPosition(profile, slug, position, dateKey = null) {
+  return withMaterialReadOn(profile, slug, dateKey).map((m) =>
     m.slug === slug ? { ...m, position } : m
   )
 }

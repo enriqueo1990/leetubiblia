@@ -277,10 +277,10 @@ export default function MaterialReader() {
 
   // Avance optimista PERO honesto: la UI avanza ya, y si el guardado falla se
   // revierte y se avisa (canon: nunca mostrar un estado que no quedó guardado).
-  async function persist(nextPos, revertPos, revertN) {
+  async function persist(nextPos, revertPos, revertN, dateKey = null) {
     setSaveError(false)
     const { error } = await updateProfile({
-      active_materials: withMaterialPosition(profile, slug, nextPos),
+      active_materials: withMaterialPosition(profile, slug, nextPos, dateKey),
     })
     if (error) {
       setPos(revertPos)
@@ -297,7 +297,7 @@ export default function MaterialReader() {
     setPos(next)
     setMarkedFor(n < total ? n + 1 : n)
     if (n < total) setN(n + 1) // avanza a la siguiente; si era la última, queda completado
-    persist(next, revertPos, revertN)
+    persist(next, revertPos, revertN, localDateKey())
   }
 
   // Por fecha: marcar/desmarcar la de hoy guarda solo la fecha (readOn).

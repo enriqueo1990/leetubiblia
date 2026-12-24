@@ -445,6 +445,86 @@
   .breathe { animation: none; }
 }
 
+/* La tapa de Hoy: la lectura abierta va sobre un campo entero del color elegido,
+   de borde a borde en el celular. Adentro, tinta blanca y el botón principal
+   invertido: se redefinen los tokens y los componentes no se enteran. */
+:root {
+  --cover: color-mix(in srgb, var(--accent-action) 88%, #0B1A2E);
+  --ribbon: #F2BE4B;
+  --page-edge: #F7F1E4;
+}
+/* De noche la misma tapa, con menos luz. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #B9B2A4; }
+}
+:root.dark { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #B9B2A4; }
+.on-cover {
+  --text-primary: #FFFFFF;
+  --text-soft: rgba(255, 255, 255, 0.86);
+  --accent-ink: #FFFFFF;
+  --accent-action: #FFFFFF;
+  --on-accent: var(--cover);
+}
+.on-cover .btn-primary { background: #FFFFFF; color: var(--cover); }
+.on-cover .btn-secondary { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.6); }
+.cover-cell { background: rgba(255, 255, 255, 0.14); }
+.today-cover {
+  position: absolute;
+  inset: -320px -24px 0;
+  z-index: -1;
+  background: var(--cover);
+}
+/* El canto de las hojas, y la cinta que asoma: al marcar, baja. */
+.today-pages {
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  background: repeating-linear-gradient(to bottom, rgba(60, 40, 10, 0.2) 0 1px, transparent 1px 3px) var(--page-edge);
+}
+.today-ribbon {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 46px;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  transition: transform 700ms var(--ease-spring);
+}
+.today-cover.marked .today-ribbon { transform: scaleY(1.45); transform-origin: top; }
+@media (max-width: 1023px) {
+  .on-cover-top { --text-soft: rgba(255, 255, 255, 0.9); }
+}
+@media (min-width: 1024px) {
+  .today-cover { inset: 0; border-radius: 10px 22px 22px 10px; }
+  .today-pages { inset: auto 0 0 14px; border-bottom-right-radius: 22px; }
+}
+
+/* Marcar la lectura: de abierta a su renglón. Los cuadros cambian de tamaño sin
+   estirar lo que tienen adentro; la barra de pestañas queda por encima. */
+::view-transition-group(today-reading),
+::view-transition-group(today-check),
+::view-transition-group(today-title),
+::view-transition-group(today-rest),
+::view-transition-group(today-extras) {
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-spring);
+}
+::view-transition-old(today-reading),
+::view-transition-new(today-reading) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  overflow: clip;
+}
+/* Lo viejo se apaga enseguida: sin textos encimados a mitad de camino. */
+::view-transition-old(today-reading),
+::view-transition-old(today-title),
+::view-transition-old(today-rest),
+::view-transition-old(today-extras) {
+  animation-duration: 140ms;
+}
+.vt-today .tabbar-slide { view-transition-name: today-tabs; }
+
 @layer components {
   /* Tipografía protagonista: referencia del día, en la serif de la marca
      (Newsreader, la de las portadas): el corazón de la app con voz de libro.
@@ -456,6 +536,22 @@
     letter-spacing: -0.4px;
     line-height: 1.2;
   }
+  /* Hoy, sin caja: un solo libro, a todo lo que da el ancho. */
+  .text-hero {
+    font-family: "Newsreader", Georgia, "Times New Roman", serif;
+    font-size: clamp(2.875rem, 14vw, 3.75rem);
+    font-weight: 500;
+    letter-spacing: -1px;
+    line-height: 1.08;
+  }
+  /* Nombres cortos (Job, Salmos, Judas): el libro llena la tapa. */
+  .text-hero-xl {
+    font-family: "Newsreader", Georgia, "Times New Roman", serif;
+    font-size: clamp(4rem, 24vw, 6.25rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
   /* Variante para días de muchos pasajes (≥4): sigue siendo lo más grande de
      la pantalla, pero cinco líneas ya no comen un tercio del viewport — clave
      para que Hoy entre en una pantalla (como el título grande de iOS, que se
@@ -466,6 +562,31 @@
     font-weight: 500;
     letter-spacing: -0.3px;
     line-height: 1.2;
+  }
+
+  /* Tres libros o más: cada uno es una fila de la lista del día. */
+  .text-display-row {
+    font-family: "Newsreader", Georgia, "Times New Roman", serif;
+    font-size: 1.5625rem;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    line-height: 1.15;
+  }
+
+  /* Varios libros: el libro a la izquierda, sus capítulos a la derecha. Si no hay
+     lugar (celular muy angosto o letra grande), los capítulos bajan. */
+  .passage-list { container-type: inline-size; }
+  .passage-list > div {
+    display: grid;
+    grid-template-columns: fit-content(62%) minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 16px;
+  }
+  @container (max-width: 17.4rem) {
+    .passage-list > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
   }
 
   /* Rótulo en mayúsculas: el único estilo de encabezado chico (SectionLabel, los

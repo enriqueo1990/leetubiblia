@@ -20,6 +20,8 @@ import {
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtISODate } from '../i18n/dates.js'
 import { passageLine } from '../lib/passageLine.js'
+import { ribbonPlaces } from '../lib/biblePlace.js'
+import { passageSummary } from '../lib/passageGroups.js'
 import { dayPeriod, firstName } from '../lib/dayLight.js'
 import { planName } from '../lib/planLabels.js'
 import { shareCompletion } from '../lib/shareImage.js'
@@ -46,7 +48,7 @@ import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
-import { motionMs, useTimedNotice, useContentIn } from '../lib/motion.js'
+import { useTimedNotice, useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
 // la foto, Mi tiempo) o en un momento puntual: van en chunks aparte para que el
@@ -129,7 +131,7 @@ export default function Hoy() {
 
   // Momento de marcar: true solo en la sesión justo después de marcar el día
   // mostrado (dispara el check dibujado, el respiro del botón y la línea cálida).
-  // breathDone: tras ~2s de respiro, la zona de acción cede el paso a la
+  // breathDone: tras el respiro, la zona de acción cede el paso a la
   // siguiente oferta (nota / seguir). confirmUnmark: "¿Desmarcar este día?".
   const [justMarked, setJustMarked] = useState(false)
   const [breathDone, setBreathDone] = useState(false)
@@ -186,25 +188,30 @@ export default function Hoy() {
     setUnmarkedDay(null)
   }, [planId, shownDayForMoment])
 
-  // Respiro tras marcar: el botón confirma en su lugar (~2.4s) y recién después
-  // la zona de acción ofrece lo siguiente. Los últimos dur-exit la barra se
-  // desvanece (breathLeaving) para no desaparecer de golpe.
-  const [breathLeaving, setBreathLeaving] = useState(false)
+  // Respiro tras marcar: el ✓ se dibuja donde estaban los botones y, al rato, la
+  // lectura abierta se vuelve su renglón: el ✓ y el pasaje viajan a su lugar y lo
+  // de abajo sube (morphing nombra las piezas solo mientras dura la transición).
+  const [morphing, setMorphing] = useState(false)
   useEffect(() => {
     if (!justMarked) {
       setBreathDone(false)
-      setBreathLeaving(false)
       return
     }
-    const fade = setTimeout(() => setBreathLeaving(true), 2400 - motionMs('exit'))
-    const id = setTimeout(() => {
-      setBreathDone(true)
-      setBreathLeaving(false)
-    }, 2400)
-    return () => {
-      clearTimeout(fade)
-      clearTimeout(id)
+    const root = document.documentElement
+    const end = () => {
+      setMorphing(false)
+      root.classList.remove('vt-today')
     }
+    const id = setTimeout(() => {
+      withViewTransition(() => setBreathDone(true), {
+        before: () => {
+          root.classList.add('vt-today')
+          setMorphing(true)
+        },
+        after: end,
+      })
+    }, 1700)
+    return () => clearTimeout(id)
   }, [justMarked])
 
   // Foco al marcar: va a la barra durante el respiro y, cuando la barra se va, al
@@ -517,7 +524,7 @@ export default function Hoy() {
     importReflectionSheet()
   }
 
-  // El respiro de la marca: ~2 s de ✓ dibujado antes de que la pantalla siga.
+  // El respiro de la marca: el ✓ dibujado un momento antes de que la pantalla siga.
   const breathing = doneShown && justMarked && !breathDone
 
   // Accesibilidad al marcar: la confirmación se anuncia en una región viva fija
@@ -553,7 +560,10 @@ export default function Hoy() {
         : null
   // Con la lectura hecha y pasado el respiro, la tarjeta se achica a un renglón: lo
   // que sigue es «Tu día». Al tocarlo se abren los capítulos y «Desmarcar».
-  const readCompact = doneShown && !breathing && !aheadLoading && !readingUnavailable
+  const readCompact = doneShown && !breathing && !(viewingAhead && aheadLoading) && !readingUnavailable
+  // La lectura abierta va sobre la tapa: un campo de color entero, con el canto de
+  // las hojas abajo y una cinta por libro, cerca de donde cae en la Biblia de papel.
+  const onCover = !r.planFinished && !readCompact && !readingUnavailable
   // Lo que le queda a Mi tiempo si la lectura ya está: sin nada, no se ofrece.
   const myTimeLeft =
     myTimeSteps({
@@ -581,8 +591,7 @@ export default function Hoy() {
       doneToday: doneShown,
     })
 
-  // Saludo y luz según la hora: "Buen día, Enrique" con el resplandor de la
-  // mañana; a la noche, "Buenas noches" y un ámbar tenue.
+  // Saludo según la hora: "Buen día, Enrique".
   const period = dayPeriod()
   const name = firstName(profile?.display_name)
   const greeting = name
@@ -596,7 +605,7 @@ export default function Hoy() {
         ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
         : t('hoy.dayN', { day: dayShown })
 
-  // Antes de leer va arriba; con la lectura hecha, debajo de «Tu día»: ya no es lo
+  // Siempre después de la lectura (y de «Tu día» si ya está hecha): nunca es lo
   // primero que hay para decir.
   const behindNote = (
     <>
@@ -644,11 +653,10 @@ export default function Hoy() {
 
   return (
     <div className={`relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0 ${contentIn}`}>
-      <div aria-hidden="true" className={`day-light ${period}`} />
       {/* Título de la pantalla para quien navega por encabezados (rotor de VoiceOver). */}
       <h1 className="sr-only">{t('nav.hoy')}</h1>
       <p role="status" className="sr-only">{liveNote}</p>
-      <div className="flex items-center justify-between gap-3">
+      <div className={`flex items-center justify-between gap-3 ${onCover ? 'on-cover-top' : ''}`}>
         <p className="min-w-0 truncate text-meta font-medium text-ink-soft">{greeting}</p>
         {/* En desktop Ajustes ya está visible en el sidebar; evitar duplicarlo. */}
         <Link
@@ -661,13 +669,11 @@ export default function Hoy() {
       </div>
 
       {r.offline && (
-        <p className="mt-2 text-label text-ink-soft">
+        <p className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
           {r.staleReadings ? t('hoy.offline.stale') : t('hoy.offline.fresh')}
         </p>
       )}
       {r.readWriteError && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
-
-      {!doneShown && behindNote}
 
       {r.planFinished ? (
         <div className="mt-8">
@@ -731,14 +737,30 @@ export default function Hoy() {
           {shareNote === 'error' && <InlineError message={t('hoy.imageError')} className="mt-3 text-center" />}
         </div>
       ) : (
-        // La lectura de hoy es una tarjeta: el pasaje manda. Arriba, en un renglón
-        // chico, el plan y "Día N" (el señalador: sirve para ponerse al día o ir a
-        // la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
+        // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, se
+        // guarda en una tarjeta de un renglón. Arriba, en chico, el plan y "Día N"
+        // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
         // Progreso. Leído, el día siguiente va en el pie.
         // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
         // te espera donde dejaste el marcador.
         <>
-        <div className="card mt-3 px-4 pb-1 pt-3.5">
+        <div
+          className={readCompact ? 'card mt-3 px-4 pb-1 pt-3.5' : onCover ? 'on-cover relative mb-5 mt-3 pb-11 lg:mt-5 lg:px-7 lg:pb-12 lg:pt-6' : 'mt-7'}
+          style={morphing ? { viewTransitionName: 'today-reading' } : undefined}
+        >
+          {onCover && (
+            <div
+              aria-hidden="true"
+              className={`today-cover ${doneShown ? 'marked' : ''}`}
+              style={morphing ? { viewTransitionName: 'today-cover' } : undefined}
+            >
+              <div className="today-pages">
+                {(aheadLoading ? [] : ribbonPlaces(refsShown)).map((at, i) => (
+                  <span key={i} className="today-ribbon" style={{ left: `calc(20px + (100% - 58px) * ${at})` }} />
+                ))}
+              </div>
+            </div>
+          )}
           {readCompact ? (
             <>
               <button
@@ -747,7 +769,11 @@ export default function Hoy() {
                 aria-expanded={readOpen}
                 className="-mt-1 mb-1.5 flex min-h-12 w-full items-center gap-3.5 text-left"
               >
-                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-action">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-action"
+                  style={morphing ? { viewTransitionName: 'today-check' } : undefined}
+                >
                   <CheckIcon size={13} stroke="#fff" strokeWidth={3} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -755,9 +781,12 @@ export default function Hoy() {
                   {readOpen ? (
                     <span className="block text-row font-medium leading-snug text-ink">{t('hoy.read')}</span>
                   ) : (
-                    <span className="block text-[1.3125rem] font-medium leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
+                    <span
+                      className="block w-fit text-[1.3125rem] font-medium leading-snug text-ink"
+                      style={{ fontFamily: BRAND_SERIF, viewTransitionName: morphing ? 'today-title' : undefined }}
+                    >
                       <span className="sr-only">{t('hoy.read')}: </span>
-                      {passageLine(refsShown, locale)}
+                      {passageSummary(refsShown, locale)}
                     </span>
                   )}
                   <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
@@ -836,6 +865,8 @@ export default function Hoy() {
             ) : (
               refsShown && (
                 <PassageList
+                  hero
+                  titleTransitionName={morphing ? 'today-title' : undefined}
                   refs={refsShown}
                   locale={locale}
                   provider={bibleProvider}
@@ -847,7 +878,7 @@ export default function Hoy() {
           </div>
             </>
           )}
-          {/* Acción del día, DENTRO de la tarjeta (no fija abajo): junto a la
+          {/* Acción del día, pegada al pasaje (no fija abajo): junto a la
               lectura sobre la que actúa y sin ocupar pantalla mientras se mira
               el resto. Solo mientras el día mostrado no está leído (marcar) y
               durante el respiro de la marca: el ✓ dibujado aparece en el mismo
@@ -857,7 +888,7 @@ export default function Hoy() {
             <div
               ref={actionBarRef}
               tabIndex={-1}
-              className={`-mx-4 border-t border-hairline px-4 py-3 outline-none ${breathing && breathLeaving ? 'fade-out' : ''}`}
+              className="mt-5 outline-none lg:flex"
             >
               {!doneShown ? (
                 myTime.enabled && !viewingAhead ? (
@@ -869,7 +900,7 @@ export default function Hoy() {
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
-                      className="btn btn-primary w-auto grow whitespace-nowrap px-3 py-3 text-body lg:grow-0 lg:px-5"
+                      className="btn btn-primary min-h-[52px] w-auto grow whitespace-nowrap px-3 py-3 text-callout lg:min-h-11 lg:grow-0 lg:px-5"
                     >
                       {t('myTime.start')}
                     </button>
@@ -877,45 +908,38 @@ export default function Hoy() {
                       type="button"
                       onClick={markShownDay}
                       aria-label={t('hoy.markRead')}
-                      className="btn btn-secondary w-auto grow whitespace-nowrap px-1.5 py-[11px] text-body font-semibold text-accent-ink lg:grow-0 lg:px-5"
+                      className="btn btn-secondary min-h-[52px] w-auto grow whitespace-nowrap px-1.5 py-[11px] text-callout font-semibold text-ink lg:min-h-11 lg:grow-0 lg:px-5"
                     >
                       {t('hoy.markShort')}
                     </button>
                   </div>
                 ) : (
-                  <button type="button" onClick={markShownDay} className="btn btn-primary py-3 text-callout">
+                  <button type="button" onClick={markShownDay} className="btn btn-primary min-h-[52px] py-3 text-callout lg:!mx-0 lg:min-h-11">
                     {t('hoy.markRead')}
                   </button>
                 )
               ) : (
-                <>
-                  <p className="moment-in pb-2 text-center text-label font-medium text-ink-soft">
-                    <span aria-hidden="true" className="text-accent-ink">✦</span>{' '}
-                    {!viewingAhead && r.streak >= 2
-                      ? t('hoy.streakDays', { count: r.streak })
-                      : t('hoy.markedNote')}
-                  </p>
-                  {/* Solo confirma: no es tocable, así un doble toque en «Marcar como
-                      leído» no desmarca el día. Desmarcar vive en la lectura ya hecha. */}
-                  <div className="btn btn-done btn-just-marked py-3 text-callout">
-                    <span className="flex items-center justify-center gap-2">
-                      <svg
-                        width="17"
-                        height="17"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M5 12l5 5L20 7" pathLength="1" className="check-drawn" />
-                      </svg>
+                // Solo confirma: no es tocable, así un doble toque en «Marcar leído»
+                // no desmarca el día. Desmarcar vive en la lectura ya hecha.
+                <div className="btn-just-marked flex min-h-[52px] items-center gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-action"
+                    style={morphing ? { viewTransitionName: 'today-check' } : undefined}
+                  >
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12l5 5L20 7" pathLength="1" className="check-drawn" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-row font-semibold leading-snug text-ink">
                       {aheadOfToday ? t('hoy.read') : t('hoy.readToday')}
                     </span>
-                  </div>
-                </>
+                    <span className="moment-in block text-meta text-ink-soft">
+                      {!viewingAhead && r.streak >= 2 ? t('hoy.streakDays', { count: r.streak }) : t('hoy.markedNote')}
+                    </span>
+                  </span>
+                </div>
               )}
             </div>
           )}
@@ -934,7 +958,7 @@ export default function Hoy() {
             </div>
           )}
         </div>
-        <div>
+        <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
           {/* Primer día: cómo se usa, una sola vez (hasta la primera marca). */}
           {r.completedCount === 0 && !viewingAhead && !readingUnavailable && (
             <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
@@ -982,13 +1006,13 @@ export default function Hoy() {
               />
             </section>
           )}
-          {doneShown && behindNote}
+          {behindNote}
         </div>
         </>
       )}
 
       {/* Lo extra va después de la tarjeta del día (donde vive la acción). */}
-      <div className="lg:order-last">
+      <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
       {/* Lecturas secundarias del día. Una sola sección para no competir con la
           lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}

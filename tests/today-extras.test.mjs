@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildExtraRows } from '../src/lib/todayExtrasRows.js'
+import { withMaterialPosition } from '../src/lib/materials.js'
 
 // t falso: devuelve la clave con los parámetros, para poder afirmar sobre ella.
 const t = (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)
@@ -103,4 +104,30 @@ test('un grupo con tu mismo plan pero otra fecha se marca como samePlan', () => 
     t,
   })
   assert.deepEqual(rows.map((r) => [r.key, r.samePlan]), [['group-1', true], ['group-2', false]])
+})
+
+test('un catecismo leído hoy queda hecho, con la pregunta que se leyó, y mañana vuelve', () => {
+  const start = { ...profile, active_materials: [{ slug: 'keach', position: 4 }, { slug: 'heidelberg', position: 2 }] }
+  const active_materials = withMaterialPosition(start, 'keach', 5, '2026-10-13')
+  const rowsOn = (day, list = active_materials) =>
+    buildExtraRows({
+      groupReadings: [],
+      materials: list,
+      contents: { keach: content(10), heidelberg: content(10) },
+      profile: { ...profile, active_materials: list },
+      t,
+      now: new Date(2026, 9, day),
+    })
+
+  const today = rowsOn(13)
+  assert.deepEqual(today.map((r) => [r.key, r.pending]), [['material-heidelberg', true], ['material-keach', false]])
+  assert.equal(today[1].item.meta, 'materialsToday.questionOf:{"n":4,"total":10}')
+
+  const tomorrow = rowsOn(14)
+  assert.deepEqual(tomorrow.map((r) => r.pending), [true, true])
+  assert.equal(tomorrow[0].item.meta, 'materialsToday.questionOf:{"n":5,"total":10}')
+
+  // Volver a empezar borra la marca del día.
+  const restarted = withMaterialPosition({ active_materials }, 'keach', 1)
+  assert.equal(restarted[0].readOn, undefined)
 })

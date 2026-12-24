@@ -40,13 +40,15 @@ export function buildExtraRows({ groupReadings, materials, contents, profile, t,
       // Un material terminado no es "una lectura para hoy": sigue en Ajustes ›
       // Materiales como "Completado · repasar", pero deja de ocupar el día.
       if (m.position > content.total) return null
-      const entry = content.entries[m.position - 1]
-      const n = entry?.number ?? m.position
+      // Si ya leyó una hoy, la fila queda hecha y nombra la que leyó, no la que sigue.
+      const done = m.position > 1 && isReadToday(profile, m.slug, now)
+      const at = done ? m.position - 1 : m.position
+      const n = content.entries[at - 1]?.number ?? at
       return {
         slug: m.slug,
         label,
         meta: entryOfLabel(t, m.slug, n, content.total),
-        done: false,
+        done,
       }
     })
     .filter(Boolean)
