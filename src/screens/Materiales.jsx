@@ -12,9 +12,8 @@ import {
   isMaterialActive,
   positionOf,
   loadMaterialContent,
-  withMaterialActivated,
-  withMaterialDeactivated,
 } from '../lib/materials.js'
+import { saveShelf } from '../lib/shelfQueue.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { XIcon } from '../components/icons.jsx'
 import { materialTheme } from '../lib/materialTheme.js'
@@ -34,7 +33,7 @@ import { BRAND_SERIF } from '../lib/brandFont.js'
 // estante". Quitar uno: «Editar» en el encabezado del estante (y también desde
 // el Índice del lector). Sin repisa dibujada: el estante es una sección.
 export default function Materiales() {
-  const { profile, updateProfile } = useAuth()
+  const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const location = useLocation()
   const [editing, setEditing] = useState(false) // modo «Editar» del estante
@@ -68,9 +67,14 @@ export default function Materiales() {
     if (!removing || removeBusy) return
     setRemoveBusy(true)
     setRemoveError(false)
-    const { error } = await updateProfile({ active_materials: withMaterialDeactivated(profile, removing) })
+    const { ok } = await saveShelf({
+      uid: user?.id,
+      profile,
+      updateProfile,
+      op: { type: 'remove', slug: removing },
+    })
     setRemoveBusy(false)
-    if (error) setRemoveError(true)
+    if (!ok) setRemoveError(true)
     else setRemoving(null)
   }
 
@@ -233,7 +237,7 @@ function coverMeta(t, slug, th, total) {
 // Vista previa de un libro que no está en el estante: la tapa, los datos, de qué
 // trata, una muestra del texto, y "Agregar a mi estante" (que lo suma a Hoy).
 function PreviewSheet({ slug, from, onClose }) {
-  const { profile, updateProfile } = useAuth()
+  const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const m = getMaterial(slug)
   const th = materialTheme(slug)
@@ -256,7 +260,8 @@ function PreviewSheet({ slug, from, onClose }) {
 
   // La muestra: la primera oración de la primera entrada (sin el "1." de los
   // párrafos numerados de las confesiones). Un material puede fijar la suya con
-  // `sample` cuando su primera entrada es un prólogo (la apología de Bunyan).
+  // `sample` cuando esa oración no alcanza: un prólogo, una frase que sigue después
+  // de los dos puntos, una respuesta de una palabra (tests/material-samples).
   const sample = content?.sample ?? (content?.entries?.[0]
     ? splitSentences(content.entries[0].answer)[0]?.text.replace(/^\d+\.\s*/, '')
     : null)
@@ -265,9 +270,14 @@ function PreviewSheet({ slug, from, onClose }) {
     if (saving) return
     setSaving(true)
     setFailed(false)
-    const { error } = await updateProfile({ active_materials: withMaterialActivated(profile, slug) })
+    const { ok } = await saveShelf({
+      uid: user?.id,
+      profile,
+      updateProfile,
+      op: { type: 'add', slug },
+    })
     setSaving(false)
-    if (error) setFailed(true)
+    if (!ok) setFailed(true)
     else setAdded(true)
   }
 
@@ -311,11 +321,12 @@ function PreviewSheet({ slug, from, onClose }) {
       )}
       {/* La tapa dice el tipo; al lado, lo que la tapa no dice: de qué tradición
           es (el estante) y cuánto tiene. */}
-      <div className="flex items-end gap-4">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="w-[120px] shrink-0">
           <BookCover slug={slug} />
         </div>
-        <div className="min-w-0 pb-1">
+        {/* Con letra grande en un celular angosto, baja a todo el ancho. */}
+        <div className="min-w-0 flex-[1_1_6rem] pb-1">
           {group && (
             <>
               <p className="eyebrow text-ink-soft">

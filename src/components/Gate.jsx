@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { clearPendingPlan, readPendingPlan } from '../lib/pendingPlan.js'
 import { isExtrasDone } from '../lib/sessionFlags.js'
+import { isIOSBrowser } from '../lib/platform.js'
 import LaunchReady from './LaunchReady.jsx'
 import Preparing from './Preparing.jsx'
 
@@ -75,6 +76,10 @@ export default function Gate({ children }) {
   const { loading, session, profile, profileError, refreshProfile, signOut } = useAuth()
   const { pathname, search } = useLocation()
   const joiningFromInvite = pathname === '/join' && new URLSearchParams(search).has('code')
+  // Recién unido: el alta por invitación aterriza en la sala del grupo.
+  const inGroup = pathname.startsWith('/grupos/')
+  // Va a sus grupos: el plan no se le pone en el camino (se ofrece al abrir Hoy).
+  const toGroups = inGroup || pathname === '/grupos' || pathname === '/join'
   // Re-render al terminar los extras sin recargar. La bandera persistida es POR
   // USUARIO (lib/sessionFlags.js): una segunda cuenta en el mismo dispositivo no
   // hereda los pasos ya hechos por otra.
@@ -113,7 +118,7 @@ export default function Gate({ children }) {
     !profile.active_plan_id &&
     !planStepDone &&
     !joiningFromInvite &&
-    (!extrasDone || hasPendingPlan)
+    ((!extrasDone && !toGroups) || hasPendingPlan)
   ) {
     return (
       <Step>
@@ -121,7 +126,16 @@ export default function Gate({ children }) {
       </Step>
     )
   }
-  if (!extrasDone) return <Step><OnboardingExtras onDone={() => setExtrasJustDone(true)} /></Step>
+  // En el navegador del iPhone este paso manda a instalar la app y salir: primero se
+  // une (Join y Grupos, en children) y el paso aparece después, ya en el grupo. Al
+  // revés, quien seguía las instrucciones perdía la invitación.
+  if (!extrasDone && !(toGroups && !inGroup && isIOSBrowser())) {
+    return (
+      <Step>
+        <OnboardingExtras joined={inGroup} onDone={() => setExtrasJustDone(true)} />
+      </Step>
+    )
+  }
 
   return <LaunchReady>{children}</LaunchReady>
 }

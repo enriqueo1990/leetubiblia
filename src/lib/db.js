@@ -1,9 +1,14 @@
 import { supabase } from './supabase.js'
-import { todayLocalISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
+import { todayLocalISO, addDaysISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
 import { totalDaysRead } from './stats.js'
 import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck } from './prayerExpiry.js'
 import { PLAN_ORDER } from './planCatalog.js'
 import { dropCache } from './memCache.js'
+import { beginTap } from './prayerTaps.js'
+
+// Copias en memoria donde se ve un pedido: Oración, el mazo de «Orar ahora» y la
+// sala del grupo.
+const PRAYER_CACHES = ['oracion:', 'deck:', 'grupos:room:']
 
 // Las funciones puras de fechas y rachas viven en dateMath.js (sin Supabase, para
 // poder probarlas con node:test). Se re-exportan acá para no tocar los imports.
@@ -188,7 +193,10 @@ export async function markRead(userId, planId, dayNumber, completedOn = todayLoc
 export async function markDaysRead(userId, planId, hasta) {
   if (hasta < 1) return
   const rows = []
-  const completedOn = todayLocalISO()
+  // Con fecha de AYER, no de hoy: son lecturas de antes. Con la de hoy, Hoy
+  // se quedaba en el día N−1 como recién leído, el grupo veía «leyó hoy» y el
+  // recordatorio diario se salteaba.
+  const completedOn = addDaysISO(todayLocalISO(), -1)
   for (let d = 1; d <= hasta; d++) {
     rows.push({ user_id: userId, plan_id: planId, day_number: d, completed_on: completedOn })
   }
@@ -512,7 +520,7 @@ export async function getMyPrayers(userId, { limit = 200 } = {}) {
 }
 
 // "De mis grupos": pedidos compartidos por OTROS a grupos a los que pertenezco.
-// Adjunta nombre del autor e intercessor_count (batch, no N+1).
+// Adjunta nombre del autor, intercessor_count y si yo ya oro (batch, no N+1).
 export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   const { data, error } = await supabase
     .from('prayer_requests')
@@ -533,17 +541,23 @@ export async function getGroupPrayers(userId, { limit = 200 } = {}) {
       ? supabase.from('profiles').select('id, display_name').in('id', authorIds)
       : { data: [] },
     data.length
-      ? supabase.from('prayer_intercessions').select('prayer_id').in('prayer_id', data.map((p) => p.id))
+      ? supabase.from('prayer_intercessions').select('prayer_id, user_id').in('prayer_id', data.map((p) => p.id))
       : { data: [] },
   ])
   if (profRes.error) throw profRes.error
   const names = Object.fromEntries((profRes.data ?? []).map((p) => [p.id, p.display_name]))
   const countMap = {}
-  for (const r of intsRes.data ?? []) countMap[r.prayer_id] = (countMap[r.prayer_id] || 0) + 1
+  // Por cuáles ya estoy orando (la RLS deja ver quién ora a quien ve el pedido).
+  const mineSet = new Set()
+  for (const r of intsRes.data ?? []) {
+    countMap[r.prayer_id] = (countMap[r.prayer_id] || 0) + 1
+    if (r.user_id === userId) mineSet.add(r.prayer_id)
+  }
   return data.map((p) => ({
     ...p,
     author_name: names[p.user_id] || null,
     intercessor_count: countMap[p.id] ?? 0,
+    i_intercede: mineSet.has(p.id),
   }))
 }
 
@@ -567,7 +581,7 @@ export async function createPrayer({ userId, title, description, visibility, gro
   if (categoryId) row.category_id = categoryId
   const { data, error } = await supabase.from('prayer_requests').insert(row).select().single()
   if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
+  dropCache(...PRAYER_CACHES)
   return data
 }
 
@@ -579,14 +593,14 @@ export async function updatePrayer(id, patch) {
     .select()
     .single()
   if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
+  dropCache(...PRAYER_CACHES)
   return data
 }
 
 export async function deletePrayer(id) {
   const { error } = await supabase.from('prayer_requests').delete().eq('id', id)
   if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
+  dropCache(...PRAYER_CACHES)
 }
 
 // Categorías propias de pedidos (migración 0045): dos niveles como mucho.
@@ -660,8 +674,8 @@ export async function getPlanDays(planId) {
 // Requiere la migración 0007.
 // ============================================================================
 
-// (Sin nombre se devuelve null: la vista resuelve el respaldo con t('common.someone') /
-// t('common.member'), así sigue el idioma elegido.)
+// (Sin nombre se devuelve null: la vista resuelve el respaldo con t('common.someone'),
+// así sigue el idioma elegido.)
 // Resuelve display_name para un set de user_ids → { id: nombre }. RLS de
 // co-miembros (0004) permite ver el nombre de quienes comparten grupo conmigo.
 async function namesFor(userIds) {
@@ -778,27 +792,42 @@ export async function deletePrayerUpdate(id) {
   dropCache('oracion:', 'deck:')
 }
 
+// Si la consulta tira en vez de devolver el error, el toque igual se cierra: si no, el
+// pedido quedaría bloqueado como «guardando».
+const asError = (error) => ({ error })
+
 // Marca "estoy orando por esto". Idempotente (UNIQUE prayer+user).
+// El toque queda anotado (prayerTaps.js) para que una lista pedida antes no lo pise.
 export async function addIntercession(prayerId, userId) {
+  const end = beginTap(userId, prayerId, true)
   const { error } = await supabase
     .from('prayer_intercessions')
     .upsert(
       { prayer_id: prayerId, user_id: userId },
       { onConflict: 'prayer_id,user_id', ignoreDuplicates: true }
     )
+    .then((r) => r, asError)
+  end(!error)
+  // La copia de la sala no se borra: al volver se le suma este toque (GroupDetail) y se
+  // pinta al instante. Si falló sí, porque puede tenerlo sumado.
+  dropCache(...(error ? PRAYER_CACHES : ['oracion:', 'deck:']))
   if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
 }
 
 // Retira la propia intercesión.
 export async function removeIntercession(prayerId, userId) {
+  const end = beginTap(userId, prayerId, false)
   const { error } = await supabase
     .from('prayer_intercessions')
     .delete()
     .eq('prayer_id', prayerId)
     .eq('user_id', userId)
+    .then((r) => r, asError)
+  end(!error)
+  // La copia de la sala no se borra: al volver se le suma este toque (GroupDetail) y se
+  // pinta al instante. Si falló sí, porque puede tenerlo sumado.
+  dropCache(...(error ? PRAYER_CACHES : ['oracion:', 'deck:']))
   if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
 }
 
 // Pedidos activos propios con más de `days` días sin acompañarse (contados desde

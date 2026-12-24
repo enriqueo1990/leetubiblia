@@ -21,7 +21,11 @@ import {
   isOnline,
   getDismissedBehind,
   setDismissedBehind,
+  pendingOps,
+  trackWrite,
 } from '../lib/offline.js'
+import { isPersonalDataClosed } from '../lib/personalData.js'
+import { applyPendingOps } from '../lib/readingQueue.js'
 import { readCache, writeCache, wasDropped, cacheEpoch, droppedSince } from '../lib/memCache.js'
 
 // Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
@@ -74,6 +78,18 @@ function rebuildCompletedMap(cached) {
   return map
 }
 
+// La copia de disco sirve si es de este plan y con este inicio. Sin mirar el plan,
+// una marca hecha sobre la copia se guardaría con el día de otro plan.
+function usableCopy(userId, planId, planStart) {
+  const cached = getCachedReading(userId)
+  return cached && cached.planStart === planStart && cached.plan?.id === planId ? cached : null
+}
+
+// Cuánto se espera a la red antes de mostrar la copia guardada (o avisar).
+const SLOW_MS = 5000
+// Cada cuánto se reintenta con la lectura de otro día a la vista.
+const STALE_RETRY_MS = 20000
+
 const cacheKey = (userId, planId) => `reading:${userId}:${planId}`
 
 // Lo que se puede pintar al montar sin esperar a la red. Primero la copia en
@@ -114,7 +130,9 @@ function initialSnapshot(userId, planId, planStart) {
 // Estado de lectura del plan activo del usuario. Centraliza la regla canónica de
 // day_number y las acciones (marcar/desmarcar, reprogramar). Soporta offline:
 // cachea el contenido de Hoy y encola el marcado para sincronizar al reconectar.
-export function useReading() {
+// `slowCopy`: con señal lenta, mostrar la copia guardada mientras se sigue cargando.
+// Solo la pide quien avisa que es una copia (Hoy); las demás pantallas esperan.
+export function useReading({ slowCopy = false } = {}) {
   const { user, profile, updateProfile } = useAuth()
   const planId = profile?.active_plan_id ?? null
   const planStart = profile?.plan_start_date ?? null
@@ -159,6 +177,11 @@ export function useReading() {
   // Supabase/RLS se revierten para no mostrar un "leído" que nunca persistirá.
   const [readWriteError, setReadWriteError] = useState(false)
 
+  // Hay una marca viajando al servidor.
+  const [saving, setSaving] = useState(false)
+  // La red tarda: 'stale' = se ve la copia guardada; 'noCopy' = no hay qué mostrar.
+  const [slow, setSlow] = useState(null)
+
   // Carreras entre cargar y marcar. Con la hidratación desde caché la pantalla
   // ya es tocable mientras load() espera la red: si marcás un día en ese rato,
   // la respuesta (pedida ANTES de marcar) no trae la marca y, aplicada tal cual,
@@ -176,6 +199,11 @@ export function useReading() {
   const pendingWrites = useRef(0)
   const reloadAfterWrites = useRef(false)
   const loadRef = useRef(null)
+  const loadsInFlight = useRef(0)
+  // Con una hoja abierta (Mi tiempo, la nota) la lectura no puede cambiar debajo:
+  // lo que llega de la red espera acá y se aplica al cerrarla (ver `hold`).
+  const held = useRef(false)
+  const heldApply = useRef(null)
   // Fecha (local) a la que corresponde el contenido en pantalla (ancla y refs).
   // El snapshot se guarda con ESTA fecha y no con la de hoy: si pasó la
   // medianoche desde la carga, una marca no puede hacer pasar la lectura de ayer
@@ -208,7 +236,8 @@ export function useReading() {
 
   const persistSnapshot = useCallback(
     (planRow, refs, map, anchor, { date, since } = {}) => {
-      if (!user) return
+      // Una marca o una carga que termina después de salir no vuelve a guardar nada.
+      if (!user || isPersonalDataClosed(user.id)) return
       const day = date ?? todayLocalISO()
       // La copia en memoria (otras pantallas que montan useReading) y la de disco
       // (offline / arranque) se actualizan juntas, también al marcar.
@@ -250,6 +279,22 @@ export function useReading() {
     [user, planId, planStart]
   )
 
+  // Pintar la copia de disco. Conserva SU día y SUS pasajes: marcar registra el día
+  // que se ve, no el del calendario. Igual sin conexión que con señal lenta.
+  const showCopy = useCallback(() => {
+    const cached = usableCopy(user.id, planId, planStart)
+    if (!cached) return false
+    setPlan(cached.plan)
+    setTodayRefs(cached.todayRefs)
+    setCompletedMap(rebuildCompletedMap(cached.completed))
+    setOtherDates(new Set(Array.isArray(cached.otherDates) ? cached.otherDates : []))
+    setAnchorDay(cached.anchorDay ?? null)
+    setOfflineStreak(typeof cached.streak === 'number' ? cached.streak : null)
+    setSnapshotDate(cached.snapshotDate ?? null)
+    contentDate.current = cached.snapshotDate ?? null
+    return true
+  }, [user, planId, planStart, setOtherDates])
+
   const load = useCallback(async () => {
     if (!user || !planId || !planStart) {
       setLoading(false)
@@ -258,7 +303,25 @@ export function useReading() {
     const key = cacheKey(user.id, planId)
     const seq = ++loadSeq.current
     const gen = writeGen.current
-    if (loadedKey.current !== key) setLoading(true)
+    loadsInFlight.current++
+    if (loadedKey.current !== key) {
+      setLoading(true)
+      setSlow(null)
+    }
+    // La carga sigue por detrás: cuando llega lo real, reemplaza a la copia.
+    const slowTimer = setTimeout(() => {
+      if (seq !== loadSeq.current) return
+      if (loadedKey.current === key) {
+        // Ya hay lectura a la vista: solo se avisa si es de otro día.
+        if (contentDate.current && contentDate.current !== todayLocalISO()) setSlow('stale')
+      } else if (slowCopy && showCopy()) {
+        loadedKey.current = key
+        setSlow('stale')
+        setLoading(false)
+      } else {
+        setSlow('noCopy')
+      }
+    }, SLOW_MS)
     // false si esta carga no se aplicó (la reemplazó otra): no toca loading.
     let settled = true
     try {
@@ -267,9 +330,12 @@ export function useReading() {
       // La versión se toma DESPUÉS de sincronizar: lo que suba la cola es
       // anterior a esta lectura y no la invalida.
       const since = cacheEpoch()
+      // Lo que no pudo subir se toma ANTES de leer: si sube mientras tanto, volver a
+      // aplicarlo da lo mismo; al revés, la marca podría faltar en los dos lados.
+      const pending = pendingOps(user.id)
 
       const [planRow, progress] = await Promise.all([getPlan(planId), getReadingProgress(user.id, planId)])
-      const map = progress.completions
+      const map = applyPendingOps(progress.completions, pending, planId)
       const others = progress.otherDates
       const day = todayLocalISO()
       const calDay = dayNumberFor(planStart)
@@ -279,29 +345,38 @@ export function useReading() {
         const pd = await getPlanDay(planId, anchor)
         refs = pd?.refs ?? []
       }
-      if (seq !== loadSeq.current) {
+      // Devuelve false si estos datos ya no valen.
+      const apply = () => {
+        if (seq !== loadSeq.current) return false
+        if (writeGen.current !== gen || droppedSince(key, since)) {
+          // Se marcó algo mientras esperábamos: estos datos son de antes. Se
+          // vuelve a pedir, pero recién cuando terminen las escrituras en curso
+          // (si no, la nueva lectura podría llegar antes que la marca al servidor).
+          if (pendingWrites.current > 0) reloadAfterWrites.current = true
+          else loadRef.current?.()
+          return false
+        }
+        if (others) setOtherDates(others)
+        setPlan(planRow)
+        setCompletedMap(map)
+        setAnchorDay(anchor)
+        setTodayRefs(refs)
+        setOffline(false)
+        setOfflineStreak(null) // online: la racha se recalcula en vivo desde el map
+        setSnapshotDate(null)
+        setSlow(null)
+        // El error de una marca de ayer no acompaña a la lectura de hoy.
+        if (contentDate.current !== day) setReadWriteError(false)
+        contentDate.current = day
+        persistSnapshot(planRow, refs, map, anchor, { date: day, since })
+        return true
+      }
+      if (held.current && loadedKey.current === key) {
+        heldApply.current = apply
         settled = false
         return
       }
-      if (writeGen.current !== gen || droppedSince(key, since)) {
-        // Se marcó algo mientras esperábamos: estos datos son de antes. Se
-        // vuelve a pedir, pero recién cuando terminen las escrituras en curso
-        // (si no, la nueva lectura podría llegar antes que la marca al servidor).
-        settled = false
-        if (pendingWrites.current > 0) reloadAfterWrites.current = true
-        else loadRef.current?.()
-        return
-      }
-      if (others) setOtherDates(others)
-      setPlan(planRow)
-      setCompletedMap(map)
-      setAnchorDay(anchor)
-      setTodayRefs(refs)
-      setOffline(false)
-      setOfflineStreak(null) // online: la racha se recalcula en vivo desde el map
-      setSnapshotDate(null)
-      contentDate.current = day
-      persistSnapshot(planRow, refs, map, anchor, { date: day, since })
+      settled = apply()
     } catch {
       if (seq !== loadSeq.current) {
         settled = false
@@ -309,25 +384,26 @@ export function useReading() {
       }
       // Sin red: hidratar desde el caché si lo hay. Si se marcó mientras tanto,
       // el snapshot de disco ya trae la marca optimista (toggleDay lo guarda).
-      const cached = getCachedReading(user.id)
-      if (cached && cached.planStart === planStart) {
-        setPlan(cached.plan)
-        setTodayRefs(cached.todayRefs)
-        setCompletedMap(rebuildCompletedMap(cached.completed))
-        setOtherDates(new Set(Array.isArray(cached.otherDates) ? cached.otherDates : []))
-        setAnchorDay(cached.anchorDay ?? null)
-        setOfflineStreak(typeof cached.streak === 'number' ? cached.streak : null)
-        setSnapshotDate(cached.snapshotDate ?? null)
-        contentDate.current = cached.snapshotDate ?? null
-      }
+      showCopy()
+      setSlow(null)
       setOffline(true)
     } finally {
+      clearTimeout(slowTimer)
+      loadsInFlight.current--
       if (settled) {
         loadedKey.current = key
         setLoading(false)
       }
     }
-  }, [user, planId, planStart, persistSnapshot, setOtherDates])
+  }, [user, planId, planStart, persistSnapshot, setOtherDates, showCopy, slowCopy])
+
+  const hold = useCallback((on) => {
+    held.current = on
+    if (on) return
+    const apply = heldApply.current
+    heldApply.current = null
+    apply?.()
+  }, [])
 
   useEffect(() => {
     loadRef.current = load
@@ -352,6 +428,8 @@ export function useReading() {
       setReadWriteError(false)
       const myGen = ++writeGen.current
       pendingWrites.current++
+      const endWrite = trackWrite(user.id, planId, dayNumber)
+      setSaving(true)
       const date = contentDate.current ?? undefined
 
       // Optimista: la fecha de marcado es hoy (local) → cuenta para la racha real.
@@ -386,7 +464,9 @@ export function useReading() {
         persistSnapshot(plan, todayRefs, completedMap, anchorDay, { date })
         setReadWriteError(true)
       } finally {
+        endWrite() // después de encolar: cerrar sesión la cuenta en un lado o en el otro
         pendingWrites.current--
+        setSaving(pendingWrites.current > 0)
         if (pendingWrites.current === 0 && reloadAfterWrites.current) {
           reloadAfterWrites.current = false
           loadRef.current?.()
@@ -444,6 +524,33 @@ export function useReading() {
   // Offline y el día cambió desde el último cacheo: la lectura mostrada es vieja.
   const staleReadings = offline && snapshotDate != null && snapshotDate !== todayLocalISO()
 
+  // Al volver a la app la red suele tardar en despertar y ese primer intento falla
+  // sin que haya un evento `online`: con la lectura de otro día a la vista se intenta
+  // de nuevo en cada vuelta a primer plano y, mientras la app se ve, cada tanto. En
+  // segundo plano no hay reloj, y si una carga sigue en curso no se pide otra.
+  useEffect(() => {
+    if (!staleReadings) return
+    let timer = null
+    const sync = () => {
+      clearInterval(timer)
+      timer = null
+      if (document.visibilityState !== 'visible') return
+      timer = setInterval(() => {
+        if (loadsInFlight.current === 0) load()
+      }, STALE_RETRY_MS)
+    }
+    const onChange = () => {
+      sync()
+      if (document.visibilityState === 'visible' && loadsInFlight.current === 0) load()
+    }
+    sync()
+    document.addEventListener('visibilitychange', onChange)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onChange)
+    }
+  }, [staleReadings, load])
+
   // Al ponerse al día, olvidar el descarte (el próximo atraso arranca de cero).
   useEffect(() => {
     if (user && behind === 0 && dismissedBehind !== 0) {
@@ -492,6 +599,9 @@ export function useReading() {
     reprogramarError,
     reprogramado,
     readWriteError,
+    saving,
+    slow,
+    hold,
     reload: load,
   }
 }

@@ -141,7 +141,7 @@ export default function GroupPeople() {
         <ConfirmDialog
           title={
             confirm.member
-              ? t('groupDetail.kickTitle', { name: confirm.member.display_name ?? t('common.member') })
+              ? t('groupDetail.kickTitle', { name: confirm.member.display_name ?? t('groupDetail.thisPerson') })
               : t('groupDetail.leaveTitle', { name: group.name })
           }
           message={t(confirm.member ? 'groupDetail.kickMsg' : 'groupDetail.leaveMsg')}

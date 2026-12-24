@@ -10,6 +10,7 @@ import BookCover from './BookCover.jsx'
 import { MATERIALS } from '../lib/materials.js'
 import { isLibraryCardSnoozed, snoozeLibraryCard, suggestedMaterials } from '../lib/libraryOffer.js'
 import SectionLabel from './SectionLabel.jsx'
+import { isPersonalDataClosed } from '../lib/personalData.js'
 
 // La pista se descarta por usuario. La clave vieja (por dispositivo) se sigue
 // leyendo para no volver a mostrarla a quien ya la cerró.
@@ -43,7 +44,7 @@ export default function TodayExtras() {
 
   const userId = user?.id
   useEffect(() => {
-    if (loading || !userId) return
+    if (loading || !userId || isPersonalDataClosed(userId)) return
     try {
       localStorage.setItem(countKey(userId), String(rows.length))
     } catch {

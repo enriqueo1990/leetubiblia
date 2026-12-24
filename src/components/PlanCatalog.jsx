@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getPlans } from '../lib/db.js'
+import { getPlans, todayLocalISO } from '../lib/db.js'
+import { plansByDoor } from '../lib/planCatalog.js'
+import SectionLabel from './SectionLabel.jsx'
 import PlanCard from './PlanCard.jsx'
 import { SkeletonCards } from './Skeleton.jsx'
 import ResumeFromDay from './ResumeFromDay.jsx'
 import RetryError from './RetryError.jsx'
 import InlineError from './InlineError.jsx'
 
-// Catálogo de planes con selección: destacados + "ver todos", día de reanudación
-// y CTA primario. Compartido entre la exploración SIN cuenta (bienvenida) y el
+// Catálogo de planes con selección: destacados + "ver todos" (por puertas, como en
+// Planes), día de reanudación debajo del plan elegido y CTA primario siempre a la
+// vista: con trece planes, el botón al pie quedaba dos pantallas más abajo. Compartido entre la exploración SIN cuenta (bienvenida) y el
 // paso 2 del onboarding ya con sesión — misma lista, mismo orden, solo cambia
 // qué pasa al confirmar (onStart) y el pie que pone cada pantalla debajo.
 // getPlans() lee reading_plans, que es legible sin sesión (RLS pública, 0002).
@@ -46,73 +49,103 @@ export default function PlanCatalog({
   const selectedPlan = plans?.find((p) => p.id === selected) ?? null
   const recommendedIds = [21, 22, 3]
   const recommended = recommendedIds.map((id) => plans?.find((p) => p.id === id)).filter(Boolean)
-  const visiblePlans = showAll || recommended.length < 3 ? plans : recommended
+  // Volver atrás con un plan de la lista completa la reabre: lo elegido se tiene que ver.
+  const pickedFromAll = selectedPlan != null && !recommendedIds.includes(selectedPlan.id)
+  const all = showAll || pickedFromAll || recommended.length < 3
+
+  const selectedRef = useRef(null)
+  useEffect(() => {
+    if (plans && initialSelected != null) selectedRef.current?.scrollIntoView({ block: 'center' })
+  }, [plans, initialSelected])
 
   function pickPlan(id) {
+    if (id === selected) return
     setSelected(id)
+    if (all) setShowAll(true) // elegir un destacado no vuelve a cerrar la lista
     // Al cambiar de plan, reiniciar el "día en que voy" (la duración cambia).
     setResumeDay(null)
     setResumeOpen(false)
   }
 
-  return (
-    <>
-      <div className="mt-6 flex-1 space-y-3">
-        {loadError && <RetryError message={t('planes.loadError')} onRetry={loadPlans} />}
-        {!loadError && plans === null && <SkeletonCards count={3} />}
-
-        {visiblePlans?.map((p) => (
-          <PlanCard
-            key={p.id}
-            plan={p}
-            mode="select"
-            active={p.id === selected}
-            onSelect={() => pickPlan(p.id)}
-            // Una sola sugerencia: si todos son "recomendados", ninguno orienta.
-            recommended={!showAll && p.id === recommendedIds[0]}
-          />
-        ))}
-        {plans && !showAll && recommended.length >= 3 && (
-          <button type="button" onClick={() => setShowAll(true)} className="min-h-11 w-full text-body font-medium text-accent-ink">
-            {t('onboarding.choosePlan.showAll')}
+  function planOption(p) {
+    const active = p.id === selected
+    return (
+      <div key={p.id} ref={active ? selectedRef : undefined}>
+        <PlanCard
+          plan={p}
+          mode="select"
+          active={active}
+          onSelect={() => pickPlan(p.id)}
+          // Una sola sugerencia: si todos son "recomendados", ninguno orienta.
+          recommended={!all && p.id === recommendedIds[0]}
+        />
+        {/* Junto al plan elegido: al pie de la lista completa no se encontraba. */}
+        {active && resumeOpen && (
+          <div className="mt-3">
+            <ResumeFromDay
+              durationDays={p.duration_days}
+              day={resumeDay}
+              onChange={setResumeDay}
+              focusOnMount={initialResumeDay == null}
+            />
+          </div>
+        )}
+        {active && !resumeOpen && (
+          <button
+            type="button"
+            onClick={() => {
+              setResumeOpen(true)
+              setResumeDay(1)
+            }}
+            className="text-action text-ink-soft"
+          >
+            {t('resume.alreadyReadingQ')}
           </button>
         )}
       </div>
+    )
+  }
 
-      {selectedPlan && resumeOpen && (
-        <div className="mt-3">
-          <ResumeFromDay
-            durationDays={selectedPlan.duration_days}
-            day={resumeDay}
-            onChange={setResumeDay}
-            focusOnMount={initialResumeDay == null}
-          />
-        </div>
-      )}
-      {selectedPlan && !resumeOpen && (
+  // scroll-mb: al llegar con Tab, lo enfocado no queda detrás de la barra fija.
+  return (
+    <>
+      <div className="mt-6 flex-1 [&_button]:scroll-mb-28 [&_input]:scroll-mb-40">
+        {loadError && <RetryError message={t('planes.loadError')} onRetry={loadPlans} />}
+        {!loadError && plans === null && <SkeletonCards count={3} />}
+
+        {plans && all && (
+          <div className="space-y-7">
+            {plansByDoor(plans, todayLocalISO()).map((g) => (
+              <section key={g.door}>
+                <SectionLabel>{t(`planes.door.${g.door}`)}</SectionLabel>
+                <div className="space-y-3">{g.plans.map(planOption)}</div>
+              </section>
+            ))}
+          </div>
+        )}
+        {plans && !all && (
+          <div className="space-y-3">
+            {recommended.map(planOption)}
+            <button type="button" onClick={() => setShowAll(true)} className="text-action text-accent-ink">
+              {t('onboarding.choosePlan.showAll')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Fijo abajo mientras se recorre la lista; al llegar al final queda en su lugar. */}
+      <div className="sticky bottom-0 z-10 -mx-7 mt-2 border-t border-hairline bg-app px-7 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+        <InlineError message={errorMessage} className="mb-2" />
         <button
           type="button"
-          onClick={() => {
-            setResumeOpen(true)
-            setResumeDay(1)
-          }}
-          className="mt-2 min-h-11 w-full text-meta text-ink-soft"
+          disabled={!selectedPlan || saving}
+          aria-busy={saving}
+          className="btn btn-primary"
+          onClick={() => selectedPlan && !saving && onStart(selectedPlan, resumeDay)}
         >
-          {t('resume.alreadyReadingQ')}
+          {saving ? savingLabel : selectedPlan ? startLabel : t('onboarding.choosePlan.pickFirst')}
         </button>
-      )}
-
-      {/* Junto al botón que falló, no al principio de la lista. */}
-      <InlineError message={errorMessage} className="mt-4" />
-      <button
-        type="button"
-        disabled={!selectedPlan || saving}
-        aria-busy={saving}
-        className="btn btn-primary mt-4"
-        onClick={() => selectedPlan && !saving && onStart(selectedPlan, resumeDay)}
-      >
-        {saving ? savingLabel : selectedPlan ? startLabel : t('onboarding.choosePlan.pickFirst')}
-      </button>
+      </div>
     </>
   )
 }

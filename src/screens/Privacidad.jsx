@@ -20,7 +20,7 @@ import { CONTACT_EMAIL as CONTACTO } from '../lib/developer.js'
 // Eliminar cuenta, migración 0006). Tono pastoral y claro, no jurídico: nada de
 // prometer lo que la app no hace. Mismo canon de diseño vía landingKit.
 
-const ACTUALIZADO = '6 de noviembre de 2026'
+const ACTUALIZADO = '24 de diciembre de 2026'
 
 // Qué guardamos y para qué — anclado a las tablas reales del backend.
 const DATOS = [
@@ -231,8 +231,7 @@ export default function Privacidad() {
             cuenta y con ella todos tus datos —tu lectura, tus reflexiones, tus
             oraciones y tus membresías de grupo—. El borrado es completo y no se
             puede deshacer. También podés apagar cualquiera de los avisos —el
-            recordatorio diario, los pedidos del grupo y el seguimiento de
-            oración— desde Ajustes, en cualquier momento.
+            recordatorio diario y los pedidos del grupo— desde Ajustes, en cualquier momento.
           </p>
         </div>
       </section>

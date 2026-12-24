@@ -46,10 +46,10 @@ export default function GroupPrivateStats({ stats, weekRows }) {
                 <div
                   key={m.user_id}
                   className="flex items-center gap-3"
-                  aria-label={t('groupDetail.weekAria', { name: m.display_name ?? t('common.member'), days: readDays })}
+                  aria-label={t('groupDetail.weekAria', { name: m.display_name ?? t('common.someone'), days: readDays })}
                 >
                   <span className="min-w-0 flex-1 truncate text-meta text-ink">
-                    {m.display_name ?? t('common.member')}
+                    {m.display_name ?? t('common.someone')}
                     {m.user_id === user?.id && <span className="text-ink-soft"> {t('groupDetail.youParen')}</span>}
                   </span>
                   <div className="flex gap-1.5" aria-hidden="true">

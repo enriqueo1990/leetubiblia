@@ -1,88 +1,29 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND_SERIF } from '../lib/brandFont.js'
-import { PlusIcon, LockIcon, PeopleIcon, HeartIcon, PencilIcon, RowChevron, ChevronRight } from '../components/icons.jsx'
+import { PlusIcon, PeopleIcon, HeartIcon, PencilIcon, ChevronRight } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
+import PrayerRow from '../components/PrayerRow.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
 import CategorySheet from './CategorySheet.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
+import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
+import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
 import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
 import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
 import SectionLabel from '../components/SectionLabel.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
+import { keepMyTaps, tapClock } from '../lib/prayerTaps.js'
 import { useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Oración (documento maestro §5.4, README pantalla 4).
-
-// Una sola fila para todas las listas de Oración (para volver a orar, activos,
-// respondidos y de mis grupos): título y datos a la izquierda; a la derecha,
-// las acciones si las hay o la flecha de «abrir».
-// Tipografía (revisión 2026-12-07): título 17 px en peso medio (una lista larga
-// en negrita es una pared), datos 14 px en gris que bajan de línea antes que
-// cortarse, cada dato entero. Solo se marca la excepción: candado si es privado;
-// los compartidos no llevan ícono.
-function PrayerRow({ p, meta = [], category = null, mark, onClick, dimmed, actions, children, vt = false }) {
-  const { t } = usePreferences()
-  const count = p.intercessor_count ?? 0
-  const bits = meta.filter(Boolean)
-  if (p.visibility === 'shared' && count > 0) bits.push(t('oracion.praying', { count }))
-  return (
-    // Nombre propio solo en la fila que cambia (vt): con View Transitions se
-    // desliza de una sección a otra (ver load({ animate })).
-    <li className="py-1 pl-4 pr-1.5" style={vt ? { viewTransitionName: `prayer-${p.id}` } : undefined}>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onClick} className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
-          <span className="min-w-0 flex-1">
-            <span
-              className={`line-clamp-2 text-row leading-[1.3] ${dimmed ? 'font-normal text-ink-soft' : 'font-medium text-ink'}`}
-            >
-              {p.title}
-            </span>
-            <span className="mt-0.5 block text-meta leading-[1.4] text-ink-soft">
-              {/* La única marca en color: el pedido pide que lo vuelvas a mirar. */}
-              {mark && (
-                <>
-                  <span className="whitespace-nowrap font-semibold text-accent-ink">{mark}</span>
-                  {bits.length > 0 && ' · '}
-                </>
-              )}
-              {bits.map((b, i) => (
-                <Fragment key={i}>
-                  {i > 0 && ' · '}
-                  <span className="whitespace-nowrap">
-                    {/* El candado va pegado al primer dato para que no quede solo en una línea. */}
-                    {i === 0 && p.visibility === 'private' && (
-                      <LockIcon
-                        size={13}
-                        className="mr-1 inline-block align-[-2px]"
-                        aria-hidden="false"
-                        aria-label={t('oracion.visibilityPrivate')}
-                      />
-                    )}
-                    {b}
-                  </span>
-                </Fragment>
-              ))}
-              {/* En su renglón: es larga («Iglesia › Familia») y, seguida, dejaba un
-                  punto suelto al final de la línea de la fecha. */}
-              {category && <span className="block break-words">{category}</span>}
-            </span>
-          </span>
-          {!actions && <RowChevron className="mr-2" />}
-        </button>
-        {actions}
-      </div>
-      {children}
-    </li>
-  )
-}
 
 // Respondidos: plegado; al abrirlo se ven los primeros y el resto a pedido.
 const ANSWERED_PREVIEW = 8
@@ -151,6 +92,11 @@ export default function Oracion() {
     setSeg(key)
     setSearchParams(key === 'groups' ? { tab: 'grupos' } : {}, { replace: true })
   }
+  // Volver de un pedido: misma altura, categoría y «Respondidos» como estaban. La
+  // pestaña ya la conserva la URL; va en la clave para que la altura de una lista
+  // nunca se aplique a la otra.
+  const [resume, rememberPlace] = useResumePlace(`oracion.${seg}`)
+  useScrollTopOnEnter(!resume)
   const backHere = seg === 'groups' ? '/oracion?tab=grupos' : '/oracion'
   // Lo último que se trajo en esta sesión (memCache): volver a la pestaña pinta la
   // lista al instante y load() la refresca por detrás. Crear, editar o borrar
@@ -162,10 +108,10 @@ export default function Oracion() {
   const [sheet, setSheet] = useState(null) // { mode, prayer?, categoryId? } | null
   const [categories, setCategories] = useState(cached?.categories ?? [])
   const [categoriesReady, setCategoriesReady] = useState(cached?.categoriesReady ?? false)
-  const [answeredOpen, setAnsweredOpen] = useState(false)
-  const [answeredAll, setAnsweredAll] = useState(false)
+  const [answeredOpen, setAnsweredOpen] = useState(!!resume?.answeredOpen)
+  const [answeredAll, setAnsweredAll] = useState(!!resume?.answeredAll)
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
-  const [catFilter, setCatFilter] = useState(null) // id de categoría | null = todos
+  const [catFilter, setCatFilter] = useState(resume?.cat ?? null) // id de categoría | null = todos
   const [error, setError] = useState(false)
   // Filas que cambiaron en la última recarga animada: solo ellas llevan
   // view-transition-name mientras dura la transición (ver changedPrayerIds).
@@ -190,13 +136,16 @@ export default function Oracion() {
     // Versión de la caché al pedir: si algo se escribe mientras tanto, esta
     // respuesta es vieja y no se guarda (ver memCache.js).
     const since = cacheEpoch()
+    const tapsSince = tapClock()
     try {
-      const [m, g, gr, cats] = await Promise.all([
+      const [m, groupList, gr, cats] = await Promise.all([
         getMyPrayers(user.id),
         getGroupPrayers(user.id),
         getMyGroups(user.id),
         getPrayerCategories(user.id),
       ])
+      // Lo que oré desde un pedido mientras esta lista venía en camino no se pierde.
+      const g = keepMyTaps(groupList, { user_id: user.id }, tapsSince)
       const apply = () => {
         setCategories(cats ?? [])
         setCategoriesReady(cats !== null)
@@ -240,10 +189,10 @@ export default function Oracion() {
 
   // Todos los pedidos propios abren el mismo detalle (privados y compartidos):
   // un solo modelo mental. Editar vive en el detalle.
-  const openPrayer = (p, extra = {}) =>
-    navigate(`/oracion/${p.id}`, {
-      state: { from: { to: backHere, label: t('nav.oracion') }, ...extra },
-    })
+  function openPrayer(p) {
+    rememberPlace({ cat: filterCat?.id ?? null, answeredOpen, answeredAll })
+    navigate(`/oracion/${p.id}`, { state: { from: { to: backHere, label: t('nav.oracion') } } })
+  }
 
   // "Míos": activos primero (los que piden volver a mirarlos, arriba y con la
   // marca); los respondidos, plegados abajo. La revisión en sí vive en «Orar ahora».
@@ -258,6 +207,10 @@ export default function Oracion() {
   const catOf = (p) => (catById[p.category_id] ? p.category_id : null)
   const topCats = categories.filter((c) => c.parent_id == null)
   const filterCat = catFilter != null ? catById[catFilter] : null
+  // Si la categoría guardada ya no existe, se ve «Todos» desde arriba: la altura era
+  // la de otra lista.
+  const lostCat = resume?.cat != null && !catById[resume.cat]
+  useResumeScroll(lostCat ? 0 : resume?.y, (seg === 'groups' ? groupPrayers : mine) !== null)
   const inCat = (p, id) => {
     const c = catOf(p)
     return c === id || (c != null && catById[c].parent_id === id)
@@ -528,7 +481,8 @@ export default function Oracion() {
                       p={p}
                       dimmed={p.status === 'answered'}
                       meta={[fmtD(p.created_at), p.author_name ?? t('common.someone')]}
-                      onClick={() => navigate(`/oracion/${p.id}`, { state: { from: { to: backHere, label: t('nav.oracion') } } })}
+                      praying={p.i_intercede}
+                      onClick={() => openPrayer(p)}
                       vt={vtIds.has(p.id)}
                     />
                   ))}
@@ -559,7 +513,7 @@ export default function Oracion() {
           prayer={sheet.prayer}
           groups={groups}
           presetShared={Boolean(sheet.shared)}
-          presetCategoryId={sheet.mode === 'create' ? catFilter : null}
+          presetCategoryId={sheet.mode === 'create' ? filterCat?.id ?? null : null}
           onClose={() => closeSheet(false)}
           onSaved={() => closeSheet(true)}
         />

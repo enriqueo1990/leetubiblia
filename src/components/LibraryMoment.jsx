@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getMaterial, withMaterialActivated } from '../lib/materials.js'
+import { getMaterial } from '../lib/materials.js'
+import { saveShelf } from '../lib/shelfQueue.js'
 import { markLibraryMomentSeen } from '../lib/libraryOffer.js'
 import BookCover from './BookCover.jsx'
 import InlineError from './InlineError.jsx'
@@ -21,9 +22,14 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
     if (saving) return
     setSaving(true)
     setFailed(false)
-    const { error } = await updateProfile({ active_materials: withMaterialActivated(profile, slug) })
+    const { ok } = await saveShelf({
+      uid: user?.id,
+      profile,
+      updateProfile,
+      op: { type: 'add', slug },
+    })
     setSaving(false)
-    if (error) {
+    if (!ok) {
       setFailed(true)
       return
     }

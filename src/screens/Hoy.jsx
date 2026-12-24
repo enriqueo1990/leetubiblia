@@ -28,6 +28,7 @@ import { shareCompletion } from '../lib/shareImage.js'
 import { recordFunnel } from '../lib/diag.js'
 import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
+import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
 import { BookIcon, CameraIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
@@ -35,6 +36,7 @@ import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
 import { BRAND_SERIF } from '../lib/brandFont.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
+import { useLocalDay, useModalOpen } from '../hooks/useLocalDay.js'
 import { myTimeSteps, shouldInviteMyTime } from '../lib/myTime.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
@@ -86,7 +88,7 @@ function isRecentAccount(profile) {
 }
 
 export default function Hoy() {
-  const r = useReading()
+  const r = useReading({ slowCopy: true })
   // Hoy se hidrata del snapshot local: casi siempre monta con datos y no se
   // anima. Solo si hubo esqueleto, la pantalla aparece en su lugar.
   const contentIn = useContentIn(!r.loading)
@@ -312,6 +314,40 @@ export default function Hoy() {
   // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
   const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone)
 
+  // Una marca que no se guardó no tuvo su momento: al reintentar, el ✓ se dibuja.
+  useEffect(() => {
+    if (r.readWriteError) setJustMarked(false)
+  }, [r.readWriteError])
+
+  // Con algo abierto encima, la lectura no cambia debajo (ver `hold` en useReading).
+  // useModalOpen cubre las hojas que abren los componentes de adentro.
+  const modalOpen = useModalOpen()
+  const sheetOpen = modalOpen || myTimeOpen || photoOpen || reflectOpen || confirmUnmark || confirmRenew
+  const { hold, reload } = r
+  useEffect(() => {
+    hold(sheetOpen)
+  }, [hold, sheetOpen])
+
+  // La app quedó abierta y cambió el día: al volver, Hoy arranca de nuevo. Espera a
+  // que termine lo que la persona estaba haciendo (hoja, marca, respiro).
+  const localDay = useLocalDay(
+    sheetOpen || r.saving || r.reprogramando || sharing || (justMarked && !breathDone)
+  )
+  const contentDay = useRef(localDay)
+  useEffect(() => {
+    if (contentDay.current === localDay) return
+    contentDay.current = localDay
+    setAheadDay(null)
+    setAheadRefs(null)
+    setJustMarked(false)
+    setReadOpen(false)
+    setUnmarkedDay(null)
+    setShareNote(null)
+    setPrayed(readPrayedToday(user?.id))
+    deckRequested.current = false
+    reload()
+  }, [localDay, reload, user])
+
   function readNext(target) {
     if (target != null) setAheadDay(target)
   }
@@ -410,6 +446,16 @@ export default function Hoy() {
   }
 
   if (r.loading) {
+    // Tarda y no hay copia que mostrar: se dice y se ofrece reintentar, en vez de
+    // dejar el esqueleto. Si la respuesta llega igual, la lectura aparece sola.
+    if (r.slow === 'noCopy') {
+      return (
+        <div className="pt-2">
+          <h1 className="sr-only">{t('nav.hoy')}</h1>
+          <RetryError message={t('hoy.slow.noCopy')} onRetry={r.reload} />
+        </div>
+      )
+    }
     return <SkeletonHoy />
   }
 
@@ -598,20 +644,23 @@ export default function Hoy() {
     ? t('hoy.greetName', { greet: t(`hoy.greet.${period}`), name })
     : t(`hoy.greet.${period}`)
 
+  // dayTight: el mismo rótulo, sin que «Día» y su número se separen al final del renglón.
   const dayLabel =
     dayShown == null
       ? null
       : viewingAhead && r.displayDay != null
         ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
         : t('hoy.dayN', { day: dayShown })
+  const dayTight = dayLabel?.replace(/ /g, '\u00a0')
 
   // Siempre después de la lectura (y de «Tu día» si ya está hecha): nunca es lo
   // primero que hay para decir.
   const behindNote = (
     <>
       {/* Aviso de atraso — sin culpa y sin caja: una línea en el tono del resto
-          del texto, con la acción en acento y el descarte apenas presente. */}
-      {r.showBehind && !r.planFinished && !viewingAhead && (
+          del texto, con la acción en acento y el descarte apenas presente. Sobre una
+          copia vieja no aparece: reprogramar movería el plan con datos de otro día. */}
+      {r.showBehind && r.slow !== 'stale' && !r.planFinished && !viewingAhead && (
         <>
           <div className="mt-4 flex items-center gap-x-3">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
@@ -673,7 +722,13 @@ export default function Hoy() {
           {r.staleReadings ? t('hoy.offline.stale') : t('hoy.offline.fresh')}
         </p>
       )}
-      {r.readWriteError && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
+      {!r.offline && r.slow === 'stale' && (
+        <p role="status" className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
+          {t('hoy.slow.stale')}
+        </p>
+      )}
+      {/* Con la tapa abierta va abajo, junto al botón que falló. */}
+      {r.readWriteError && !onCover && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
 
       {r.planFinished ? (
         <div className="mt-8">
@@ -790,7 +845,7 @@ export default function Hoy() {
                     </span>
                   )}
                   <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
-                    {[r.plan && planName(t, r.plan), dayLabel].filter(Boolean).join(' · ')}
+                    {[r.plan && planName(t, r.plan), dayTight].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className={`flex shrink-0 transition-transform duration-base ease-standard ${readOpen ? '-rotate-90' : 'rotate-90'}`}>
@@ -821,7 +876,7 @@ export default function Hoy() {
             >
               <span className="line-clamp-2 leading-snug tabular-nums">
                 {planName(t, r.plan)}
-                {dayLabel && ` · ${dayLabel}`}
+                {dayTight && ` · ${dayTight}`}
               </span>
               <RowChevron />
             </Link>
@@ -943,6 +998,11 @@ export default function Hoy() {
               )}
             </div>
           )}
+          {/* En una etiqueta de papel: el rojo sobre la tapa no se lee con ningún
+              acento, y en blanco no parecería un error. */}
+          {r.readWriteError && onCover && (
+            <InlineError message={t('hoy.readWriteError')} className="mt-3 w-fit rounded-inner bg-surface px-3 py-2 font-medium" />
+          )}
           {/* Adelantarse es la excepción: en el pie de la tarjeta del plan, al
               que pertenece. */}
           {/* Durante el respiro su lugar lo ocupa el ✓ de la acción de arriba. */}
@@ -1016,7 +1076,9 @@ export default function Hoy() {
       {/* Lecturas secundarias del día. Una sola sección para no competir con la
           lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}
-      <TodayExtras />
+      {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
+          son de una fecha). */}
+      <TodayExtras key={localDay} />
 
       {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
           por vez y al final, sin cortar entre la lectura y lo tuyo. */}

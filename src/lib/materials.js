@@ -316,6 +316,22 @@ export function withMaterialReadOn(profile, slug, dateKey) {
   })
 }
 
+// La próxima lectura del día después de `slug`: el siguiente de tu lista que
+// todavía no leíste hoy, dando la vuelta al llegar al final. Los terminados no
+// cuentan (se sabe por `total` del catálogo, sin descargar el contenido); los que
+// van por fecha no se terminan nunca. null = no queda nada para hoy.
+export function nextMaterialToday(profile, slug, date = new Date()) {
+  const list = activeMaterials(profile)
+  const at = list.findIndex((m) => m.slug === slug)
+  const inOrder = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))]
+  const next = inOrder.find((m) => {
+    const material = getMaterial(m.slug)
+    if (!material || isReadToday(profile, m.slug, date)) return false
+    return isCalendarMaterial(m.slug) || !(m.position > material.total)
+  })
+  return next ? getMaterial(next.slug) : null
+}
+
 // Cache en memoria del contenido ya cargado (evita re-importar en cada render).
 const contentCache = new Map()
 

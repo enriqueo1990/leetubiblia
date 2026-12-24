@@ -118,7 +118,7 @@ const AJUSTES = [
   { icon: <BookIcon size={22} />, name: 'Idioma', desc: 'Español, inglés o portugués. La app y sus avisos siguen el idioma que elijas; los materiales de lectura están en español.' },
   { icon: <BookIcon size={22} />, name: 'Tu Biblia', desc: 'Elegí si el botón de la lectura abre YouVersion o BibleGateway. La versión depende del idioma.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: '¿En qué día vas?', desc: 'Si ya venías leyendo un plan, fijá el día en que vas y la app acomoda tus marcas de lectura.' },
-  { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora, avisos de los pedidos de tu grupo y un recordatorio para volver a orar. Cada uno se enciende o se apaga por separado.' },
+  { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },
   { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Si lo activás, tu grupo ve que leíste hoy: solo lo positivo, nunca un «no leyó». Es recíproco: para ver la de los demás, compartís la tuya.' },
   { icon: <PencilIcon size={22} />, name: 'Descargar tu camino', desc: 'Llevate las notas de tu diario en un archivo de texto cuando quieras.' },
   { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aún sin internet.' },

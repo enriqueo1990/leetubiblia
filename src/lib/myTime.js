@@ -8,6 +8,8 @@
 // computadora sin tocar el esquema de la base. El aparato guarda una copia para
 // arrancar sin red; gana la más reciente (updatedAt).
 
+import { isPersonalDataClosed } from './personalData.js'
+
 export const MY_TIME_DEFAULTS = { enabled: false, note: true, prayer: true, inviteDismissed: false, updatedAt: 0 }
 export const MY_TIME_META_KEY = 'my_time'
 
@@ -49,7 +51,7 @@ export function readLocalMyTime(uid, storage = globalThis.localStorage) {
 }
 
 export function writeLocalMyTime(uid, prefs, storage = globalThis.localStorage) {
-  if (!uid) return
+  if (!uid || isPersonalDataClosed(uid)) return
   try {
     storage?.setItem(prefsKey(uid), JSON.stringify(normalizeMyTime(prefs)))
   } catch {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { CheckIcon } from '../components/icons.jsx'
@@ -8,6 +8,7 @@ import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
+import { mergePage, nextPage } from '../lib/loadMore.js'
 import { useAuth } from '../lib/auth.jsx'
 import TestimonyReactions from '../components/TestimonyReactions.jsx'
 import { fmtDate } from '../i18n/dates.js'
@@ -21,24 +22,36 @@ export default function GroupTestimonies() {
   const { id } = useParams()
   const { t, locale } = usePreferences()
   const { user } = useAuth()
-  const fmtD = (iso) => (iso ? fmtDate(iso, locale, { day: 'numeric', month: 'short' }) : '')
+  // El año, solo si no es el actual.
+  const fmtD = (iso) => {
+    if (!iso) return ''
+    const otherYear = new Date(iso).getFullYear() !== new Date().getFullYear()
+    return fmtDate(iso, locale, { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}) })
+  }
   const [group, setGroup] = useState(null)
   const [items, setItems] = useState(null)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState(null)
+  const [more, setMore] = useState(null) // null | 'loading' | 'error' (Cargar más)
+  const run = useRef(0) // cada carga desde cero invalida la página en camino
+  const paging = useRef(false) // una sola página por vez
 
   const load = useCallback(async () => {
+    const mine = ++run.current
+    paging.current = false
+    setMore(null)
     setError(null)
     try {
       const [g, list] = await Promise.all([
         getGroup(Number(id)),
         getGroupTestimonies(Number(id), user?.id, { limit: PAGE }),
       ])
+      if (mine !== run.current) return
       setGroup(g)
       setItems(list)
       setHasMore(list.length === PAGE)
     } catch {
-      setError(t('groupTestimonies.loadError'))
+      if (mine === run.current) setError(t('groupTestimonies.loadError'))
     }
   }, [id, t, user?.id])
 
@@ -47,14 +60,22 @@ export default function GroupTestimonies() {
   }, [load])
 
   async function loadMore() {
-    if (!items?.length) return
+    if (!items?.length || paging.current) return
+    const mine = run.current
+    paging.current = true
+    setMore('loading')
     try {
-      const before = items[items.length - 1].answered_at
-      const more = await getGroupTestimonies(Number(id), user?.id, { limit: PAGE, before })
-      setItems((prev) => [...prev, ...more])
-      setHasMore(more.length === PAGE)
+      const page = nextPage(items, 'answered_at', PAGE)
+      const rows = await getGroupTestimonies(Number(id), user?.id, page)
+      if (mine !== run.current) return
+      setItems((prev) => mergePage(prev, rows, page.limit).list)
+      setHasMore(mergePage(items, rows, page.limit).hasMore)
+      setMore(null)
     } catch {
-      /* dejamos lo ya cargado */
+      // Lo ya cargado queda; el aviso con «Reintentar» va donde estaba el botón.
+      if (mine === run.current) setMore('error')
+    } finally {
+      if (mine === run.current) paging.current = false
     }
   }
 
@@ -91,15 +112,18 @@ export default function GroupTestimonies() {
         ))}
       </ul>
 
-      {hasMore && (
+      {hasMore && (more === 'error' ? (
+        <RetryError message={t('common.loadMoreError')} onRetry={loadMore} />
+      ) : (
         <button
           type="button"
           onClick={loadMore}
+          aria-busy={more === 'loading'}
           className="text-action mt-3 text-accent-ink"
         >
-          {t('common.loadMore')}
+          {more === 'loading' ? t('common.loading') : t('common.loadMore')}
         </button>
-      )}
+      ))}
     </div>
   )
 }

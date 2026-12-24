@@ -33,7 +33,7 @@ export default function Avatars({ people = [], count, size = 30, surface = 'var(
   // accesible, así que ocultamos las iniciales para no leerlas como ruido.
   return (
     <div className="flex items-center" aria-hidden="true">
-      {shown.map((p, i) => bubble(p.user_id ?? i, initials(p.display_name ?? t('common.member')), i === 0, p.avatar_url))}
+      {shown.map((p, i) => bubble(p.user_id ?? i, initials(p.display_name ?? t('common.someone')), i === 0, p.avatar_url))}
       {extra > 0 && bubble('extra', `+${extra}`, false)}
     </div>
   )

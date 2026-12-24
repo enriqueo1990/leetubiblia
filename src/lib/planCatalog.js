@@ -4,6 +4,8 @@
 // temporada del año cristiano, un libro puntual, recorrer toda la Biblia o un
 // hábito breve. La duración queda como metadato de cada tarjeta.
 
+import { sortBySeason } from './seasons.js'
+
 // Orden curado del catálogo (la terna de lanzamiento primero; lo demás después).
 // Da un orden estable y con intención, en vez de ordenar solo por duración —que
 // dejaba el plan de 861 días primero y los cuatro de 365 en orden indefinido.
@@ -46,4 +48,13 @@ export const PLAN_DOORS = {
 
 export function planDoor(slug) {
   return PLAN_DOORS[slug] ?? 'mas'
+}
+
+// El catálogo por puertas, sin las vacías; las temporadas, por calendario: primero la
+// que está en curso o llega antes. Igual en Planes y al elegir el primer plan.
+export function plansByDoor(plans, todayISO) {
+  return DOOR_ORDER.map((door) => ({
+    door,
+    plans: sortBySeason(plans.filter((p) => planDoor(p.slug) === door), todayISO),
+  })).filter((g) => g.plans.length > 0)
 }

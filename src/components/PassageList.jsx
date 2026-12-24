@@ -3,6 +3,7 @@ import { passageUrl } from '../lib/bible.js'
 import { bookLabel } from '../i18n/books.js'
 import { ensureBrandFont } from '../lib/brandFont.js'
 import { groupPassages } from '../lib/passageGroups.js'
+import { titleEm } from '../lib/titleWidth.js'
 
 // Los pasajes del día como protagonistas, en la serif de la marca.
 //  - Un libro: es el título. Un capítulo solo va como cita («Génesis 8») y la cita
@@ -98,18 +99,26 @@ export default function PassageList({ refs, locale, provider, externalHint, hero
 
   return groups.map(({ name, items }, g) => {
     const many = items.length > 1
-    // Un nombre muy largo («1 Tesalonicenses») no entra en grande en un celular angosto.
-    const fitsHero = name.split(' ').every((word) => word.length <= 11)
-    const short = (many ? name : `${name} ${items[0].numeric ?? ''}`.trim()).length <= 7
+    const numeric = many ? '' : items[0].numeric
+    const style = {
+      ...(titleTransitionName && { viewTransitionName: titleTransitionName }),
+      // El ancho del título, para que .text-hero lo agrande hasta donde entre.
+      ...(hero && { '--hero-em': titleEm(name, numeric) }),
+    }
     return (
       <div key={g} className={hero ? '' : 'flex flex-wrap items-center gap-x-4'}>
         {title(
           many ? null : items[0].ref,
-          `${hero && short ? 'text-hero-xl' : hero && fitsHero ? 'text-hero' : 'text-display'} ${hero ? 'block w-fit' : ''} py-0.5`,
-          titleTransitionName ? { viewTransitionName: titleTransitionName } : undefined,
+          `${hero ? 'text-hero block w-fit' : 'text-display'} py-0.5`,
+          style,
           <>
             {name}
-            {!many && items[0].numeric && <span className="whitespace-nowrap"> {items[0].numeric}</span>}
+            {numeric && (
+              <>
+                {' '}
+                <span className="whitespace-nowrap">{numeric}</span>
+              </>
+            )}
           </>
         )}
         {many && hero && (

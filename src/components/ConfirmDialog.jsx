@@ -3,6 +3,13 @@ import { createPortal } from 'react-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import InlineError from './InlineError.jsx'
 import { motionMs } from '../lib/motion.js'
+import useBackClose from '../hooks/useBackClose.js'
+import { returnFocus } from '../lib/focusReturn.js'
+
+// Recién abierto no se le puede contestar: el diálogo aparece bajo el dedo, y el
+// segundo toque de un doble toque caía en la acción (publicaba un pedido íntimo sin
+// que se llegara a leer la pregunta). Se cuenta desde que está a la vista.
+const ANSWER_AFTER_MS = 600
 
 // Salida del diálogo: quien lo desmonta es el dueño (al cancelar, al terminar
 // la acción, al fallar y reabrir…), así que el diálogo no puede esperar a
@@ -74,8 +81,48 @@ export default function ConfirmDialog({
   useEffect(() => {
     prevFocus.current = document.activeElement
     ;(initialDanger.current ? cancelRef.current : confirmRef.current)?.focus()
-    return () => prevFocus.current?.focus?.()
+    return () => returnFocus(prevFocus.current)
   }, [])
+
+  // Desde cuándo se puede contestar. Dos cuadros: el primero lo pinta, el segundo
+  // ya corre con el diálogo en pantalla.
+  const answerFrom = useRef(Infinity)
+  useEffect(() => {
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => {
+        answerFrom.current = performance.now() + ANSWER_AFTER_MS
+      })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [])
+  // La hora del toque y no la de ahora: con el teléfono trabado, uno viejo llega tarde.
+  const tooSoon = (e) => Math.min(e?.timeStamp ?? Infinity, performance.now()) < answerFrom.current
+
+  // Un toque que empezó antes de tiempo tampoco cuenta si el dedo se levanta después.
+  const earlyPress = useRef(false)
+  function onClickCapture(e) {
+    const early = tooSoon(e.nativeEvent) || (e.detail > 0 && earlyPress.current)
+    earlyPress.current = false
+    if (!early) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  // Enter o Espacio que venían apretados de antes (repetidos) no contestan: hace
+  // falta una pulsación nueva. Espacio actúa al soltar, por eso se mira también ahí.
+  const freshKey = useRef(false)
+  function onKeyCapture(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    if (e.type === 'keydown') {
+      if (!e.repeat) freshKey.current = !tooSoon(e.nativeEvent)
+      if (e.repeat || !freshKey.current) e.preventDefault()
+    } else {
+      if (!freshKey.current) e.preventDefault()
+      freshKey.current = false
+    }
+  }
+
+  // El «atrás» de Android cancela, como Escape: lo de abajo queda como estaba.
+  useBackClose(() => !busy && !tooSoon() && onCancel())
 
   useEffect(() => {
     function onKey(e) {
@@ -83,7 +130,7 @@ export default function ConfirmDialog({
         // Consumir el Escape acá: si este diálogo está anidado en un Sheet, evita
         // que el Sheet también reaccione (capture + stopImmediatePropagation).
         e.stopImmediatePropagation()
-        if (!busy) onCancel()
+        if (!busy && !e.repeat && !tooSoon(e)) onCancel()
         return
       }
       // Trampa de foco: Tab no se escapa al contenido de fondo.
@@ -110,6 +157,12 @@ export default function ConfirmDialog({
     <div
       ref={rootRef}
       className="scrim-in fixed inset-0 z-50 flex items-center justify-center px-8 backdrop-blur-sm bg-scrim"
+      onPointerDownCapture={(e) => {
+        earlyPress.current = tooSoon(e.nativeEvent)
+      }}
+      onClickCapture={onClickCapture}
+      onKeyDownCapture={onKeyCapture}
+      onKeyUpCapture={onKeyCapture}
       onClick={() => !busy && onCancel()}
     >
       <div
@@ -125,11 +178,12 @@ export default function ConfirmDialog({
         <h2 id={titleId} className="text-row font-bold text-ink">{title}</h2>
         {message && <p id={messageId} className="mt-2 text-body text-ink-soft">{message}</p>}
         <InlineError message={error} className="mt-2" />
-        <div className="mt-5 flex gap-3">
+        {/* Mitad y mitad si entran; con letra grande o textos largos, uno debajo del otro. */}
+        <div className="mt-5 flex flex-wrap gap-3">
           <button
             ref={cancelRef}
             type="button"
-            className="btn btn-secondary flex-1"
+            className="btn btn-secondary flex-1 !basis-28 px-4"
             disabled={busy}
             onClick={onCancel}
           >
@@ -138,7 +192,7 @@ export default function ConfirmDialog({
           <button
             ref={confirmRef}
             type="button"
-            className="btn btn-primary flex-1"
+            className="btn btn-primary flex-1 !basis-28 px-4"
             disabled={busy}
             style={danger ? { backgroundColor: 'var(--danger)', color: 'var(--on-danger)' } : undefined}
             onClick={onConfirm}

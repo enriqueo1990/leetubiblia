@@ -1,5 +1,6 @@
 import { markRead, unmarkRead } from './db.js'
 import { createReadingQueue } from './readingQueue.js'
+import { isPersonalDataClosed, within } from './personalData.js'
 
 // Capa offline para la lectura (documento maestro Tarea 8): el marcado se encola
 // y se sincroniza al recuperar conexión; el contenido de Hoy se cachea para
@@ -22,6 +23,7 @@ function readQueue(userId) {
   }
 }
 function writeQueue(userId, ops) {
+  if (isPersonalDataClosed(userId)) return
   try {
     localStorage.setItem(queueKey(userId), JSON.stringify(ops))
   } catch {
@@ -43,17 +45,39 @@ export const enqueue = queue.enqueue
 export const discardPending = queue.discard
 export const flushQueue = queue.flush
 
-export function hasPending(userId) {
-  return readQueue(userId).length > 0
+// Lo que todavía no subió, en orden: useReading lo aplica sobre lo que devuelve el
+// servidor.
+export function pendingOps(userId) {
+  return readQueue(userId)
 }
 
-// Cuántos marcados esperan sincronizarse (para avisar antes de cerrar sesión).
-export function pendingCount(userId) {
-  return readQueue(userId).length
+// Marcas que están viajando ahora. Todavía no están en la cola (entran si falla la
+// red), pero cerrar sesión en ese momento también las puede perder.
+const writing = new Set() // { userId, day, done }
+export function trackWrite(userId, planId, dayNumber) {
+  let end
+  const write = { userId, day: `${planId}:${dayNumber}`, done: new Promise((resolve) => (end = resolve)) }
+  writing.add(write)
+  return () => {
+    writing.delete(write)
+    end()
+  }
+}
+const writingOf = (userId) => [...writing].filter((w) => w.userId === userId)
+
+// Antes de cerrar sesión: darle a lo pendiente la oportunidad de subir, sin quedarse
+// esperando a una red que no contesta. Devuelve cuántas lecturas siguen sin guardar.
+const SETTLE_MS = 4000
+export async function settlePending(userId) {
+  const writes = Promise.all(writingOf(userId).map((w) => w.done))
+  await within(writes.then(() => flushQueue(userId)), SETTLE_MS)
+  const days = readQueue(userId).map((op) => `${op.planId}:${op.dayNumber}`)
+  return new Set([...days, ...writingOf(userId).map((w) => w.day)]).size
 }
 
 // ---- Snapshot del estado de lectura (para Hoy offline) ----
 export function cacheReading(userId, snapshot) {
+  if (isPersonalDataClosed(userId)) return
   try {
     localStorage.setItem(snapKey(userId), JSON.stringify(snapshot))
   } catch {
@@ -66,19 +90,6 @@ export function getCachedReading(userId) {
     return JSON.parse(localStorage.getItem(snapKey(userId)) || 'null')
   } catch {
     return null
-  }
-}
-
-// Cerrar sesión en un dispositivo compartido no debe dejar perfil, lecturas ni
-// mutaciones pendientes disponibles para la próxima persona.
-export function clearOfflineData(userId) {
-  if (!userId) return
-  try {
-    localStorage.removeItem(queueKey(userId))
-    localStorage.removeItem(snapKey(userId))
-    localStorage.removeItem(behindKey(userId))
-  } catch {
-    /* storage inaccesible: no bloquear el cierre de sesión */
   }
 }
 
@@ -96,6 +107,7 @@ export function getDismissedBehind(userId) {
 }
 
 export function setDismissedBehind(userId, value) {
+  if (isPersonalDataClosed(userId)) return
   try {
     if (value > 0) localStorage.setItem(behindKey(userId), String(value))
     else localStorage.removeItem(behindKey(userId))

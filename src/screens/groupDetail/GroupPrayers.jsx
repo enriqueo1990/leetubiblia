@@ -1,29 +1,29 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckIcon, HeartIcon, PlusIcon } from '../../components/icons.jsx'
-import Avatars from '../../components/Avatars.jsx'
+import PrayerRow from '../../components/PrayerRow.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
 import { ROOM_LABEL } from './roomLabel.js'
-import CountTick from '../../components/CountTick.jsx'
+import { fmtDate } from '../../i18n/dates.js'
 
-// Oración — visible para todos, con "Orar" inline. Una sola card agrupada
-// (filas + hairlines) en vez de una card por pedido.
+// Oración — visible para todos, con "Orar" inline. Una sola card agrupada, con la
+// misma fila que Oración › De mis grupos (PrayerRow): un pedido se ve igual en los
+// dos lados. La descripción y quiénes oran están en el detalle.
 export default function GroupPrayers({
   prayers,
   groupId,
   groupName,
   onAddPrayer,
-  onPray,
-  onUnpray,
-  prayerAction,
+  onTogglePraying,
+  prayerErrors = {},
   newPrayerId = null,
   defaultExpanded = false,
   onLeave,
   online = true,
 }) {
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
   const { user } = useAuth()
   const navigate = useNavigate()
   // Ver el resto acá mismo: ir a /oracion sacaba del grupo y mezclaba todos.
@@ -39,9 +39,9 @@ export default function GroupPrayers({
   // y la saca si el guardado falla; acá no se atenúa ni se muestra «…» mientras
   // tanto, porque el estado ya es el nuevo.
   const [justPrayed, setJustPrayed] = useState(null)
-  const pray = (p) => {
-    setJustPrayed(p.id)
-    onPray(p)
+  const toggle = (p) => {
+    if (!interceding(p)) setJustPrayed(p.id)
+    onTogglePraying(p)
   }
 
   return (
@@ -85,89 +85,59 @@ export default function GroupPrayers({
         <>
           <ul className="card divide-y divide-hairline">
             {(expanded ? prayers : prayers.slice(0, LIMIT)).map((p, i) => (
-              <li
+              <PrayerRow
                 key={p.id}
+                // El conteo sale de la lista, que ya suma o saca mi oración al instante.
+                p={{ ...p, intercessor_count: p.intercessors.length }}
                 className={
-                  p.id === newPrayerId ? 'prayer-card-enter' : revealed && i >= LIMIT ? 'content-in' : undefined
+                  p.id === newPrayerId ? 'prayer-card-enter' : revealed && i >= LIMIT ? 'content-in' : ''
                 }
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    onLeave?.(expanded)
-                    navigate(`/oracion/${p.id}`, {
-                      state: {
-                        from: {
-                          to: `/grupos/${groupId}`,
-                          label: groupName || t('nav.grupos'),
-                        },
-                      },
-                    })
-                  }}
-                  className="block w-full p-4 text-left"
-                >
-                  <p className="text-callout font-semibold leading-snug text-ink">{p.title}</p>
-                  {p.description && (
-                    <p className="mt-1 line-clamp-2 text-label leading-snug text-ink-soft">{p.description}</p>
-                  )}
-                </button>
-                <div className="flex items-center justify-between gap-3 px-4 pb-4">
-                  <div className="flex min-w-0 items-center gap-1.5 text-label text-ink-soft">
-                    <span className="min-w-0 truncate">{p.author_name ?? t('common.someone')} ·</span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {p.intercessors.length > 0 && (
-                        <Avatars people={p.intercessors} size={22} surface="var(--surface)" />
-                      )}
-                      {p.intercessors.length > 0 ? (
-                        <CountTick value={p.intercessors.length}>
-                          {t('groupDetail.nPraying', { count: p.intercessors.length })}
-                        </CountTick>
-                      ) : (
-                        t('groupDetail.nobodyYet')
-                      )}
-                    </span>
-                  </div>
-                  {p.user_id === user?.id ? (
-                    <span className="shrink-0 text-label text-ink-soft">{t('groupDetail.yourPrayer')}</span>
-                  ) : interceding(p) ? (
+                meta={[
+                  fmtDate(p.created_at, locale, { day: 'numeric', month: 'short' }),
+                  p.user_id === user?.id ? t('groupDetail.yourPrayer') : p.author_name ?? t('common.someone'),
+                ]}
+                onClick={() => {
+                  onLeave?.(expanded)
+                  navigate(`/oracion/${p.id}`, {
+                    state: { from: { to: `/grupos/${groupId}`, label: groupName || t('nav.grupos') } },
+                  })
+                }}
+                actions={
+                  p.user_id === user?.id ? null : (
+                    // Un solo botón que cambia de estado, con el mismo ancho: al tocarlo
+                    // no se corre el título. No se deshabilita mientras guarda (GroupDetail
+                    // ya ignora el segundo toque): así no pierde el foco.
                     <button
                       type="button"
-                      onClick={() => onUnpray(p)}
-                      disabled={!online || prayerAction?.busyId === p.id}
-                      aria-pressed="true"
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 text-label font-semibold text-accent-ink ${
-                        justPrayed === p.id ? 'check-draw-now' : ''
+                      onClick={() => toggle(p)}
+                      disabled={!online}
+                      aria-pressed={interceding(p)}
+                      aria-label={`${interceding(p) ? t('groupDetail.prayingStatus') : t('groupDetail.pray')}: ${p.title}`}
+                      className={`mr-1.5 inline-flex min-h-11 min-w-[92px] shrink-0 items-center justify-center gap-1 rounded-pill text-body font-semibold text-accent-ink ${
+                        interceding(p) ? (justPrayed === p.id ? 'check-draw-now' : '') : 'bg-accent-tint'
                       }`}
                       style={{ opacity: !online ? 0.55 : 1 }}
                     >
-                      <CheckIcon size={15} strokeWidth={2.2} draw={justPrayed === p.id} /> {t('groupDetail.prayingStatus')}
+                      {interceding(p) && <CheckIcon size={15} strokeWidth={2.2} draw={justPrayed === p.id} />}
+                      {interceding(p) ? t('groupDetail.prayingStatus') : t('groupDetail.pray')}
                     </button>
-                  ) : (
+                  )
+                }
+              >
+                {prayerErrors[p.id] && (
+                  <p className="pb-2 pr-2.5 text-label text-danger" role="alert">
+                    {/* Ya volvió atrás: si sigue en «Orando», lo que falló fue sacarla. */}
+                    {t(interceding(p) ? 'common.saveError' : 'groupDetail.prayError')}{' '}
                     <button
                       type="button"
-                      onClick={() => pray(p)}
-                      disabled={!online || prayerAction?.busyId === p.id}
-                      aria-pressed="false"
-                      className="min-h-11 shrink-0 rounded-pill px-4 text-label font-semibold bg-accent-tint text-accent-ink"
-                      style={{ opacity: !online ? 0.55 : 1 }}
-                    >
-                      {t('groupDetail.pray')}
-                    </button>
-                  )}
-                </div>
-                {prayerAction?.errorId === p.id && (
-                  <p className="px-4 pb-3 text-label text-danger" role="alert">
-                    {t('groupDetail.prayError')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => (interceding(p) ? onUnpray(p) : pray(p))}
+                      onClick={() => toggle(p)}
                       className="inline-flex min-h-11 items-center px-1 font-semibold underline underline-offset-2"
                     >
                       {t('common.retry')}
                     </button>
                   </p>
                 )}
-              </li>
+              </PrayerRow>
             ))}
           </ul>
           {hidden > 0 && !expanded && (

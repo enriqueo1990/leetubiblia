@@ -8,14 +8,18 @@ import { markPrayedToday } from '../lib/prayedToday.js'
 import { dayPeriod } from '../lib/dayLight.js'
 import { BRAND_SERIF } from '../lib/brandFont.js'
 import PassageList from './PassageList.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import { inputStyle } from './formStyles.js'
 import useDialogFocus from '../hooks/useDialogFocus.js'
+import useBackClose from '../hooks/useBackClose.js'
 
 // "Mi tiempo": el recorrido guiado y opcional del tiempo diario, a pantalla
 // completa y sin apuro. Prepararse → leer en tu Biblia (la app muestra los
 // pasajes y espera) → una línea → orar por un pedido → cierre. La nota y la
 // oración son opcionales (Ajustes) y cada paso se puede saltar. Leer se marca al
 // tocar "Marcar como leído": si cerrás después, la lectura igual quedó.
+// Se puede volver al paso anterior sin perder nada: volver no desmarca la lectura
+// ni borra lo escrito, y cerrar con una nota sin guardar pregunta antes.
 export default function MyTimeFlow({
   refs,
   doneToday,
@@ -39,9 +43,15 @@ export default function MyTimeFlow({
   const [i, setI] = useState(0)
   const step = steps[i]
   const next = () => setI((n) => Math.min(n + 1, steps.length - 1))
+  const back = () => {
+    setError(false)
+    setI((n) => Math.max(n - 1, 0))
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [body, setBody] = useState(note?.body ?? '')
+  const [savedBody, setSavedBody] = useState(note?.body ?? '') // lo último guardado
+  const [askDiscard, setAskDiscard] = useState(null) // 'close' | 'skip': qué se quiso hacer
   const [noted, setNoted] = useState(false)
   const [deck, setDeck] = useState(null) // pedidos para orar (los propios primero)
   const [pi, setPi] = useState(0)
@@ -51,27 +61,61 @@ export default function MyTimeFlow({
   const panelRef = useRef(null)
   useDialogFocus(panelRef)
   // Cada paso lleva el foco a su título (tabIndex -1), así el lector de pantalla
-  // anuncia el paso nuevo. El primer paso no: lo anuncia el diálogo al abrirse.
+  // anuncia el paso nuevo, también al volver. Al abrir no: lo anuncia el diálogo.
+  // Mientras se buscan los pedidos no hay título: el foco espera en el panel (el
+  // botón que lo tenía ya no está) y pasa al título cuando aparece.
+  const focusKey = step === 'pray' && !deck?.length ? 'pray:loading' : step
+  const focused = useRef(focusKey)
   useEffect(() => {
-    if (i === 0) return
-    const h = panelRef.current?.querySelector('[data-step-title]')
-    if (h) {
-      h.tabIndex = -1
-      h.focus({ preventScroll: true })
-    }
-  }, [i, step])
+    if (focused.current === focusKey) return
+    focused.current = focusKey
+    const panel = panelRef.current
+    if (!panel) return
+    panel.scrollTop = 0
+    const h = panel.querySelector('[data-step-title]')
+    if (h) h.tabIndex = -1
+    ;(h ?? panel).focus({ preventScroll: true })
+  }, [focusKey])
 
-  // La pantalla de abajo no se desliza mientras dura el recorrido; Escape cierra.
+  // Con algo escrito sin guardar se pregunta antes de cerrar o de saltear la nota
+  // («Hoy no»): lo escrito nunca se pierde sin querer.
+  const dirty = body.trim() !== savedBody.trim()
+  const requestClose = () => (dirty ? setAskDiscard('close') : onClose())
+  const skipNote = () => (dirty ? setAskDiscard('skip') : next())
+  const discard = () => {
+    if (askDiscard === 'close') return onClose()
+    setAskDiscard(null)
+    setBody(savedBody)
+    next()
+  }
+
+  // La pantalla de abajo no se desliza mientras dura el recorrido.
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
-  }, [onClose])
+  }, [])
+
+  // Escape es «Cerrar». Con la pregunta abierta no llega hasta acá: ConfirmDialog
+  // lo consume y cierra solo la pregunta.
+  const requestCloseRef = useRef(requestClose)
+  useEffect(() => {
+    requestCloseRef.current = requestClose
+  })
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && requestCloseRef.current()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // El «atrás» de Android vuelve un paso, como «‹ Atrás»; en el primero y en el
+  // cierre, donde no hay adónde volver, cierra.
+  useBackClose(() => {
+    if (i === 0 || step === 'done') requestClose()
+    else if (!busy) back()
+  })
 
   // Los pedidos se traen al llegar a orar. Sin pedidos (o sin red), el paso se
   // salta solo: el recorrido nunca se traba.
@@ -112,7 +156,12 @@ export default function MyTimeFlow({
     if (!doneToday) await onMarkRead()
   })
   const saveNote = () => run(async () => {
-    await onSaveNote(body.trim())
+    // Volver y seguir sin tocar la nota no la guarda de nuevo.
+    if (body.trim() !== savedBody.trim()) {
+      await onSaveNote(body.trim())
+      setSavedBody(body)
+      setAskDiscard(null) // ya no hay nada que descartar
+    }
     setNoted(true)
   })
   const prayer = deck?.[pi] ?? null
@@ -129,7 +178,7 @@ export default function MyTimeFlow({
     </button>
   )
   const link = (label, onClick) => (
-    <button type="button" onClick={onClick} className="text-action text-ink-soft">
+    <button type="button" onClick={onClick} disabled={busy} className="text-action text-ink-soft">
       {label}
     </button>
   )
@@ -189,7 +238,7 @@ export default function MyTimeFlow({
     foot = (
       <>
         {btn(t('myTime.note.cta'), saveNote, !body.trim())}
-        {link(t('myTime.note.skip'), next)}
+        {link(t('myTime.note.skip'), skipNote)}
       </>
     )
   } else if (step === 'pray') {
@@ -264,19 +313,38 @@ export default function MyTimeFlow({
     >
       <div aria-hidden="true" className={`day-light ${period}`} style={{ left: 0, right: 0 }} />
       <div className="mx-auto flex w-full max-w-content flex-1 flex-col px-6 pb-6 pt-4">
-        <div className="flex items-center justify-between">
+        {/* Tres lugares fijos: volver, el avance y cerrar. El que no aplica guarda
+            su ancho sin verse, así nada se corre de un paso a otro. */}
+        <div className="grid min-h-11 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2">
+          {i > 0 && step !== 'done' ? (
+            <button
+              type="button"
+              onClick={back}
+              disabled={busy}
+              className="-ml-1 min-h-11 justify-self-start whitespace-nowrap px-1 text-body font-medium text-ink-soft"
+            >
+              <span aria-hidden="true">‹ </span>
+              {t('common.previous')}
+            </button>
+          ) : (
+            <span aria-hidden="true" className="invisible -ml-1 whitespace-nowrap px-1 text-body font-medium">
+              ‹ {t('common.previous')}
+            </span>
+          )}
+          <span className="flex min-w-0 gap-1.5" role="img" aria-label={t('myTime.progress', { n: i + 1, total: steps.length })}>
+            {steps.slice(0, -1).map((s, k) => (
+              <i key={s} className="block h-1 w-5 min-w-0 rounded-full" style={{ backgroundColor: k <= i ? 'var(--accent)' : 'var(--hairline)' }} />
+            ))}
+          </span>
           {step !== 'done' ? (
-            <button type="button" onClick={onClose} className="-ml-1 min-h-11 px-1 text-body font-medium text-ink-soft">
+            <button type="button" onClick={requestClose} className="-mr-1 min-h-11 justify-self-end whitespace-nowrap px-1 text-body font-medium text-ink-soft">
               {t('common.close')}
             </button>
           ) : (
-            <span />
+            <span aria-hidden="true" className="invisible -mr-1 justify-self-end whitespace-nowrap px-1 text-body font-medium">
+              {t('common.close')}
+            </span>
           )}
-          <span className="flex gap-1.5" role="img" aria-label={t('myTime.progress', { n: i + 1, total: steps.length })}>
-            {steps.slice(0, -1).map((s, k) => (
-              <i key={s} className="block h-1 w-5 rounded-full" style={{ backgroundColor: k <= i ? 'var(--accent)' : 'var(--hairline)' }} />
-            ))}
-          </span>
         </div>
         <div key={step} className="screen-enter flex flex-1 flex-col justify-center py-8">
           {content}
@@ -288,6 +356,17 @@ export default function MyTimeFlow({
         )}
         <div className="space-y-1.5">{foot}</div>
       </div>
+      {askDiscard && (
+        <ConfirmDialog
+          title={t('sheet.discardTitle')}
+          message={t('sheet.discardMessage')}
+          confirmLabel={t('sheet.discard')}
+          cancelLabel={t('sheet.keepEditing')}
+          danger
+          onConfirm={discard}
+          onCancel={() => setAskDiscard(null)}
+        />
+      )}
     </div>,
     document.body,
   )

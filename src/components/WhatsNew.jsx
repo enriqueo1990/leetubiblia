@@ -5,6 +5,7 @@ import { BRAND_SERIF, ensureBrandFont } from '../lib/brandFont.js'
 import BookCover from './BookCover.jsx'
 import { CheckIcon } from './icons.jsx'
 import useDialogFocus from '../hooks/useDialogFocus.js'
+import useBackClose from '../hooks/useBackClose.js'
 import { useLeaving } from '../lib/motion.js'
 
 // Puntos de avance: cada lugar mide 16 px con 6 px entre lugares; el punto
@@ -29,6 +30,8 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
   const touch = useRef(null)
   const panelRef = useRef(null)
   useDialogFocus(panelRef)
+  // El «atrás» de Android es «Saltar».
+  useBackClose(onClose)
 
   const pages = [
     { key: 'light', art: <ArtLight />, title: t('whatsNew.light.title'), text: t('whatsNew.light.text') },

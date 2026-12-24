@@ -102,7 +102,9 @@ export default function Progreso() {
   const bestStreak = Math.max(longestStreak(r.readDates), stats?.longestStreak ?? 0)
   const finishedPlans = stats?.plans ?? []
   const sideStats = [
-    bestStreak > 0 && [bestStreak, t('hoy.maxStreak', { count: bestStreak })],
+    // Con plan, la mejor racha va en el calendario, junto a la actual; sin plan no
+    // hay calendario y se queda acá.
+    !r.hasPlan && bestStreak > 0 && [bestStreak, t('hoy.maxStreak', { count: bestStreak })],
     stats?.plansCompleted > 0 && [stats.plansCompleted, t('recorrido.plansCompleted', { count: stats.plansCompleted })],
     stats?.prayersAnswered > 0 && [stats.prayersAnswered, t('recorrido.prayersAnswered', { count: stats.prayersAnswered })],
   ].filter(Boolean)
@@ -112,8 +114,9 @@ export default function Progreso() {
     { key: 'camino', label: t('progreso.view.camino') },
   ]
   const WEEKDAYS = t('progreso.weekdays').split(',')
-  // "2026-06-26" → "26 de junio" para etiquetas accesibles del heatmap.
-  const longDate = (iso) => fmtISODate(iso, locale, { day: 'numeric', month: 'long' })
+  // "23 nov – 27 dic": con los números en las casillas, dice de qué meses son.
+  const shortDate = (iso) => fmtISODate(iso, locale, { day: 'numeric', month: 'short' })
+  const gridRange = `${shortDate(grid[0])} – ${shortDate(grid[grid.length - 1])}`
 
   const journey =
     totalDays > 0 || finishedPlans.length > 0 ? (
@@ -206,12 +209,14 @@ export default function Progreso() {
           <div className={`lg:grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-8 ${contentIn}`}>
           <div>
           {journey}
-          {/* Lo leído, en días y no en %: al empezar (o al volver) un "0%" desanima. */}
+          {/* Lo leído, en días y no en %: al empezar (o al volver) un "0%" desanima.
+              «Días del plan», porque arriba se cuentan fechas: en una fecha se
+              pueden leer varios días del plan y las cifras no coinciden. */}
           <SectionLabel className="mt-7 mb-0">{t('planes.yourPlan')}</SectionLabel>
           <div className="card mt-3 p-4">
             {r.plan && <p className="text-row font-semibold leading-snug text-ink">{planName(t, r.plan)}</p>}
             <p className="mt-0.5 text-meta tabular-nums text-ink-soft">
-              {r.completedCount} {t('progreso.ofPlanDays', { total: duration })}
+              {t('progreso.planDays', { read: r.completedCount, total: duration })}
             </p>
             <div className="mt-3 h-1 overflow-hidden rounded-full bg-hairline" aria-hidden="true">
               <div
@@ -250,16 +255,27 @@ export default function Progreso() {
           </div>
 
           <div>
-          <SectionLabel className="mt-7 mb-0 lg:mt-5">{t('progreso.last5weeks')}</SectionLabel>
+          <SectionLabel
+            className="mt-7 mb-0 flex-wrap lg:mt-5"
+            action={<span className="whitespace-nowrap text-label tabular-nums text-ink-soft">{gridRange}</span>}
+          >
+            {t('progreso.last5weeks')}
+          </SectionLabel>
           <div className="card mt-3 p-4">
             {/* Lo que hubo, nunca lo que faltó: la racha si está viva; si no, los días leídos. */}
-            {r.streak > 0 ? (
-              <StatTile bare accent value={r.streak} label={t('progreso.streakDays', { count: r.streak })} />
-            ) : (
-              <p className="text-body font-semibold leading-snug text-ink">
-                {readLast35 > 0 ? t('progreso.readDays', { count: readLast35 }) : t('progreso.noStreakYet')}
-              </p>
-            )}
+            <div className="flex items-start gap-4">
+              {r.streak > 0 ? (
+                <StatTile bare accent value={r.streak} label={t('progreso.streakDays', { count: r.streak })} />
+              ) : (
+                <p className="flex-1 text-body font-semibold leading-snug text-ink">
+                  {readLast35 > 0 ? t('progreso.readDays', { count: readLast35 }) : t('progreso.noStreakYet')}
+                </p>
+              )}
+              {/* Si la racha actual ya es la mejor, el número se vería dos veces. */}
+              {bestStreak > r.streak && (
+                <StatTile bare value={bestStreak} label={t('hoy.maxStreak', { count: bestStreak })} />
+              )}
+            </div>
 
             <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden="true">
               {WEEKDAYS.map((w, i) => (
@@ -269,33 +285,38 @@ export default function Progreso() {
               ))}
             </div>
 
-            {/* Calendario de constancia (solo lectura): pinta los días reales con
-                lectura. Los demás son un relleno suave, sin borde, y los que no
-                llegaron quedan en blanco: así se entiende sin leyenda. */}
-            <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+            {/* Calendario de constancia (solo lectura): cada casilla con el número de
+                su día; los leídos van llenos, los demás en un relleno suave y los que
+                no llegaron, solo el número: así se entiende sin leyenda. El lector de
+                pantalla escucha el resumen de abajo, no 35 números sueltos. */}
+            <div className="mt-1.5 grid grid-cols-7 gap-1.5" aria-hidden="true">
               {grid.map((iso) => {
                 const isFuture = iso > todayISO
                 const read = r.readDates.has(iso)
                 const isToday = iso === todayISO
-                const state = isFuture
-                  ? t('progreso.state.future')
-                  : read
-                    ? t('progreso.state.read')
-                    : t('progreso.state.unread')
+                const tone = read
+                  ? 'bg-accent-action text-on-accent'
+                  : `text-ink-soft ${isFuture ? '' : 'bg-segment-track'}`
 
                 return (
                   <div
                     key={iso}
-                    role="img"
-                    aria-label={`${longDate(iso)} · ${state}${isToday ? ` · ${t('nav.hoy')}` : ''}`}
-                    className={`aspect-square rounded-pill ${read ? 'bg-accent' : isFuture ? '' : 'bg-segment-track'}`}
+                    className={`flex aspect-square items-center justify-center rounded-pill text-label tabular-nums ${isToday ? 'font-bold' : 'font-medium'} ${tone}`}
                     // Hoy: anillo interior (pinta o no), dice "estás acá" sin decir "te falta".
+                    // Leído va blanco y apenas adentro del borde: sobre el relleno, la
+                    // tinta no llegaba a 3:1 con todos los acentos.
                     style={
                       isToday
-                        ? { boxShadow: `inset 0 0 0 2px ${read ? 'var(--text-primary)' : 'var(--accent-ink)'}` }
+                        ? {
+                            boxShadow: read
+                              ? 'inset 0 0 0 2px var(--accent-action), inset 0 0 0 3.5px var(--on-accent)'
+                              : 'inset 0 0 0 2px var(--accent-ink)',
+                          }
                         : undefined
                     }
-                  />
+                  >
+                    {Number(iso.slice(8))}
+                  </div>
                 )
               })}
             </div>

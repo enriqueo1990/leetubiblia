@@ -14,7 +14,7 @@ export default function GroupMembers({ members, isOwner, iShare, readMap, onKick
     <>
       <ul className="card mt-5 divide-y divide-hairline">
         {members.map((m) => {
-          const memberName = m.display_name ?? t('common.member')
+          const memberName = m.display_name ?? t('common.someone')
           const isMe = m.user_id === user?.id
           const isMemberOwner = m.role === 'owner'
           const shares = readMap.has(m.user_id)
@@ -41,7 +41,7 @@ export default function GroupMembers({ members, isOwner, iShare, readMap, onKick
                   <button
                     type="button"
                     onClick={() => onKick(m)}
-                    aria-label={t('groupDetail.removeAria', { name: memberName })}
+                    aria-label={t('groupDetail.removeAria', { name: m.display_name ?? t('groupDetail.thisPerson') })}
                     className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft"
                   >
                     <span

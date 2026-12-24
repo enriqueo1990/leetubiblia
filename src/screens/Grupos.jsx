@@ -9,6 +9,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { initials } from '../lib/avatarMath.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
+import { codeFromText } from '../lib/inviteCode.js'
 import { getMyGroups, getGroupsNews, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
@@ -159,7 +160,7 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
     try {
       const g = await joinGroupByCode(c)
       if (!g) {
-        setError(t('grupos.notFound'))
+        setError(t('grupos.notFoundHelp'))
         setBusy(false)
         return
       }
@@ -201,7 +202,7 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
         placeholder={t('grupos.codePlaceholder')}
         value={code}
         onChange={(e) => {
-          setCode(e.target.value.toUpperCase())
+          setCode(codeFromText(e.target.value)) // también el enlace o el mensaje pegado
           // Corregir el código es la respuesta al error: el aviso no se queda a la vista.
           if (error) setError(null)
         }}
@@ -363,8 +364,9 @@ export default function Grupos() {
                   {initials(g.name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-callout font-semibold text-ink">{g.name}</p>
-                  <p className="text-label text-ink-soft">
+                  {/* El nombre distingue un grupo de otro: hasta dos renglones, sin cortarlo. */}
+                  <p className="line-clamp-2 break-words text-row font-medium leading-[1.3] text-ink">{g.name}</p>
+                  <p className="mt-0.5 text-meta text-ink-soft">
                     {t('grupos.members', { count: g.member_count })}
                     {g.role === 'owner' && ` · ${t('grupos.admin')}`}
                   </p>

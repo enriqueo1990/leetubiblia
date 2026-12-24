@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams, Navigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useParams, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import {
   loadMaterialContent,
@@ -7,16 +7,14 @@ import {
   entryOfLabel,
   isMaterialActive,
   positionOf,
-  withMaterialPosition,
   isCalendarMaterial,
   calendarEntryNumber,
   calendarDayOfMonth,
   readOnOf,
-  isReadToday,
   localDateKey,
-  withMaterialReadOn,
-  withMaterialDeactivated,
+  nextMaterialToday,
 } from '../lib/materials.js'
+import { expectedShelf, saveShelf } from '../lib/shelfQueue.js'
 import { passageUrl } from '../lib/bible.js'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
@@ -31,6 +29,7 @@ import BookCover from '../components/BookCover.jsx'
 import { bookAccentVars, materialTheme } from '../lib/materialTheme.js'
 import { BRAND_SERIF, ensureBrandFont } from '../lib/brandFont.js'
 import { paragraphs, splitDropCap } from '../lib/dropCap.js'
+import { useLocalDay } from '../hooks/useLocalDay.js'
 import { useReaderScale } from '../hooks/useReaderScale.js'
 import ReaderTextSheet from '../components/ReaderTextSheet.jsx'
 import BackLink from '../components/BackLink.jsx'
@@ -58,6 +57,11 @@ import InlineError from '../components/InlineError.jsx'
 // frontera. Se abre en la lectura de hoy, se navega libremente por todo el año, y
 // "Marcar como leído" existe solo en la de hoy (guarda la fecha, readOn). Desde
 // otro día, la acción es volver a la de hoy.
+//
+// Al marcar, lo de hoy terminó y se dice ARRIBA (la ficha siguiente se abre desde
+// el título: un aviso al pie no se veía), con «Deshacer». Quien llegó desde Hoy
+// puede seguir ahí mismo con la próxima lectura del día; quien llegó desde la
+// Biblioteca vino por ese libro, y no se le ofrece otro.
 // Una cita como enlace a la Biblia (o texto, si no hay enlace posible).
 function RefLink({ refItem, locale, bibleProvider }) {
   const url = passageUrl(refItem, locale, bibleProvider)
@@ -143,9 +147,21 @@ const CATECHISM_DROPCAP_MIN = 220
 // Una frase para compartir, no un párrafo: hasta ~3 oraciones.
 const PHRASE_MAX = 320
 
+// Después de marcar, los toques se ignoran un momento: el segundo de un doble
+// toque caería en la ficha nueva y marcaría otra lectura.
+const DOUBLE_TAP_MS = 600
+
+// Al seguir con otro material cambia el slug y la ruta es la misma: con la key,
+// el lector arranca de cero en vez de arrastrar el marcador del anterior.
 export default function MaterialReader() {
   const { slug } = useParams()
-  const { profile, updateProfile } = useAuth()
+  return <Reader key={slug} slug={slug} />
+}
+
+function Reader({ slug }) {
+  const navigate = useNavigate()
+  const from = useLocation().state?.from
+  const { user, profile, updateProfile } = useAuth()
   const { t, locale, bibleProvider } = usePreferences()
 
   const [content, setContent] = useState(null) // null = cargando
@@ -157,7 +173,9 @@ export default function MaterialReader() {
   const [indexOpen, setIndexOpen] = useState(false) // hoja de índice
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false) // "Quitar del estante"
-  const [saveError, setSaveError] = useState(false) // falló guardar el avance
+  // Falló guardar: 'top' (la ficha cambió y se mira desde arriba) o 'bottom' (por
+  // fecha: el toque fue al pie y la página no se movió).
+  const [saveError, setSaveError] = useState(null)
   const [shareSnap, setShareSnap] = useState(null) // hoja de compartir abierta: { data, carousel }
   const [pick, setPick] = useState(null) // "Elegir una frase": { start, end } (índices de oración) o null
   const [sharing, setSharing] = useState(false) // generando la imagen para compartir
@@ -170,15 +188,34 @@ export default function MaterialReader() {
   useEffect(() => {
     ensureBrandFont()
   }, [])
-  // Ficha a la que se llegó al marcar leída: mientras estés en ella, una línea
-  // confirma que el marcador avanzó. Al navegar a otra ficha se va sola.
-  const [markedFor, setMarkedFor] = useState(null)
-  useEffect(() => {
-    setMarkedFor((m) => (m === n ? m : null))
-  }, [n])
+  // La última marca de esta visita: { op: la operación guardada, at: ficha donde se
+  // avisa, n: la que se leyó, before: { pos, readOn } }. `before` es lo que «Deshacer»
+  // devuelve tal cual: lo que había en el servidor, si iba distinto que la pantalla.
+  const [marked, setMarked] = useState(null)
+  const markOp = marked?.op ?? null
   const calendar = isCalendarMaterial(slug)
-  const today = calendarEntryNumber()
-  const [readToday, setReadToday] = useState(null) // por fecha: ¿ya se marcó hoy? (optimista)
+  // Por fecha, el día es el de la página abierta, no el del reloj: quien empieza a
+  // las 23:55 y marca a las 00:05 leyó la de ayer. Cambia al volver a la app, y no
+  // con algo abierto encima.
+  const busy = indexOpen || confirmRemove || !!shareSnap || !!pick || sharing || confirmUnmark || textSheet
+  const day = useLocalDay(busy)
+  const today = calendarEntryNumber(new Date(`${day}T12:00:00`))
+  const [readOn, setReadOn] = useState(null) // último día marcado (optimista, como pos)
+  const readToday = calendar && readOn != null && readOn >= day
+  const markedAt = useRef(-Infinity) // cuándo se marcó, para ignorar el doble toque
+  const [leaving, setLeaving] = useState(false) // esperando el guardado para seguir
+  const doneRef = useRef(null) // la tarjeta «Listo por hoy»
+  const markRef = useRef(null) // el botón «Marcar como leído»
+  const refocus = useRef(false) // devolverle el foco cuando se vaya la tarjeta
+  const lastSave = useRef(0)
+  const saving = useRef(null) // el guardado en curso de este lector, si hay
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   // Cargar el contenido (import dinámico, cacheado).
   useEffect(() => {
@@ -202,13 +239,10 @@ export default function MaterialReader() {
   useEffect(() => {
     if (pos != null) return
     const saved = positionOf(profile, slug)
-    if (saved != null) setPos(saved)
+    if (saved == null) return
+    setPos(saved)
+    setReadOn(readOnOf(profile, slug))
   }, [profile, slug, pos])
-
-  useEffect(() => {
-    if (!calendar || readToday != null || !profile) return
-    setReadToday(isReadToday(profile, slug))
-  }, [calendar, readToday, profile, slug])
 
   // Abrir en la pregunta actual (marcador), acotada al total. Si todavía no leyó
   // nada y el material tiene introducción, abrir en la portada (n=0). Por fecha:
@@ -223,12 +257,45 @@ export default function MaterialReader() {
     setN(pos === 1 && hasIntro ? 0 : Math.min(pos, content.total))
   }, [n, pos, content, calendar, profile, slug, today])
 
+  // Por fecha, al volver otro día: si la de ayer quedó leída, se abre la de hoy. Si
+  // no, la página no se cambia (puede estar por la mitad) y la acción pasa a ser «Ir
+  // a la lectura de hoy».
+  const shownDay = useRef(day)
+  useEffect(() => {
+    const prev = shownDay.current
+    if (prev === day) return
+    shownDay.current = day
+    if (!calendar) return
+    setMarked(null)
+    const was = calendarEntryNumber(new Date(`${prev}T12:00:00`))
+    if (readOn != null && readOn >= prev) setN((cur) => (cur === was ? today : cur))
+  }, [day, today, calendar, readOn])
+
   // Al cambiar de pregunta, volver arriba: si la anterior era larga y quedaste
   // scrolleado, la ficha nueva se lee desde el título (salto instantáneo, sin
   // animación de scroll — es lectura, no espectáculo).
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [n])
+
+  // Al marcar, arriba y con el foco en la tarjeta: ahí está lo que se puede hacer
+  // ahora. (En la última entrada la ficha no cambia, y el efecto de arriba no
+  // corre.) Por fecha no hay tarjeta: la página sigue donde estaba y se baja al
+  // final, donde acaba de aparecer cómo seguir.
+  useEffect(() => {
+    if (!markOp) {
+      // La tarjeta se fue con el botón que tenía el foco: pasa a la acción.
+      if (refocus.current) markRef.current?.focus({ preventScroll: true })
+      refocus.current = false
+      return
+    }
+    if (calendar) {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      return
+    }
+    window.scrollTo(0, 0)
+    doneRef.current?.focus({ preventScroll: true })
+  }, [markOp, calendar])
 
   // Slug inexistente, o material que el usuario no activó → volver al catálogo.
   if (notFound) return <Navigate to="/materiales" replace />
@@ -261,7 +328,11 @@ export default function MaterialReader() {
   const maxN = calendar ? total : Math.min(pos, total) // no se avanza más allá de lo leído (+ la del frente)
   const canPrev = n > (hasIntro ? 0 : 1)
   const canNext = n < maxN
-  const justMarked = !calendar && markedFor === n // acaba de marcar y sigue en esta ficha
+  // La tarjeta «Listo por hoy»: después de marcar, en la ficha a la que se llegó.
+  const showDone = !calendar && !pick && marked?.at === n
+  // Qué sigue, solo para quien viene de Hoy.
+  const fromToday = from?.to === '/'
+  const nextUp = fromToday ? nextMaterialToday(expectedShelf(user?.id, profile), slug) : null
   // Todo material se lee como un libro (sin ficha, texto en serif), con tres
   // formas según el género: el devocional (versículo como epígrafe, capitular,
   // firma), el catecismo (pregunta y respuesta; capitular solo si la respuesta
@@ -277,49 +348,112 @@ export default function MaterialReader() {
 
   // Avance optimista PERO honesto: la UI avanza ya, y si el guardado falla se
   // revierte y se avisa (canon: nunca mostrar un estado que no quedó guardado).
-  async function persist(nextPos, revertPos, revertN, dateKey = null) {
-    setSaveError(false)
-    const { error } = await updateProfile({
-      active_materials: withMaterialPosition(profile, slug, nextPos, dateKey),
-    })
-    if (error) {
-      setPos(revertPos)
-      setN(revertN)
-      setMarkedFor(null)
-      setSaveError(true)
+  // `op` dice qué se quiso hacer (ver shelfQueue.js); `next`, cómo se ve mientras
+  // tanto; `back` = { n, marked }, la ficha y el aviso que había antes del toque.
+  async function persist(op, next, back) {
+    setPos(next.pos)
+    setReadOn(next.readOn)
+    setSaveError(null)
+    const id = ++lastSave.current
+    const save = saveShelf({ uid: user?.id, profile, updateProfile, op })
+    saving.current = save
+    const { ok, list, had } = await save
+    if (saving.current === save) saving.current = null
+    if (ok && op.type === 'mark' && had) {
+      const before = { pos: had.position, readOn: had.readOn ?? null }
+      setMarked((m) => (m?.op === op ? { ...m, before } : m))
     }
+    // Si después hubo otro toque, manda el resultado de ese.
+    if (id !== lastSave.current) return
+    const saved = { active_materials: list }
+    if (ok && !isMaterialActive(saved, slug)) return // se quitó en otro dispositivo
+    const pos0 = positionOf(saved, slug) ?? 1
+    const readOn0 = readOnOf(saved, slug)
+    if (pos0 === next.pos && readOn0 === next.readOn) return // ya estaba así
+    // Lo guardado puede no ser lo pedido, aunque haya salido bien: en otro
+    // dispositivo ya iba más adelante. Se adopta el marcador sin mover la ficha: lo
+    // que se está leyendo queda en pantalla, y la acción pasa a «Volver a la
+    // pregunta 60». Si falló, además se vuelve a la ficha de antes.
+    setPos(pos0)
+    setReadOn(readOn0)
+    const clamp = (x) => (calendar ? x : Math.min(x, pos0, total))
+    if (ok) return setN(clamp)
+    setN(clamp(back.n))
+    refocus.current = !calendar && !back.marked
+    setMarked(back.marked)
+    setSaveError(calendar ? 'bottom' : 'top')
   }
 
   function markRead() {
-    const next = n + 1
-    const revertPos = pos
-    const revertN = n
-    setPos(next)
-    setMarkedFor(n < total ? n + 1 : n)
-    if (n < total) setN(n + 1) // avanza a la siguiente; si era la última, queda completado
-    persist(next, revertPos, revertN, localDateKey())
+    markedAt.current = performance.now()
+    const at = calendar ? n : Math.min(n + 1, total) // la última no avanza: queda completado
+    const next = { pos: calendar ? pos : n + 1, readOn: calendar ? day : localDateKey() }
+    const op = { type: 'mark', slug, position: next.pos, readOn: next.readOn }
+    setMarked({ op, at, n, before: { pos, readOn } })
+    setN(at)
+    persist(op, next, { n, marked: null })
   }
 
-  // Por fecha: marcar/desmarcar la de hoy guarda solo la fecha (readOn).
-  async function setTodayRead(value) {
-    setReadToday(value)
-    setSaveError(false)
-    const { error } = await updateProfile({
-      active_materials: withMaterialReadOn(profile, slug, value ? localDateKey() : null),
-    })
-    if (error) {
-      setReadToday(!value)
-      setSaveError(true)
-    }
+  // Devuelve la posición y la marca del día que había: si hoy ya habías leído
+  // otra, el día sigue leído. Se vuelve a la ficha que se leyó (o al marcador, si
+  // en otro dispositivo se había vuelto a empezar).
+  function undoMark() {
+    const undone = marked
+    refocus.current = true
+    setMarked(null)
+    setN(Math.min(undone.n, undone.before.pos))
+    persist({ type: 'undo', slug, of: undone.op }, undone.before, { n: undone.at, marked: undone })
+  }
+
+  // Por fecha: desmarcar la de hoy. La marca anterior se conoce si se marcó en
+  // esta visita; si no, o si también era de hoy, queda sin fecha.
+  function unmarkToday() {
+    const before = marked?.before.readOn ?? null
+    const next = { pos, readOn: before != null && before >= day ? null : before }
+    setMarked(null)
+    persist({ type: 'unmark', slug, readOn: next.readOn }, next, { n, marked })
+  }
+
+  // Salir espera al guardado que esté en curso: si falla, hay que verlo acá. Uno
+  // que ya falló y se avisó no frena nada. Con replace, «atrás» vuelve a Hoy y no
+  // recorre las lecturas del día.
+  async function goOn(slugNext) {
+    if (leaving) return
+    setLeaving(true)
+    const pending = await saving.current
+    if (!alive.current) return
+    setLeaving(false)
+    if (pending && !pending.ok) return
+    if (slugNext) navigate(`/materiales/${slugNext}`, { replace: true, state: { from } })
+    // Hoy es la entrada anterior del historial (`from` lo pone su enlace): se vuelve
+    // a esa. Reemplazar dejaba dos Hoy seguidos y un «atrás» que no hacía nada.
+    else if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/', { replace: true })
   }
 
   function restart() {
-    const revertPos = pos
-    const revertN = n
-    setPos(1)
+    setMarked(null)
     setN(hasIntro ? 0 : 1) // volver a empezar = volver a la portada
-    persist(1, revertPos, revertN)
+    persist({ type: 'restart', slug }, { pos: 1, readOn: null }, { n, marked: null })
   }
+
+  // La salida después de leer lo de hoy: el único botón lleno en ese momento.
+  const goOnButton = fromToday && (
+    <button
+      type="button"
+      onClick={() => goOn(nextUp?.slug)}
+      disabled={leaving}
+      aria-busy={leaving}
+      className="btn btn-primary"
+    >
+      {nextUp ? t('materialReader.nextReading', { name: nextUp.name }) : t('materialReader.backToday')}
+    </button>
+  )
+  const saveErrorNote = saveError && (
+    <p className="pb-1 text-label text-danger" role="alert">
+      {t('materialReader.saveError')}
+    </p>
+  )
 
   // La portada de esta entrada (la i18n se resuelve acá: el módulo de dibujo
   // recibe textos ya armados). `quote` = la frase elegida; sin ella, la respuesta
@@ -473,6 +607,11 @@ export default function MaterialReader() {
 
   return (
     <div
+      onClickCapture={(e) => {
+        if (performance.now() - markedAt.current > DOUBLE_TAP_MS) return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
       className="book relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2"
       style={{ ...bookAccentVars(slug), '--reader-scale': readerScale.scale }}
     >
@@ -530,9 +669,39 @@ export default function MaterialReader() {
           de la ficha con key: esa se remonta y un aviso recién montado no se lee. */}
       <p role="status" className="sr-only">
         {!isIntro && entry
-          ? `${justMarked ? `${t('materialReader.markedNote')} ` : ''}${entryOfLabel(t, slug, entry.number, total, locale)}${entry.question ? ` · ${entry.question}` : ''}`
+          ? `${entryOfLabel(t, slug, entry.number, total, locale)}${entry.question ? ` · ${entry.question}` : ''}`
           : ''}
       </p>
+
+      {saveError === 'top' && <div className="mt-3">{saveErrorNote}</div>}
+
+      {/* Lo de hoy terminó: se dice antes del texto, que ya es el de la próxima. */}
+      {showDone && (
+        <section
+          ref={doneRef}
+          tabIndex={-1}
+          aria-label={t('materialReader.doneToday')}
+          className="card moment-in-now mt-3 px-4 py-2 outline-none"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-row font-semibold text-ink">
+              <span className="text-accent-ink">
+                <CheckIcon size={18} strokeWidth={2.4} />
+              </span>
+              {t('materialReader.doneToday')}
+            </p>
+            <button
+              type="button"
+              onClick={undoMark}
+              disabled={leaving}
+              className="-mr-2 min-h-11 shrink-0 px-2 text-body font-medium text-accent-ink"
+            >
+              {t('common.undo')}
+            </button>
+          </div>
+          {goOnButton && <div className="pb-2 pt-1">{goOnButton}</div>}
+        </section>
+      )}
 
       {isIntro ? (
         /* Ficha 0 — portada: contexto histórico. No es una pregunta: no se marca,
@@ -736,11 +905,7 @@ export default function MaterialReader() {
           "Elegir una frase" la fija abajo: ahí la acción se usa mientras se
           recorre el texto. */}
       <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
-        {saveError && (
-          <p className="pb-1 text-label text-danger" role="alert">
-            {t('materialReader.saveError')}
-          </p>
-        )}
+        {saveError === 'bottom' && saveErrorNote}
         {shareError && <InlineError message={t('materialReader.shareError')} className="pb-1" />}
         {pick ? (
           <>
@@ -777,12 +942,6 @@ export default function MaterialReader() {
              lugar aunque no haya adónde ir (en la frontera de un catecismo no hay
              ›: avanzar es marcar). */
           <>
-            {justMarked && atFrontier && (
-              <p className="moment-in pb-1.5 text-center text-label font-medium text-ink-soft">
-                <span aria-hidden="true" className="text-accent-ink">✓ </span>
-                {t('materialReader.markedNote')}
-              </p>
-            )}
             <div className="-mx-3 flex items-center gap-1 lg:justify-center">
               {canPrev ? (
                 <button
@@ -798,9 +957,13 @@ export default function MaterialReader() {
               )}
               {atFrontier ? (
                 <button
+                  ref={markRef}
                   type="button"
-                  onClick={calendar ? () => setTodayRead(true) : markRead}
-                  className="btn btn-primary min-w-0 flex-1"
+                  onClick={markRead}
+                  disabled={leaving}
+                  // Con «Listo por hoy» a la vista, leer otra es posible pero no es
+                  // lo que toca: un solo botón lleno por pantalla.
+                  className={`btn ${showDone ? 'btn-secondary' : 'btn-primary'} min-w-0 flex-1`}
                 >
                   {t('hoy.markRead')}
                 </button>
@@ -843,6 +1006,8 @@ export default function MaterialReader() {
                 <span className="w-11 shrink-0" />
               )}
             </div>
+            {/* Por fecha no hay ficha siguiente: la salida va junto a «Leída hoy». */}
+            {calendar && n === today && readToday && goOnButton && <div className="pt-2">{goOnButton}</div>}
           </>
         )}
       </div>
@@ -895,8 +1060,13 @@ export default function MaterialReader() {
           danger
           onConfirm={async () => {
             setConfirmRemove(false)
-            const { error } = await updateProfile({ active_materials: withMaterialDeactivated(profile, slug) })
-            if (error) setSaveError(true)
+            const { ok } = await saveShelf({
+              uid: user?.id,
+              profile,
+              updateProfile,
+              op: { type: 'remove', slug },
+            })
+            if (!ok) setSaveError('top')
           }}
           onCancel={() => setConfirmRemove(false)}
         />
@@ -909,7 +1079,7 @@ export default function MaterialReader() {
           confirmLabel={t('hoy.unmarkConfirm')}
           onConfirm={() => {
             setConfirmUnmark(false)
-            setTodayRead(false)
+            unmarkToday()
           }}
           onCancel={() => setConfirmUnmark(false)}
         />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { HeartIcon, CheckIcon, PlusIcon, LockIcon, PeopleIcon } from '../components/icons.jsx'
@@ -21,6 +21,8 @@ import {
   updatePrayer,
   deletePrivateAnswer,
 } from '../lib/db.js'
+import { keepMyTaps, tapBlocked, tapClock, withMyPrayer } from '../lib/prayerTaps.js'
+import { needsReview, reviewReason, reviewedPatch } from '../lib/prayerExpiry.js'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { inputStyle } from '../components/formStyles.js'
@@ -230,6 +232,33 @@ function AnswerCard({ data, isAuthor, online, fmtLongD, onMarkAnswered, markingA
   )
 }
 
+// «Volver a mirar»: la lista marca el pedido con ese rótulo; acá se entiende por
+// qué volvió y se resuelve, sin tener que pasar por Orar ahora. Mismo motivo y
+// misma pregunta que la ficha de la ronda.
+function ReviewCard({ prayer, online, onTell, onKeepPraying, error }) {
+  const { t } = usePreferences()
+  const reason = reviewReason(prayer)
+  return (
+    <section className="card mt-4 p-4" aria-labelledby="review-title">
+      <SectionLabel id="review-title" className="mb-1">{t('oracion.lookAgain')}</SectionLabel>
+      <p className="text-callout leading-relaxed text-ink-soft">
+        {t(reason.key, reason.params)}.
+        <br />
+        <span className="font-semibold text-ink">{t('orar.howIsIt')}</span>
+      </p>
+      <div className="mt-3 space-y-2 lg:flex lg:gap-2 lg:space-y-0">
+        <button type="button" onClick={onTell} className="btn btn-primary">
+          {t('prayerDetail.addUpdate')}
+        </button>
+        <button type="button" onClick={onKeepPraying} disabled={!online} className="btn btn-secondary disabled:opacity-50">
+          {t('oracion.stillSame')}
+        </button>
+      </div>
+      {error && <InlineError message={t('common.saveError')} className="mt-2 text-center" />}
+    </section>
+  )
+}
+
 export default function PrayerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -261,11 +290,16 @@ export default function PrayerDetail() {
   const [undoError, setUndoError] = useState(false)
   const [intercessionError, setIntercessionError] = useState(false)
   const [deleteUpdateError, setDeleteUpdateError] = useState(false)
+  const [reviewError, setReviewError] = useState(false)
+  const titleRef = useRef(null)
 
   const load = useCallback(async () => {
     setError(null)
+    const since = tapClock()
     try {
-      setData(await getPrayerDetail(Number(id), user?.id))
+      const p = await getPrayerDetail(Number(id), user?.id)
+      // Si vengo de tocar «Orar» en la sala y todavía se está guardando, acá también se ve.
+      setData(keepMyTaps([p], { user_id: user?.id, display_name: t('common.you') }, since)[0])
     } catch {
       setError(t('prayerDetail.loadError'))
     }
@@ -281,25 +315,21 @@ export default function PrayerDetail() {
   }, [user])
 
   async function toggle() {
-    if (!online || busy || !data || data.status !== 'active') return
+    // tapBlocked: un doble toque no deshace lo que acaba de hacer (ver prayerTaps.js).
+    if (!online || !data || data.status !== 'active' || tapBlocked(user.id, data.id)) return
     setBusy(true)
     setIntercessionError(false)
-    const next = !data.i_intercede
-    const meName = profile?.display_name || t('common.you')
+    const praying = !data.i_intercede
+    const myName = profile?.display_name || t('common.you')
+    const me = data.intercessors.find((x) => x.user_id === user.id) ?? { user_id: user.id, display_name: myName }
     // Optimista: reflejamos el cambio antes de la red.
-    setData((d) => ({
-      ...d,
-      i_intercede: next,
-      intercessor_count: d.intercessor_count + (next ? 1 : -1),
-      intercessors: next
-        ? [...d.intercessors, { user_id: user.id, display_name: meName }]
-        : d.intercessors.filter((x) => x.user_id !== user.id),
-    }))
+    setData((d) => withMyPrayer(d, me, praying))
     try {
-      if (next) await addIntercession(data.id, user.id)
-      else await removeIntercession(data.id, user.id)
+      await (praying ? addIntercession : removeIntercession)(data.id, user.id)
     } catch {
-      await load() // revertir al estado real del servidor
+      // Se vuelve a lo que había, sin recargar: si lo que falló es la red, la
+      // recarga también fallaría y taparía el pedido con la pantalla de error.
+      setData((d) => withMyPrayer(d, me, !praying))
       setIntercessionError(true)
     } finally {
       setBusy(false)
@@ -318,7 +348,12 @@ export default function PrayerDetail() {
 
   const { intercessors, intercessor_count: count, i_intercede } = data
   const isAuthor = data.user_id === user?.id
-  const updates = data.updates ?? []
+  // La más nueva arriba: lo primero que se busca es cómo sigue hoy. La consulta
+  // las trae como cronología (de la más vieja a la más nueva).
+  const updates = [...(data.updates ?? [])].reverse()
+  // Con el cuadro de novedades abierto la tarjeta se retira: ya se está
+  // contestando la pregunta, y el único botón lleno es Guardar.
+  const showReview = isAuthor && !adding && needsReview(data)
   // Cómo respondió Dios vive solo en la tarjeta «Respuesta»; las novedades son «cómo sigue».
   const addUpdateLabel = t('prayerDetail.addUpdate')
   const displayAuthor = isAuthor ? t('common.you') : data.author_name ?? t('common.someone')
@@ -368,7 +403,13 @@ export default function PrayerDetail() {
     setUpdateError(false)
     try {
       const row = await addPrayerUpdate(data.id, user.id, body)
-      setData((d) => ({ ...d, updates: [...d.updates, row] }))
+      // El reloj se reinicia también acá, para que «Volver a mirar» se cierre ya.
+      setData((d) => ({
+        ...d,
+        updates: [...d.updates, row],
+        ...(d.status === 'active' ? reviewedPatch(d) : {}),
+      }))
+      setReviewError(false)
       setUpdateBody('')
       setAdding(false)
       if (data.status === 'active') markPrayerReviewed(data.id).catch(() => {})
@@ -376,6 +417,23 @@ export default function PrayerDetail() {
       setUpdateError(true)
     } finally {
       setSavingUpdate(false)
+    }
+  }
+
+  // «Seguir orando»: la tarjeta se va en el mismo toque; si no se pudo guardar,
+  // vuelve con el aviso.
+  async function keepPraying() {
+    if (!online || !showReview) return
+    const { last_reviewed_at, expires_at } = data
+    setReviewError(false)
+    setData((d) => ({ ...d, ...reviewedPatch(d) }))
+    // El botón tocado desaparece: el foco pasa al título y no se pierde.
+    titleRef.current?.focus({ preventScroll: true })
+    try {
+      await markPrayerReviewed(data.id)
+    } catch {
+      setData((d) => ({ ...d, last_reviewed_at, expires_at }))
+      setReviewError(true)
     }
   }
 
@@ -450,7 +508,11 @@ export default function PrayerDetail() {
       </div>
 
       <article className="card mt-5 px-5 py-5">
-        <h1 className="text-detail font-bold leading-[1.2] tracking-[-0.01em] text-ink">
+        <h1
+          ref={titleRef}
+          tabIndex={-1}
+          className="text-detail font-bold leading-[1.2] tracking-[-0.01em] text-ink outline-none"
+        >
           {data.title}
         </h1>
 
@@ -480,6 +542,16 @@ export default function PrayerDetail() {
         </p>
       </article>
 
+      {showReview && (
+        <ReviewCard
+          prayer={data}
+          online={online}
+          onTell={() => setAdding(true)}
+          onKeepPraying={keepPraying}
+          error={reviewError}
+        />
+      )}
+
       {data.status === 'answered' && answerCard}
 
       {/* Interacción del pedido: quién ora + gesto de oración. Un pedido privado no
@@ -489,44 +561,40 @@ export default function PrayerDetail() {
         <SectionLabel id="praying-title" className="mb-3">
           {t('prayerDetail.whoPrays')}
         </SectionLabel>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {count > 0 ? (
-              <Avatars people={intercessors} count={count} size={26} />
-            ) : (
-              <HeartIcon size={17} className="shrink-0 text-accent-ink" />
-            )}
-            <p className="min-w-0 text-meta text-ink-soft">
-              <CountTick value={`${count}-${i_intercede}`}>{countLabel}</CountTick>
-            </p>
-          </div>
-
-          {!isAuthor && data.status !== 'active' ? (
-            <p className="shrink-0 text-label text-ink-soft">{t('prayerDetail.answered')}</p>
-          ) : !isAuthor && i_intercede ? (
-            <button
-              type="button"
-              onClick={toggle}
-              disabled={busy || !online}
-              aria-pressed="true"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-meta font-medium text-accent-ink"
-            >
-              <CheckIcon size={16} strokeWidth={2.2} /> {t('prayerDetail.youArePraying')}
-            </button>
-          ) : !isAuthor ? (
-            <button
-              type="button"
-              onClick={toggle}
-              disabled={busy || !online}
-              aria-pressed="false"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-[15px] py-[7px] text-meta font-medium bg-accent-tint text-accent-ink"
-              style={{ borderColor: 'color-mix(in srgb, var(--accent) 24%, transparent)',
-                opacity: online ? 1 : 0.45 }}
-            >
-              {t('prayerDetail.iAmPraying')}
-            </button>
-          ) : null}
+        {/* min-h: el alto de los avatares, para que sumarse el primero no corra el botón. */}
+        <div className="flex min-h-[26px] items-center gap-2.5">
+          {count > 0 ? (
+            <Avatars people={intercessors} count={count} size={26} />
+          ) : (
+            <HeartIcon size={17} className="shrink-0 text-accent-ink" />
+          )}
+          <p className="min-w-0 flex-1 text-meta text-ink-soft">
+            <CountTick value={`${count}-${i_intercede}`}>{countLabel}</CountTick>
+          </p>
         </div>
+
+        {!isAuthor && data.status !== 'active' && (
+          <p className="mt-2 text-meta text-ink-soft">{t('prayerDetail.answered')}</p>
+        )}
+        {/* Orar por el pedido de otra persona es la acción de esta pantalla. Es un
+            solo botón que cambia de estado: mismo lugar, mismo alto, y tocarlo de
+            nuevo lo deshace. No se deshabilita mientras guarda (toggle ya ignora el
+            segundo toque): así no parpadea en gris ni pierde el foco. */}
+        {!isAuthor && data.status === 'active' && (
+          <button
+            type="button"
+            onClick={toggle}
+            disabled={!online}
+            aria-busy={busy}
+            aria-pressed={i_intercede}
+            className={`btn mt-3.5 flex items-center justify-center gap-2 disabled:opacity-50 ${
+              i_intercede ? 'btn-done text-accent-ink' : 'btn-primary'
+            }`}
+          >
+            {i_intercede && <CheckIcon size={18} strokeWidth={2.2} />}
+            {i_intercede ? t('groupDetail.prayingStatus') : t('prayerDetail.iAmPraying')}
+          </button>
+        )}
 
         {!isAuthor && data.status === 'active' && i_intercede && (
           <p className="mt-2 text-label text-ink-soft">
@@ -535,7 +603,8 @@ export default function PrayerDetail() {
         )}
         {intercessionError && (
           <p className="mt-2 text-label text-danger" role="alert">
-            {t('prayerDetail.intercessionError')}{' '}
+            {/* Ya volvió atrás: si sigue en «Orando», lo que falló fue sacarla. */}
+            {t(i_intercede ? 'common.saveError' : 'prayerDetail.intercessionError')}{' '}
             <button
               type="button"
               onClick={toggle}
@@ -548,7 +617,8 @@ export default function PrayerDetail() {
       </section>
       )}
 
-      {(updates.length > 0 || isAuthor) && (
+      {/* Con «Volver a mirar» a la vista, contar cómo sigue ya está ahí: no se repite. */}
+      {(updates.length > 0 || (isAuthor && !showReview)) && (
         <section className="card mt-4 p-4" aria-labelledby="updates-title">
           <SectionLabel id="updates-title" className="mb-0">
             {t('prayerDetail.updates')}
@@ -573,7 +643,7 @@ export default function PrayerDetail() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUpdate(u)}
-                        className="mt-1 inline-flex min-h-11 items-center px-1 text-body font-medium text-danger"
+                        className="inline-flex min-h-11 min-w-11 items-center text-meta text-ink-soft"
                       >
                         {t('ajustes.eliminar')}
                       </button>
@@ -624,7 +694,7 @@ export default function PrayerDetail() {
             </div>
           )}
 
-          {isAuthor && !adding && (
+          {isAuthor && !adding && !showReview && (
             <button
               type="button"
               onClick={() => setAdding(true)}
@@ -645,7 +715,12 @@ export default function PrayerDetail() {
           groups={groups}
           onClose={() => setEditing(false)}
           onSaved={handleSheetSaved}
-          onDeleted={() => navigate(location.state?.from?.to ?? '/oracion')}
+          // replace: el pedido ya no existe, así que «atrás» no puede volver a él.
+          onDeleted={() => {
+            const from = location.state?.from
+            navigate(from?.to ?? '/oracion', { replace: true, state: from?.back ? { from: from.back } : undefined })
+            return true
+          }}
         />
       )}
 

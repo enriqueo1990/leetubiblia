@@ -17,6 +17,11 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
 // Igual a --dur-moment (tokens.css): la ficha se va y llega la siguiente.
 const PRAYER_TRANSITION_MS = 500
+// Al llegar una ficha, los botones quedan en el mismo lugar que en la anterior: el
+// segundo toque de un doble toque caería sobre OTRO pedido (y podría marcarlo
+// respondido). Se ignora lo que llega antes de que se pueda haber leído. Con
+// movimiento reducido no hay transición que lo tape, y esto es lo único que cuida.
+const ARRIVAL_GUARD_MS = 350
 
 function BreathingLabel({ done, doneText, children }) {
   return (
@@ -38,6 +43,30 @@ function BreathingLabel({ done, doneText, children }) {
         {doneText}
       </span>
     </span>
+  )
+}
+
+// «Marcado como respondido · Deshacer»: arriba de lo que sigue, a la vista y lejos
+// de los botones de abajo, para volver atrás un toque sin querer.
+function AnsweredNotice({ onUndo, disabled, busy, error }) {
+  const { t } = usePreferences()
+  return (
+    <div className="mt-2 text-center">
+      <div role="status" className="flex flex-wrap items-center justify-center gap-x-1.5 text-meta text-ink-soft">
+        <span>{t('orar.markedAnswered')}</span>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={disabled}
+          aria-busy={busy}
+          className="min-h-11 min-w-11 px-1 text-body font-semibold text-accent-ink disabled:opacity-50"
+        >
+          {t('common.undo')}
+        </button>
+      </div>
+      <InlineError message={error ? t('orar.actionError') : null} className="mt-0" />
+    </div>
   )
 }
 
@@ -64,11 +93,21 @@ export default function OrarAhora() {
   const [interceded, setInterceded] = useState(0) // cuántas veces sumé mi oración
   const [leaving, setLeaving] = useState(false)
   const [pressedAction, setPressedAction] = useState(null)
+  // false | 'primary' | 'answered': qué paso no se guardó. Solo el del botón
+  // principal lo convierte en «Reintentar».
   const [actionError, setActionError] = useState(false)
   // Mazo del día acotado (DAILY_PRAYERS por tanda); «Orar por todos» lo abre.
   const [all, setAll] = useState(false)
-  // Pedidos que marqué respondidos en esta ronda: el cierre invita a contar cómo.
+  // Pedidos que marqué respondidos en esta ronda ({ id, title, idx }, idx = su
+  // ficha): el cierre invita a contar cómo, y cada uno se puede deshacer.
   const [answeredHere, setAnsweredHere] = useState([])
+  const [undoingId, setUndoingId] = useState(null)
+  const [undoErrorId, setUndoErrorId] = useState(null)
+  // El guardado de cada «Marcar respondido», para que deshacer espere su turno.
+  const answerSaves = useRef(new Map())
+  const arrivedAt = useRef(0)
+  const titleRef = useRef(null)
+  const focusTitle = useRef(false)
   // «Contar cómo sigue» sin salir de la ronda: una hoja con el cuadro de novedades.
   const [telling, setTelling] = useState(null) // pedido | null
   const [tellBody, setTellBody] = useState('')
@@ -110,7 +149,11 @@ export default function OrarAhora() {
   // Al cambiar de ficha, subir arriba (fichas largas dejan scroll).
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [idx])
+    arrivedAt.current = performance.now()
+    // Al deshacer, el botón tocado desaparece: el foco va a la ficha que volvió.
+    if (focusTitle.current) titleRef.current?.focus({ preventScroll: true })
+    focusTitle.current = false
+  }, [idx, phase])
 
   function close() {
     navigate(backTo)
@@ -169,9 +212,16 @@ export default function OrarAhora() {
     ? mineDeck.length + Math.min(interceded, groupDeck.length)
     : Math.min(idx, mineDeck.length)
 
-  function advance(afterAction, action = 'next') {
+  // Todavía no se toma otro toque: la ficha se está yendo, recién llegó, o se está
+  // deshaciendo un «respondido» (que puede volver a la ficha anterior).
+  function blocked() {
+    return leaving || undoingId !== null || performance.now() - arrivedAt.current < ARRIVAL_GUARD_MS
+  }
+
+  function advance(action) {
     if (leaving) return
-    if (typeof afterAction === 'function') afterAction()
+    setActionError(false)
+    setUndoErrorId(null)
     setPressedAction(action)
     setLeaving(true)
     transitionTimer.current = window.setTimeout(() => {
@@ -183,55 +233,85 @@ export default function OrarAhora() {
 
   // Optimista pero honesto: la ficha avanza en el mismo toque y el guardado corre
   // en paralelo. Si falla, la ficha vuelve y se avisa con orar.actionError.
-  function undoAdvance(i, { prayed = false } = {}) {
+  // `phase` es la de cuando se tocó: si el fallo llega con la ronda ya en los
+  // pedidos del grupo, vuelve a la ficha correcta.
+  function undoAdvance(i, { prayed = false, action = 'primary' } = {}) {
     window.clearTimeout(transitionTimer.current)
     setIdx(i)
+    setPhase(phase)
     setLeaving(false)
     setPressedAction(null)
     if (prayed) setInterceded((c) => Math.max(0, c - 1))
-    setActionError(true)
+    setActionError(action)
   }
 
   function pray() {
-    if (!online || leaving) return
+    if (!online || blocked()) return
     const card = activeDeck[idx]
     const i = idx
-    setActionError(false)
     setInterceded((c) => c + 1)
-    advance(null, 'primary')
+    advance('primary')
     addIntercession(card.id, user.id)
       .then(() => markPrayedToday(user.id, card.title))
       .catch(() => undoAdvance(i, { prayed: true }))
   }
   function stillSame() {
-    if (!online || leaving) return
+    if (!online || blocked()) return
     const card = activeDeck[idx]
     const i = idx
-    setActionError(false)
-    advance(null, 'primary')
+    advance('primary')
     markPrayerReviewed(card.id)
       .then(() => markPrayedToday(user.id, card.title))
       .catch(() => undoAdvance(i))
   }
 
-  // «Fue respondido»: optimista como el resto; el cierre invita a contar cómo.
+  // «Marcar respondido»: optimista como el resto; el cierre invita a contar cómo.
   function markAnswered() {
-    if (!online || leaving) return
+    if (!online || blocked()) return
     const card = activeDeck[idx]
     const i = idx
-    setActionError(false)
-    setAnsweredHere((list) => [...list, { id: card.id, title: card.title }])
-    advance(null, 'answered')
-    updatePrayer(card.id, { status: 'answered', answered_at: new Date().toISOString() })
+    setAnsweredHere((list) => [...list, { id: card.id, title: card.title, idx: i }])
+    advance('answered')
+    const save = updatePrayer(card.id, { status: 'answered', answered_at: new Date().toISOString() })
+    answerSaves.current.set(card.id, save)
+    save
       .then(() => markPrayedToday(user.id, card.title))
       .catch(() => {
         setAnsweredHere((list) => list.filter((x) => x.id !== card.id))
-        undoAdvance(i)
+        undoAdvance(i, { action: 'answered' })
       })
   }
 
+  // Deshacer «Marcar respondido». A diferencia del resto, espera la respuesta antes de
+  // mover nada: si falla, el pedido sigue respondido de verdad y la pantalla lo
+  // sigue diciendo, con el aviso y «Deshacer» a mano.
+  async function undoAnswered(item) {
+    if (!online || blocked()) return
+    setUndoingId(item.id)
+    setUndoErrorId(null)
+    try {
+      // Primero que termine de guardarse la marca: si los dos pedidos se cruzaran
+      // en la red, podría ganar «respondido». Si la marca falló, markAnswered ya
+      // volvió a la ficha y no hay nada que deshacer.
+      const marked = await answerSaves.current.get(item.id)?.then(() => true, () => false)
+      if (!marked) return
+      await updatePrayer(item.id, { status: 'active', answered_at: null })
+      setAnsweredHere((list) => list.filter((x) => x.id !== item.id))
+      // Vuelve a su ficha si era la anterior. Desde el cierre, un pedido de más atrás
+      // se deshace ahí mismo: volver obligaría a recorrer de nuevo los que siguen.
+      if (phase === 'mine' && idx === item.idx + 1) {
+        focusTitle.current = true
+        setIdx(item.idx)
+      }
+    } catch {
+      setUndoErrorId(item.id)
+    } finally {
+      setUndoingId(null)
+    }
+  }
+
   function openTell() {
-    if (!online || leaving) return
+    if (!online || blocked()) return
     setTellBody('')
     setTellError(false)
     setTelling(activeDeck[idx])
@@ -251,7 +331,7 @@ export default function OrarAhora() {
       closeTell(() => {
         setTelling(null)
         setTellBody('')
-        advance(null, 'told')
+        advance('told')
       })
     } catch {
       setTellError(true)
@@ -261,15 +341,29 @@ export default function OrarAhora() {
   }
 
   function startGroupPrayer() {
+    if (blocked()) return
     setIdx(0)
     setPhase('groups')
   }
   // «Por hoy no»: tus pedidos ya los oraste, así que cierra con el ✦ (en versión
   // quieta, sin intercesiones) en lugar de salir sin cierre.
   function skipGroups() {
+    if (blocked()) return
     setIdx(groupDeck.length)
     setPhase('groups')
   }
+
+  // Solo en lo que sigue inmediatamente a la ficha marcada: al avanzar otra vez, se va.
+  const last = answeredHere[answeredHere.length - 1]
+  const justAnswered = last && phase === 'mine' && idx === last.idx + 1 ? last : null
+  const answeredNotice = justAnswered && (
+    <AnsweredNotice
+      onUndo={() => undoAnswered(justAnswered)}
+      disabled={!online || leaving || undoingId !== null}
+      busy={undoingId === justAnswered.id}
+      error={undoErrorId === justAnswered.id}
+    />
+  )
 
   if (askGroups) {
     return (
@@ -284,6 +378,7 @@ export default function OrarAhora() {
             <XIcon size={22} />
           </button>
         </div>
+        {answeredNotice}
         <div className="prayer-card-enter flex flex-1 flex-col justify-center py-7 lg:mx-auto lg:w-full lg:max-w-[440px]">
           <article className="card flex min-h-[360px] flex-col items-center justify-center px-6 py-7 text-center">
             <div className="flex flex-col items-center justify-center gap-5">
@@ -338,18 +433,33 @@ export default function OrarAhora() {
               <ul className="card divide-y divide-hairline">
                 {answeredHere.map((a) => (
                   <li key={a.id}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/oracion/${a.id}`, {
-                          state: { from: { to: '/oracion', label: t('nav.oracion') } },
-                        })
-                      }
-                      className="flex min-h-[3.5rem] w-full flex-col justify-center px-4 py-2 text-left"
-                    >
-                      <span className="line-clamp-2 text-row font-medium leading-[1.3] text-ink">{a.title}</span>
-                      <span className="mt-0.5 text-meta font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>
-                    </button>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/oracion/${a.id}`, {
+                            state: { from: { to: '/oracion', label: t('nav.oracion') } },
+                          })
+                        }
+                        className="flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center py-2 pl-4 pr-2 text-left"
+                      >
+                        <span className="line-clamp-2 text-row font-medium leading-[1.3] text-ink">{a.title}</span>
+                        <span className="mt-0.5 text-meta font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => undoAnswered(a)}
+                        disabled={!online || undoingId !== null}
+                        aria-busy={undoingId === a.id}
+                        aria-label={`${t('common.undo')}: ${a.title}`}
+                        className="min-h-11 shrink-0 px-4 text-body font-medium text-ink-soft disabled:opacity-50"
+                      >
+                        {t('common.undo')}
+                      </button>
+                    </div>
+                    {undoErrorId === a.id && (
+                      <InlineError message={t('orar.actionError')} className="px-4 pb-3" />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -358,7 +468,7 @@ export default function OrarAhora() {
         </div>
         <div className="action-bar">
           <div className="lg:mx-auto lg:max-w-[440px]">
-            <button type="button" onClick={close} className="btn btn-secondary">
+            <button type="button" onClick={() => !blocked() && close()} className="btn btn-secondary">
               {t('orar.back')}
             </button>
           </div>
@@ -373,7 +483,7 @@ export default function OrarAhora() {
   // orando por tu pedido" lo ve el autor): se llama como lo que hace. Pasar sin
   // orar es una acción aparte y callada.
   const groupLabel = isLast ? t('orar.prayedForLast') : t('orar.prayedFor')
-  const currentActionLabel = actionError
+  const currentActionLabel = actionError === 'primary'
     ? t('common.retry')
     : p.mine
       ? t('oracion.stillSame')
@@ -427,6 +537,8 @@ export default function OrarAhora() {
         </button>
       )}
 
+      {answeredNotice}
+
       {/* Una nota por pedido: centrada, personal, con el mínimo cromo posible. */}
       <div
         key={p.id}
@@ -445,7 +557,13 @@ export default function OrarAhora() {
           <div className="flex flex-col items-center justify-center gap-7">
             <div className="w-full space-y-5">
               <div className="mx-auto max-w-[340px] space-y-4">
-                <h1 className="text-detail font-bold leading-tight tracking-tight text-ink">{p.title}</h1>
+                <h1
+                  ref={titleRef}
+                  tabIndex={-1}
+                  className="text-detail font-bold leading-tight tracking-tight text-ink outline-none"
+                >
+                  {p.title}
+                </h1>
                 {p.description && (
                   <p className="whitespace-pre-line text-row leading-relaxed text-ink">{p.description}</p>
                 )}
@@ -493,7 +611,7 @@ export default function OrarAhora() {
             <button
               type="button"
               onClick={stillSame}
-              disabled={!online || leaving}
+              disabled={!online || leaving || undoingId !== null}
               aria-busy={leaving}
               aria-label={pressedAction === 'primary' ? t('orar.amen') : currentActionLabel}
               className={`btn btn-primary flex items-center justify-center ${
@@ -508,7 +626,7 @@ export default function OrarAhora() {
             <button
               type="button"
               onClick={pray}
-              disabled={!online || leaving}
+              disabled={!online || leaving || undoingId !== null}
               aria-busy={leaving}
               aria-label={pressedAction === 'primary' && !isLast ? t('orar.keepPraying') : currentActionLabel}
               className={`btn btn-primary flex items-center justify-center gap-2 ${
@@ -520,45 +638,37 @@ export default function OrarAhora() {
               </BreathingLabel>
             </button>
           )}
-          {/* Mis pedidos: cerrar el ciclo sin salir de la ronda. */}
+          {/* Mis pedidos: cerrar el ciclo sin salir de la ronda. Las dos cosas que
+              cambian el pedido van juntas; «Pasar» no lo toca, así que va solo. En
+              320 px, si un idioma no entra, baja el texto y no el botón. */}
           {p.mine && (
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5">
+            <div className="mt-1 flex items-stretch justify-center gap-x-4">
               <button
                 type="button"
                 onClick={openTell}
-                disabled={!online || leaving}
-                className="min-h-11 text-body font-medium text-ink-soft disabled:opacity-50"
+                disabled={!online || leaving || undoingId !== null}
+                className="min-h-11 text-body font-medium leading-tight text-ink-soft disabled:opacity-50"
               >
                 {t('prayerDetail.addUpdate')}
               </button>
               <button
                 type="button"
                 onClick={markAnswered}
-                disabled={!online || leaving}
-                className="min-h-11 text-body font-medium text-ink-soft disabled:opacity-50"
+                disabled={!online || leaving || undoingId !== null}
+                className="min-h-11 text-body font-medium leading-tight text-ink-soft disabled:opacity-50"
               >
                 {t('orar.wasAnswered')}
               </button>
-              <button
-                type="button"
-                onClick={() => advance(null, 'skip')}
-                disabled={leaving}
-                className="min-h-11 text-body font-medium text-ink-soft"
-              >
-                {t('orar.skip')}
-              </button>
             </div>
           )}
-          {!p.mine && (
-            <button
-              type="button"
-              onClick={() => advance(null, 'skip')}
-              disabled={leaving}
-              className="text-action mt-1 text-ink-soft"
-            >
-              {t('orar.skip')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => !blocked() && advance('skip')}
+            disabled={leaving || undoingId !== null}
+            className={`text-action text-ink-soft ${p.mine ? '' : 'mt-1'}`}
+          >
+            {t('orar.skip')}
+          </button>
           {actionError && (
             <p className="mt-2 text-center text-label text-danger" role="alert">
               {t('orar.actionError')}

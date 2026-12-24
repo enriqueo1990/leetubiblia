@@ -16,6 +16,71 @@ export function isPushSupported() {
   )
 }
 
+// Qué puede hacer ESTE dispositivo con los avisos, sin pedir nada:
+// 'unsupported' | 'denied' (bloqueado: la app no puede volver a preguntar) |
+// 'default' (nunca se contestó: se puede pedir) | 'granted'.
+export function pushStatus() {
+  if (!isPushSupported()) return 'unsupported'
+  const p = Notification.permission
+  return p === 'granted' || p === 'denied' ? p : 'default'
+}
+
+// Avisa cuando el permiso pudo cambiar: al volver a la app (desde los ajustes del
+// teléfono no llega ningún evento propio en iOS) y, donde existe, el cambio en
+// vivo. Devuelve la función que deja de mirar.
+export function watchPushStatus(onChange) {
+  let off = false
+  let live = null
+  const check = () => {
+    if (!off && document.visibilityState !== 'hidden') onChange(pushStatus())
+  }
+  document.addEventListener('visibilitychange', check)
+  window.addEventListener('focus', check)
+  window.addEventListener('pageshow', check)
+  navigator.permissions
+    ?.query?.({ name: 'notifications' })
+    .then((p) => {
+      if (off) return
+      live = p
+      live.addEventListener?.('change', check)
+    })
+    .catch(() => {})
+  return () => {
+    off = true
+    document.removeEventListener('visibilitychange', check)
+    window.removeEventListener('focus', check)
+    window.removeEventListener('pageshow', check)
+    live?.removeEventListener?.('change', check)
+  }
+}
+
+// `serviceWorker.ready` no falla nunca: si el service worker no llega a
+// instalarse, espera para siempre y dejaba el botón ocupado sin salida.
+function swReady(ms) {
+  let timer
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('service worker timeout')), ms)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
+// Con el permiso ya dado, ¿este dispositivo está suscripto? Si falta la
+// suscripción la crea en silencio (p. ej. el permiso se reabrió desde los ajustes
+// del teléfono). No escribe nada si ya está. Devuelve true/false.
+export async function repairSubscription(userId) {
+  if (!userId || !VAPID_PUBLIC_KEY || pushStatus() !== 'granted') return false
+  try {
+    const reg = await swReady(10000)
+    if (!unsaved && (await reg.pushManager.getSubscription())) return true
+    await persistSubscription(userId)
+    return true
+  } catch {
+    return false
+  }
+}
+
 // Zona horaria IANA del dispositivo (ej. "America/Argentina/Buenos_Aires").
 export function getTimezone() {
   try {
@@ -36,8 +101,12 @@ function urlBase64ToUint8Array(base64String) {
 
 // Crea/recupera la subscription de este dispositivo y la persiste junto con la
 // timezone del usuario (que el server necesita para saber cuándo es "su" hora).
+// `unsaved`: el navegador puede quedar suscripto y el guardado fallar; sin la fila
+// en el servidor no llega nada, así que hay que volver a intentarlo.
+let unsaved = false
 async function persistSubscription(userId) {
-  const reg = await navigator.serviceWorker.ready
+  unsaved = true
+  const reg = await swReady(10000)
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
     sub = await reg.pushManager.subscribe({
@@ -57,6 +126,7 @@ async function persistSubscription(userId) {
     { onConflict: 'endpoint' }
   )
   if (error) throw error
+  unsaved = false
   const tz = getTimezone()
   if (tz) await supabase.from('profiles').update({ timezone: tz }).eq('id', userId)
 }
@@ -92,10 +162,7 @@ export async function ensureSubscribed(userId) {
 export async function unsubscribeFromPush(userId) {
   if (!isPushSupported()) return
   try {
-    const reg = await Promise.race([
-      navigator.serviceWorker.ready,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('service worker timeout')), 2000)),
-    ])
+    const reg = await swReady(2000)
     const sub = await reg.pushManager.getSubscription()
     if (sub) {
       const { endpoint } = sub

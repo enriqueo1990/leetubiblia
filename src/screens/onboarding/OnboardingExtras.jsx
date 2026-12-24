@@ -17,7 +17,9 @@ import Preparing from '../../components/Preparing.jsx'
 // explicar cómo instalar la app (sin ella no hay recordatorio ni lectura sin
 // conexión). En cualquier otro caso se completa solo, sin mostrar nada.
 
-export default function OnboardingExtras({ onDone }) {
+// `joined`: llegó por invitación y ya es parte del grupo; se lo dice, así instala la
+// app sabiendo que no pierde nada.
+export default function OnboardingExtras({ onDone, joined = false }) {
   const { updateProfile, user, profile } = useAuth()
   const { t } = usePreferences()
   const showAddToHome = isIOSBrowser()
@@ -43,7 +45,7 @@ export default function OnboardingExtras({ onDone }) {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10">
       <div className="flex-1">
-        <h1 className="text-detail font-bold tracking-tight text-ink">{t('onboarding.extras.title')}</h1>
+        <h1 className="text-detail font-bold tracking-tight text-ink">{joined ? t('onboarding.extras.joinedTitle') : t('onboarding.extras.title')}</h1>
         <p className="mt-2 text-callout text-ink-soft">{t('onboarding.extras.subtitleIOS')}</p>
 
         <div className="card mt-6 p-4">
@@ -70,7 +72,11 @@ export default function OnboardingExtras({ onDone }) {
       </div>
 
       <button type="button" className="btn btn-primary mt-6" onClick={finish}>
-        {profile?.active_plan_id ? t('onboarding.extras.gotIt') : t('onboarding.extras.continue')}
+        {joined
+          ? t('onboarding.extras.toGroup')
+          : profile?.active_plan_id
+            ? t('onboarding.extras.gotIt')
+            : t('onboarding.extras.continue')}
       </button>
     </div>
   )

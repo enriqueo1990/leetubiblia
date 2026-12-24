@@ -4,6 +4,8 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import { XIcon } from './icons.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { motionMs } from '../lib/motion.js'
+import useBackClose from '../hooks/useBackClose.js'
+import { returnFocus } from '../lib/focusReturn.js'
 
 // Cerrar la hoja con su animación desde adentro (un pie con Guardar/Cancelar,
 // un paso que termina): `const close = useSheetClose()` y después `close()` o
@@ -75,13 +77,17 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 // `closeRef`: para el dueño de la hoja (que no está adentro del contexto):
 // `closeRef.current(after)` hace lo mismo que useSheetClose. Útil cuando el
 // Guardar vive en el mismo componente que renderiza <Sheet>.
-export default function Sheet({ title, onCancel, action, children, footer, dirty = false, plain = false, closeRef }) {
+// `locked`: se está guardando; ✕, velo, Escape, «atrás» y deslizar no hacen nada
+// (ofrecer «Descartar» sería mentira: puede guardarse igual). Quien lo pasa tiene que
+// soltarlo si la red no responde.
+export default function Sheet({ title, onCancel, action, children, footer, dirty = false, locked = false, plain = false, closeRef }) {
   const { t } = usePreferences()
   const panelRef = useRef(null)
   // El foco previo se captura en el primer render (antes de que React aplique un
   // autoFocus de adentro): así, al cerrar, vuelve al botón que abrió la hoja.
   const prevFocus = useRef(typeof document !== 'undefined' ? document.activeElement : null)
   const dirtyRef = useRef(dirty)
+  const lockedRef = useRef(locked)
   const [askDiscard, setAskDiscard] = useState(false)
   // Saliendo: la hoja ya se está yendo; cualquier otro toque se ignora.
   const [closing, setClosing] = useState(false)
@@ -100,6 +106,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   }, [])
 
   useEffect(() => { dirtyRef.current = dirty }, [dirty])
+  useEffect(() => { lockedRef.current = locked }, [locked])
   useEffect(() => { onCancelRef.current = onCancel }, [onCancel])
   useEffect(() => () => clearTimeout(closeTimer.current), [])
 
@@ -119,12 +126,14 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   }, [closeRef, close])
 
   function requestClose() {
-    if (closingRef.current) return
+    if (closingRef.current || lockedRef.current) return
     // Con algo escrito se confirma ANTES de animar: si la persona sigue
     // editando, la hoja no se movió.
     if (dirtyRef.current) setAskDiscard(true)
     else close()
   }
+  // El «atrás» de Android es la ✕.
+  useBackClose(requestClose)
 
   // Deslizar hacia abajo para cerrar, como una hoja de iOS: el gesto nace en la
   // barra de arriba (grabber + título), no en el contenido, para no pelear con
@@ -168,7 +177,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
       const panel = panelRef.current
       const fast = d.dy / Math.max(1, ev.timeStamp - d.t) > 0.6
       const past = d.dy > 90 || (fast && d.dy > 30)
-      if (past && !dirtyRef.current && !closingRef.current) {
+      if (past && !dirtyRef.current && !lockedRef.current && !closingRef.current) {
         // Se soltó pasado el umbral: la hoja sigue el viaje hacia abajo desde
         // donde quedó y se desvanece (volver a 0 para después irse sería un
         // ida y vuelta que el dedo no pidió).
@@ -241,7 +250,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
-      returnTo?.focus?.()
+      returnFocus(returnTo)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -282,25 +291,31 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
             <button
               type="button"
               onClick={requestClose}
+              disabled={locked}
               aria-label={t('common.close')}
-              className="absolute left-3 top-2.5 z-10 flex h-11 w-11 items-center justify-center rounded-full text-ink-soft"
+              className="absolute left-3 top-2.5 z-10 flex h-11 w-11 items-center justify-center rounded-full text-ink-soft disabled:opacity-40"
             >
               <XIcon size={22} />
             </button>
           ) : (
-            <div {...dragHandlers} className="flex items-center justify-between px-3 pb-2.5 pt-0.5">
-              <span className="min-w-[44px]">
+            // Los lados miden lo mismo y el título se queda con el resto: uno largo
+            // baja de renglón, centrado, sin tocar la ✕ ni su anillo de foco.
+            // El tope en vw solo actúa con letra grande en pantallas de menos de 360 px,
+            // donde «Compartilhar» no entraba entero.
+            <div {...dragHandlers} className="grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-1.5 px-3 pb-2.5 pt-0.5">
+              <span className="min-w-11">
                 <button
                   type="button"
                   onClick={requestClose}
+                  disabled={locked}
                   aria-label={t('common.close')}
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft disabled:opacity-40"
                 >
                   <XIcon size={22} />
                 </button>
               </span>
-              <span className="text-callout font-semibold text-ink">{title}</span>
-              <span className="min-w-[44px] text-right">
+              <span className="min-w-0 text-balance break-words text-center text-[min(1rem,5.6vw)] font-semibold leading-snug text-ink">{title}</span>
+              <span className="min-w-11 text-right">
                 {action ?? <span className="opacity-0">·</span>}
               </span>
             </div>

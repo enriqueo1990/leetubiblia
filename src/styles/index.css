@@ -470,7 +470,7 @@
 .cover-cell { background: rgba(255, 255, 255, 0.14); }
 .today-cover {
   position: absolute;
-  inset: -320px -24px 0;
+  inset: -320px -1.5rem 0; /* el mismo px-6 de la página, que crece con la letra */
   z-index: -1;
   background: var(--cover);
 }
@@ -536,21 +536,20 @@
     letter-spacing: -0.4px;
     line-height: 1.2;
   }
-  /* Hoy, sin caja: un solo libro, a todo lo que da el ancho. */
+  /* Hoy, sobre la tapa: el libro tan grande como dé el ancho, sin salirse. Los
+     cortos (Job, Salmos) llegan al tope. --hero-em es el ancho del título a 1em
+     (titleWidth.js) y --hero-room, el de la columna. En rem, porque los márgenes
+     crecen con la letra de la app. tests/title-width.test.mjs lee estos números. */
   .text-hero {
+    --hero-room: calc(min(100vw, 600px) - 3rem);
     font-family: "Newsreader", Georgia, "Times New Roman", serif;
-    font-size: clamp(2.875rem, 14vw, 3.75rem);
-    font-weight: 500;
-    letter-spacing: -1px;
-    line-height: 1.08;
-  }
-  /* Nombres cortos (Job, Salmos, Judas): el libro llena la tapa. */
-  .text-hero-xl {
-    font-family: "Newsreader", Georgia, "Times New Roman", serif;
-    font-size: clamp(4rem, 24vw, 6.25rem);
+    font-size: min(clamp(4rem, 24vw, 6.25rem), calc(var(--hero-room) / var(--hero-em, 6)));
     font-weight: 500;
     letter-spacing: -0.035em;
     line-height: 1;
+  }
+  @media (min-width: 1024px) {
+    .text-hero { --hero-room: calc(620px - 6.5rem); }
   }
   /* Variante para días de muchos pasajes (≥4): sigue siendo lo más grande de
      la pantalla, pero cinco líneas ya no comen un tercio del viewport — clave

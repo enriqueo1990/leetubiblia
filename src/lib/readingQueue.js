@@ -18,6 +18,20 @@ export function isPermanentWriteError(error) {
   return /^2[23][0-9A-Z]{3}$/.test(String(error?.code || ''))
 }
 
+// Lo que devuelve el servidor (Map día → fecha) más lo que esta persona ya hizo y
+// todavía no subió: así una marca pendiente no desaparece de la pantalla ni una
+// desmarca vuelve como leída. Una marca que el servidor ya tiene conserva su fecha,
+// igual que al guardarla.
+export function applyPendingOps(completions, ops, planId) {
+  const next = new Map(completions)
+  for (const op of ops) {
+    if (op.planId !== planId) continue
+    if (op.type === 'unmark') next.delete(op.dayNumber)
+    else if (!next.has(op.dayNumber)) next.set(op.dayNumber, op.completedOn)
+  }
+  return next
+}
+
 export function createReadingQueue({ read, write, send, isOnline }) {
   const flushing = new Map() // userId → promesa del envío en curso
   const inFlight = new Map() // userId → operación que está viajando

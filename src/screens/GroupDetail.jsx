@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -19,8 +19,10 @@ import {
 } from '../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 import { wasShareReadingAskDismissed } from '../lib/shareReadingAsk.js'
+import { keepMyTaps, tapBlocked, tapClock, withMyPrayer } from '../lib/prayerTaps.js'
 import { useContentIn } from '../lib/motion.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
+import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
 import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import PrayerSheet from './PrayerSheet.jsx'
@@ -33,23 +35,6 @@ import GroupTestimony from './groupDetail/GroupTestimony.jsx'
 import GroupToday from './groupDetail/GroupToday.jsx'
 import PartialLoadNotice from './groupDetail/PartialLoadNotice.jsx'
 import { useShareReading } from './groupDetail/useShareReading.jsx'
-
-// Al abrir un pedido desde el grupo se guarda dónde estabas (scroll + «ver el
-// resto» abierto) para devolverte al mismo lugar al volver: la miga es un enlace
-// nuevo, no «atrás», así que el navegador no lo restaura solo. Dura unos minutos
-// y se usa una sola vez.
-const RESUME_TTL_MS = 10 * 60 * 1000
-const resumeKey = (id) => `ltb.groupResume.${id}`
-function readResume(id) {
-  try {
-    const raw = sessionStorage.getItem(resumeKey(id))
-    const saved = raw ? JSON.parse(raw) : null
-    if (!saved || Date.now() - saved.at > RESUME_TTL_MS) return null
-    return saved
-  } catch {
-    return null
-  }
-}
 
 // La sala del grupo responde dos preguntas: qué leemos hoy y por quién oramos.
 // Las personas viven en /personas y lo de quien lidera en /administrar.
@@ -64,12 +49,19 @@ export default function GroupDetail() {
   // El grupo aparece en lugar de su esqueleto; con caché, sin fundido.
   const contentIn = useContentIn(!!data)
 
+  const userId = user?.id
+  const myName = t('common.you')
+  const asMe = useMemo(() => ({ user_id: userId, display_name: myName }), [userId, myName])
+
   // La clave lleva la fecha: la lectura de ayer no se pinta hoy.
   const roomKey = `grupos:room:${user?.id}:${id}:${todayLocalISO()}`
   const [cached] = useState(() => readCache(roomKey))
   const [reading, setReading] = useState(cached?.reading ?? []) // [{ user_id, has_read }]
   const [day, setDay] = useState(cached?.day ?? null) // la lectura de hoy del grupo
-  const [prayers, setPrayers] = useState(cached?.prayers ?? null) // null = cargando
+  // null = cargando. La copia puede ser de antes de orar en el detalle: se le suma.
+  const [prayers, setPrayers] = useState(() =>
+    cached?.prayers ? keepMyTaps(cached.prayers, asMe, cached.prayersAt ?? 0) : null
+  )
   const [testimonies, setTestimonies] = useState(cached?.testimonies ?? 0)
   const [failed, setFailed] = useState({ day: false, other: false })
   const [settled, setSettled] = useState(!!cached) // llegó todo lo del grupo
@@ -81,19 +73,34 @@ export default function GroupDetail() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
   const [newPrayerId, setNewPrayerId] = useState(null) // el pedido recién compartido entra con un fade
-  const [prayerAction, setPrayerAction] = useState({ busyId: null, errorId: null })
-  const [resume] = useState(() => readResume(id))
+  const [prayerErrors, setPrayerErrors] = useState({}) // { [id]: true }: no se guardó mi toque
+  // Volver de un pedido al mismo lugar, con «ver el resto» como estaba.
+  const [resume, rememberPlace] = useResumePlace(`grupo.${id}`)
   useScrollTopOnEnter(!resume)
+  useResumeScroll(resume?.y, settled && !!data)
 
   const group = data?.group
-  const userId = user?.id
   const groupId = group?.id
   const planId = group?.plan_id
   const planStart = group?.plan_start_date
+  // Una lista de pedidos recién llegada: conserva lo que toqué después de pedirla, y
+  // no pisa a otra pedida más tarde (p. ej. la que trae el pedido recién creado).
+  const prayersAt = useRef(0)
+  const showPrayers = useCallback(
+    (list, since) => {
+      if (since < prayersAt.current) return
+      prayersAt.current = since
+      setPrayers(keepMyTaps(list, asMe, since))
+    },
+    [asMe]
+  )
+  // La clave con la que ya se cargó todo: recién ahí lo que cambia acá va a la caché.
+  const loadedKey = useRef(cached ? roomKey : null)
   // Depende de los valores y no del objeto: revalidar el grupo no repite todo.
   const loadRoom = useCallback(async () => {
     if (!groupId) return
     const since = cacheEpoch()
+    const tapsSince = tapClock()
     const [dayRes, readRes, prayRes, testRes] = await Promise.allSettled([
       getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }),
       getGroupReadingToday(groupId),
@@ -102,7 +109,7 @@ export default function GroupDetail() {
     ])
     if (dayRes.status === 'fulfilled') setDay(dayRes.value)
     if (readRes.status === 'fulfilled') setReading(readRes.value)
-    if (prayRes.status === 'fulfilled') setPrayers(prayRes.value)
+    if (prayRes.status === 'fulfilled') showPrayers(prayRes.value, tapsSince)
     if (testRes.status === 'fulfilled') setTestimonies(testRes.value)
     const all = [dayRes, readRes, prayRes, testRes]
     setFailed({
@@ -112,12 +119,19 @@ export default function GroupDetail() {
     if (all.every((r) => r.status === 'fulfilled')) {
       writeCache(
         roomKey,
-        { day: dayRes.value, reading: readRes.value, prayers: prayRes.value, testimonies: testRes.value },
+        {
+          day: dayRes.value,
+          reading: readRes.value,
+          prayers: keepMyTaps(prayRes.value, asMe, tapsSince),
+          testimonies: testRes.value,
+          prayersAt: tapClock(),
+        },
         since
       )
+      loadedKey.current = roomKey
     }
     setSettled(true)
-  }, [groupId, planId, planStart, userId, roomKey])
+  }, [groupId, planId, planStart, userId, roomKey, asMe, showPrayers])
 
   useEffect(() => {
     loadRoom()
@@ -129,14 +143,16 @@ export default function GroupDetail() {
 
   // Lo que cambia acá (orar, marcar leído) también queda en la caché, para no
   // verlo volver atrás un instante al regresar de Personas o de un pedido.
+  // `prayersAt`: hasta qué toque llega la copia; al volver se le suman los de después.
   useEffect(() => {
-    if (readCache(roomKey)) writeCache(roomKey, { day, reading, prayers, testimonies })
+    if (loadedKey.current === roomKey) writeCache(roomKey, { day, reading, prayers, testimonies, prayersAt: tapClock() })
   }, [roomKey, day, reading, prayers, testimonies])
 
   async function loadPrayers() {
+    const since = tapClock()
     try {
       const list = await getGroupActivePrayers(Number(id))
-      setPrayers(list)
+      showPrayers(list, since)
       return list
     } catch {
       setFailed((f) => ({ ...f, other: true }))
@@ -149,26 +165,6 @@ export default function GroupDetail() {
       setReading(await getGroupReadingToday(Number(id)))
     } catch {
       setFailed((f) => ({ ...f, other: true }))
-    }
-  }
-
-  // Con todo cargado, de vuelta donde estabas (ver `readResume`).
-  useEffect(() => {
-    if (!settled || !data || !resume) return
-    try {
-      sessionStorage.removeItem(resumeKey(id)) // se usa una sola vez
-    } catch {
-      /* ignorar */
-    }
-    const raf = requestAnimationFrame(() => window.scrollTo(0, resume.y))
-    return () => cancelAnimationFrame(raf)
-  }, [settled, data, resume, id])
-
-  function rememberPlace(extra) {
-    try {
-      sessionStorage.setItem(resumeKey(id), JSON.stringify({ y: window.scrollY, at: Date.now(), ...extra }))
-    } catch {
-      /* sin sessionStorage: se vuelve arriba, como antes */
     }
   }
 
@@ -242,65 +238,21 @@ export default function GroupDetail() {
     }
   }
 
-  async function orar(p) {
-    if (
-      !user ||
-      !online ||
-      prayerAction.busyId != null ||
-      p.intercessors.some((x) => x.user_id === user.id)
-    ) return
-    setPrayerAction({ busyId: p.id, errorId: null })
-    // Optimista: sumo mi intercesión al pedido → conteo + avatar + botón al
-    // instante.
-    setPrayers((list) =>
-      list.map((x) =>
-        x.id === p.id
-          ? { ...x, intercessors: [...x.intercessors, { user_id: user.id, display_name: t('common.you') }] }
-          : x
-      )
-    )
+  // Orar por un pedido, o deshacerlo: optimista; si no se guarda, vuelve atrás y se
+  // avisa. La espera es de cada pedido (tapBlocked): orar por uno y enseguida por
+  // otro guarda los dos, y un doble toque no deshace lo que acaba de hacer.
+  async function togglePraying(p) {
+    if (!user || !online || tapBlocked(userId, p.id)) return
+    const praying = !p.intercessors.some((x) => x.user_id === userId)
+    const show = (on) => setPrayers((list) => list.map((x) => (x.id === p.id ? withMyPrayer(x, asMe, on) : x)))
+    show(praying)
+    setPrayerErrors((e) => ({ ...e, [p.id]: false }))
     try {
-      await addIntercession(p.id, user.id)
+      await (praying ? addIntercession : removeIntercession)(p.id, userId)
     } catch {
-      // Revertir: si no quedó guardado, no mostramos "Orando" como si hubiera pasado.
-      setPrayers((list) =>
-        list.map((x) =>
-          x.id === p.id
-            ? { ...x, intercessors: x.intercessors.filter((i) => i.user_id !== user.id) }
-            : x
-        )
-      )
-      setPrayerAction({ busyId: null, errorId: p.id })
-      return
+      show(!praying)
+      setPrayerErrors((e) => ({ ...e, [p.id]: true }))
     }
-    setPrayerAction({ busyId: null, errorId: null })
-  }
-
-  // Deshacer el «Estoy orando»: el mismo gesto que en el detalle del pedido.
-  async function dejarDeOrar(p) {
-    if (
-      !user ||
-      !online ||
-      prayerAction.busyId != null ||
-      !p.intercessors.some((x) => x.user_id === user.id)
-    ) return
-    setPrayerAction({ busyId: p.id, errorId: null })
-    const mine = p.intercessors.find((x) => x.user_id === user.id)
-    setPrayers((list) =>
-      list.map((x) =>
-        x.id === p.id ? { ...x, intercessors: x.intercessors.filter((i) => i.user_id !== user.id) } : x
-      )
-    )
-    try {
-      await removeIntercession(p.id, user.id)
-    } catch {
-      setPrayers((list) =>
-        list.map((x) => (x.id === p.id ? { ...x, intercessors: [...x.intercessors, mine] } : x))
-      )
-      setPrayerAction({ busyId: null, errorId: p.id })
-      return
-    }
-    setPrayerAction({ busyId: null, errorId: null })
   }
 
   return (
@@ -361,12 +313,11 @@ export default function GroupDetail() {
               groupId={id}
               groupName={group.name}
               onAddPrayer={() => setPrayerSheetOpen(true)}
-              onPray={orar}
-              onUnpray={dejarDeOrar}
+              onTogglePraying={togglePraying}
               newPrayerId={newPrayerId}
               defaultExpanded={!!resume?.expanded}
               onLeave={(expanded) => rememberPlace({ expanded })}
-              prayerAction={prayerAction}
+              prayerErrors={prayerErrors}
               online={online}
             />
           )}

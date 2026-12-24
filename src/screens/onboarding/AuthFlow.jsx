@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import { peekGroupByCode } from '../../lib/db.js'
+import { codeFromText } from '../../lib/inviteCode.js'
+import { planName } from '../../lib/planLabels.js'
 import { readPendingPlan, savePendingPlan } from '../../lib/pendingPlan.js'
 import { clearPendingCode, readPendingCode, savePendingCode } from '../../lib/pendingCode.js'
 import PlanCatalog from '../../components/PlanCatalog.jsx'
@@ -12,6 +14,7 @@ import { isIOS, isIOSBrowser, isInAppBrowser, isStandalone } from '../../lib/pla
 import { recordFunnel } from '../../lib/diag.js'
 import { parseLandingEntry, initialAuthStep, initialMode, saveLeaderIntent } from '../../lib/landingEntry.js'
 import BrandMark from '../../components/BrandMark.jsx'
+import InviteCodeForm from '../../components/InviteCodeForm.jsx'
 import { inputStyle } from '../../components/formStyles.js'
 
 // Bienvenida + auth por código de email (documento maestro §5.8, README pantalla 8).
@@ -48,12 +51,13 @@ export default function AuthFlow() {
   const { signInWithEmail, verifyEmailCode, sessionExpired } = useAuth()
   const { t } = usePreferences()
   const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   // Llegada desde una landing pública (/?from=info|lideres|ayuda) y/o invitación
   // (/join?code): ver lib/landingEntry.js.
   const entry = parseLandingEntry(search)
   const landingFrom = entry.from
   const inviteCode =
-    pathname === '/join' ? (new URLSearchParams(search).get('code') || '').trim() : ''
+    pathname === '/join' ? codeFromText(new URLSearchParams(search).get('code')).trim() : ''
   // Si la app se recargó mientras la persona buscaba el código en Mail, se
   // reabre en el paso del código (ver lib/pendingCode.js).
   const [restored] = useState(() => readPendingCode())
@@ -85,22 +89,32 @@ export default function AuthFlow() {
   }, [cooldown])
 
   // Invitación a grupo (/join?code=X): vista previa sin sesión — solo nombre y
-  // cantidad de miembros (RPC anónima, migración 0032). Si falla o el código no
-  // existe, la bienvenida queda genérica y Join.jsx da el error real tras entrar.
-  const [invite, setInvite] = useState(null)
+  // cantidad de miembros (RPC anónima, migración 0032). Si la consulta
+  // falla (sin red), la bienvenida queda genérica y Join.jsx resuelve tras entrar.
+  // Si el código no existe se dice acá, antes de pedir correo, código y nombre.
+  const [peek, setPeek] = useState(null) // { code, group } ya consultado
+  const invite = peek?.code === inviteCode ? peek.group : null
+  const inviteMissing = Boolean(inviteCode) && peek?.code === inviteCode && !peek.group
 
   useEffect(() => {
     if (!inviteCode) return
     let alive = true
     peekGroupByCode(inviteCode)
       .then((g) => {
-        if (alive && g) setInvite(g)
+        if (alive) setPeek({ code: inviteCode, group: g })
       })
       .catch(() => {})
     return () => {
       alive = false
     }
   }, [inviteCode])
+
+  // La respuesta llegó cuando ya estaba en el formulario: si todavía no escribió nada,
+  // vuelve a la bienvenida, que explica qué pasó con el enlace.
+  useEffect(() => {
+    if (inviteMissing && !email) setStep((s) => (s === 'form' ? 'welcome' : s))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inviteMissing])
 
   // Embudo de onboarding (/admin): cada pantalla cuenta una vez por dispositivo.
   // Quien vuelve con la sesión vencida no es una persona nueva: no se cuenta.
@@ -212,6 +226,38 @@ export default function AuthFlow() {
   }
 
   const goToLogin = () => goToForm('login', 'welcome')
+
+  // ---- Invitación con un código que no existe ----
+  if (step === 'welcome' && inviteMissing) {
+    return (
+      <Centered>
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <BrandMark size={64} />
+          <p className="mt-4 text-row font-semibold tracking-tight text-ink">Lee Tu Biblia</p>
+          <h1 className="mt-7 text-section font-semibold leading-snug text-ink">{t('grupos.notFound')}</h1>
+          <p className="mb-6 mt-2 text-body leading-relaxed text-ink-soft">
+            {t('join.linkExpired')} {t('join.askLeader')}
+          </p>
+          <InviteCodeForm />
+        </div>
+        <div className="mt-8 space-y-1">
+          <button type="button" className="btn btn-secondary" onClick={goToLogin}>
+            {t('onboarding.auth.haveAccount')}
+          </button>
+          <button
+            type="button"
+            className="text-action text-accent-ink"
+            onClick={() => {
+              navigate('/', { replace: true })
+              setStep(isIOSBrowser() ? 'install' : 'explore')
+            }}
+          >
+            {t('onboarding.auth.startAlone')}
+          </button>
+        </div>
+      </Centered>
+    )
+  }
 
   // ---- Bienvenida ----
   if (step === 'welcome') {
@@ -359,9 +405,9 @@ export default function AuthFlow() {
 
         <PlanCatalog
           onStart={(plan, resumeDay) => {
-            savePendingPlan({ planId: plan.id, resumeDay, name: plan.name })
+            savePendingPlan({ planId: plan.id, resumeDay, name: planName(t, plan) })
             recordFunnel('ob_plan_chosen', { plan_id: plan.id })
-            setPendingName(plan.name)
+            setPendingName(planName(t, plan))
             goToForm('signup', 'explore')
           }}
           startLabel={t('onboarding.auth.exploreContinue')}

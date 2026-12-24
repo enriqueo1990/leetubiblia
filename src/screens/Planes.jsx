@@ -4,8 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { getPlans, todayLocalISO } from '../lib/db.js'
-import { sortBySeason } from '../lib/seasons.js'
-import { DOOR_ORDER, planDoor } from '../lib/planCatalog.js'
+import { plansByDoor } from '../lib/planCatalog.js'
 import PlanCard from '../components/PlanCard.jsx'
 import RetryError from '../components/RetryError.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
@@ -39,12 +38,7 @@ export default function Planes() {
   const availablePlans = plans?.filter((p) => p.id !== activeId) ?? []
   // Se agrupa por "puerta" (la situación del lector), no por duración: la duración
   // queda como metadato de cada tarjeta. Las puertas vacías no se muestran.
-  const sections = DOOR_ORDER.map((door) => ({
-    key: door,
-    label: t(`planes.door.${door}`),
-    // Las temporadas, por calendario: primero la que está en curso o llega antes.
-    plans: sortBySeason(availablePlans.filter((p) => planDoor(p.slug) === door), todayLocalISO()),
-  }))
+  const sections = plansByDoor(availablePlans, todayLocalISO())
 
   function planCard(p, active = false) {
     return (
@@ -73,9 +67,9 @@ export default function Planes() {
             <div className="card card-active">{planCard(activePlan, true)}</div>
           </section>
         )}
-        {sections.filter((section) => section.plans.length > 0).map((section) => (
-          <section key={section.key} className="pt-3">
-            <SectionLabel>{section.label}</SectionLabel>
+        {sections.map((section) => (
+          <section key={section.door} className="pt-3">
+            <SectionLabel>{t(`planes.door.${section.door}`)}</SectionLabel>
             <div className="card divide-y divide-hairline">{section.plans.map((p) => planCard(p))}</div>
           </section>
         ))}

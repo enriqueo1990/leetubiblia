@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, followGroupPlan } from '../lib/db.js'
+import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, unmarkDaysFrom, followGroupPlan } from '../lib/db.js'
 import { firstUnreadDay } from '../lib/dateMath.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
@@ -19,6 +19,17 @@ import { nextCyclePatch } from '../lib/planCycle.js'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 const WINDOW_SIZE = 31
+
+// Avance de un plan que no es el activo: cuántos días tiene leídos, si está terminado
+// y el día donde se retoma (null si no empezó o ya terminó): el mismo que muestra Hoy.
+function progressOf(map, duration) {
+  const readCount = map && duration ? [...map.keys()].filter((d) => d <= duration).length : 0
+  const next = readCount ? firstUnreadDay(map, duration) : null
+  const finished = next != null && next > duration
+  return { readCount, finished, nextDay: finished ? null : next }
+}
+
+const hasReadFrom = (map, day) => Boolean(map && day && [...map.keys()].some((d) => d >= day))
 
 export default function PlanDetail() {
   const { id } = useParams()
@@ -37,12 +48,17 @@ export default function PlanDetail() {
   const fromGroup = state?.group ?? null
   const [resumeDay, setResumeDay] = useState(fromGroup?.day > 1 ? fromGroup.day : null)
   const resumeOnArrival = fromGroup?.day > 1
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState(null) // diálogo abierto: { start, switching, message }
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false) // mirando si el plan ya tiene avance
-  const [returnDay, setReturnDay] = useState(null) // día donde retomás si ya habías leído este plan
+  // Avance guardado de ESTE plan cuando no es el activo: { planId, map }.
+  const [saved, setSaved] = useState(null)
+  // El día del campo lo puso la persona (no vino del grupo): entonces manda aunque
+  // ya hubiera leído más adelante.
+  const [dayChosen, setDayChosen] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false) // no se pudo activar el plan
-  const [previousFailed, setPreviousFailed] = useState(false) // activó, pero no marcó 1..N−1
+  // Activó el plan, pero no acomodó los días leídos: { planId, day, rewind } para reintentar.
+  const [previousFailed, setPreviousFailed] = useState(null)
   const [jumpInput, setJumpInput] = useState('')
   const todayRef = useRef(null)
   const scrolled = useRef(false)
@@ -71,11 +87,31 @@ export default function PlanDetail() {
     scrolled.current = false
   }, [planId])
 
+  // Si la persona se fue mientras se guardaba, no traerla de vuelta a Hoy.
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+
+  // Desde dónde arranca, según lo ya leído. Quien llega desde el grupo pero leyó más
+  // que el grupo retoma donde estaba, sin perder lo leído (`pickedDay` null): el
+  // calendario igual queda a la par del grupo.
+  function placeFrom(map) {
+    const progress = progressOf(map, days?.length ?? 0)
+    const ahead = !dayChosen && resumeDay != null && (progress.finished || progress.nextDay > resumeDay)
+    return { ...progress, pickedDay: ahead ? null : resumeDay }
+  }
+
   const isActive = profile?.active_plan_id === planId
   // Día en el que el usuario va leyendo: el mismo ancla que "Hoy" (primer día sin
   // leer, o el de calendario si va atrasado). Solo para su plan activo.
   const currentDay = isActive ? r.displayDay : null
+  const savedMap = !isActive && saved?.planId === planId ? saved.map : null
   const duration = days?.length ?? 0
+  const { readCount, finished, nextDay, pickedDay } = placeFrom(savedMap)
   const windowEnd = Math.min(duration, windowStart + WINDOW_SIZE - 1)
   const visibleDays = days?.filter(
     (d) => d.day_number >= windowStart && d.day_number <= windowEnd
@@ -99,10 +135,35 @@ export default function PlanDetail() {
     }
   }, [days, currentDay, windowStart])
 
-  async function activate() {
+  // El avance guardado se busca al entrar, para que el botón diga dónde se retoma.
+  useEffect(() => {
+    if (!user || isActive) return
+    let on = true
+    getCompletionMap(user.id, planId)
+      .then((map) => on && setSaved({ planId, map }))
+      .catch(() => {}) // se vuelve a pedir al tocar el botón
+    return () => {
+      on = false
+    }
+  }, [user, planId, isActive])
+
+  // En planes largos, la lista se abre cerca de donde se retoma.
+  useEffect(() => {
+    if (nextDay > WINDOW_SIZE - 7) setWindowStart(Math.max(1, Math.min(nextDay - 7, duration - WINDOW_SIZE + 1)))
+  }, [nextDay, duration])
+
+  // Dar por leídos 1..day−1 y, si se vuelve atrás, soltar lo marcado desde `day`: sin
+  // eso Hoy iría al primer día sin leer y no al elegido (igual que «¿En qué día vas?»
+  // en Ajustes).
+  async function fixDays({ planId: id, day, rewind }) {
+    if (day > 1) await markDaysRead(user.id, id, day - 1)
+    if (rewind) await unmarkDaysFrom(user.id, id, day)
+  }
+
+  async function activate({ day, rewind }) {
     setSaving(true)
     setSaveFailed(false)
-    setPreviousFailed(false)
+    setPreviousFailed(null)
     const planStart = resumeDay ? startDateForDay(resumeDay) : todayLocalISO()
     // Activar un plan abre un ciclo nuevo para las notas del diario (migración 0033).
     const { error } = await updateProfile({
@@ -125,18 +186,36 @@ export default function PlanDetail() {
     // Engancharse a mitad de plan: dar por leídos los días anteriores (1..N−1).
     // El plan ya quedó activo; si esto falla se avisa en vez de dejar un atraso
     // falso sin explicación.
-    if (resumeDay && resumeDay > 1 && user) {
+    const fix = { planId, day, rewind }
+    if (user && day != null && (day > 1 || rewind)) {
       try {
-        await markDaysRead(user.id, planId, resumeDay - 1)
+        await fixDays(fix)
       } catch {
         setSaving(false)
-        setConfirm(false)
-        setPreviousFailed(true)
+        setConfirm(null)
+        setPreviousFailed(fix)
         return
       }
     }
+    if (!alive.current) return
     setSaving(false)
-    setConfirm(false)
+    setConfirm(null)
+    navigate('/')
+  }
+
+  // Repite solo el arreglo de los días leídos: el plan ya quedó activo.
+  async function retryPrevious() {
+    if (saving || !previousFailed || !user) return
+    setSaving(true)
+    try {
+      await fixDays(previousFailed)
+    } catch {
+      setSaving(false)
+      return
+    }
+    if (!alive.current) return
+    setSaving(false)
+    setPreviousFailed(null)
     navigate('/')
   }
 
@@ -165,24 +244,30 @@ export default function PlanDetail() {
 
   async function onActivateClick() {
     if (isActive) return navigate('/')
-    // Si ya hay otro plan activo, confirmar el reinicio.
-    if (!profile?.active_plan_id) return activate()
-    // El avance se guarda por plan: si este ya tenía días leídos, Hoy ancla en el
-    // primer día sin leer, no en el 1. El diálogo tiene que decir lo que va a pasar.
-    let day = null
-    if (!resumeDay && user) {
+    let map = savedMap
+    if (!map && user) {
       setChecking(true)
-      try {
-        const done = await getCompletionMap(user.id, planId)
-        const next = firstUnreadDay(done, duration)
-        if (done.size > 0 && next <= duration) day = next
-      } catch {
-        // Sin saber el avance, el diálogo cae al texto de siempre.
-      }
+      map = await getCompletionMap(user.id, planId).catch(() => null)
       setChecking(false)
+      if (!alive.current) return
+      if (map) setSaved({ planId, map })
     }
-    setReturnDay(day)
-    setConfirm(true)
+    // Elegir un día anterior a lo ya leído suelta marcas: se confirma siempre. Cambiar
+    // de plan, también. Sin plan activo y sin nada que perder, va directo.
+    const place = placeFrom(map)
+    const start = { day: place.pickedDay, rewind: dayChosen && hasReadFrom(map, place.pickedDay) }
+    const switching = Boolean(profile?.active_plan_id)
+    if (!switching && !start.rewind) return activate(start)
+    // El texto se arma acá y no cambia mientras se guarda.
+    setConfirm({ start, switching, message: confirmMessage(place, start, switching) })
+  }
+
+  // Lo que va a pasar, dicho antes de confirmar.
+  function confirmMessage({ finished, nextDay }, { day, rewind }, switching) {
+    if (rewind) return t(switching ? 'planes.changeMsgRewind' : 'planes.rewindMsg', { day })
+    if (day) return t('planes.changeMsgResume', { day })
+    if (finished) return t('planes.changeMsgFinished')
+    return nextDay ? t('planes.changeMsgReturn', { day: nextDay }) : t('planes.changeMsgNew')
   }
 
   return (
@@ -193,7 +278,12 @@ export default function PlanDetail() {
         {plan ? planName(t, plan) : t('common.plan')}
       </h1>
       {plan && (
-        <p className="mt-1 text-label text-ink-soft">{durationLabel(t, plan.duration_days, { long: true })}</p>
+        <p className="mt-1 text-label text-ink-soft">
+          {[
+            durationLabel(t, plan.duration_days, { long: true }),
+            finished ? t('planes.alreadyFinished') : readCount > 0 && t('planes.daysRead', { count: readCount }),
+          ].filter(Boolean).join(' · ')}
+        </p>
       )}
       {plan?.description && (
         <p className="mt-3 text-callout text-ink-soft">{planDescription(t, plan)}</p>
@@ -201,13 +291,16 @@ export default function PlanDetail() {
 
       {/* Engancharse a un plan ya empezado es la excepción: un enlace debajo del
           botón, que abre el día (abierto de entrada si se llega desde un grupo). */}
-      {!isActive && plan && resumeDay != null && (
+      {!isActive && plan && pickedDay != null && (
         <div className="mt-5">
           <ResumeFromDay
             durationDays={plan.duration_days}
-            day={resumeDay}
-            onChange={setResumeDay}
-            focusOnMount={!resumeOnArrival}
+            day={pickedDay}
+            onChange={(day) => {
+              setDayChosen(true)
+              setResumeDay(day)
+            }}
+            focusOnMount={dayChosen || !resumeOnArrival}
           />
         </div>
       )}
@@ -220,15 +313,39 @@ export default function PlanDetail() {
         aria-busy={saving || checking}
         className={`btn btn-start mt-5 ${isActive ? 'btn-secondary' : 'btn-primary'}`}
       >
-        {isActive ? t('planes.goToday') : saving ? t('planes.activating') : t('planes.useThisPlan')}
+        {isActive ? t('planes.goToday') : saving
+          ? t('planes.activating')
+          : nextDay && pickedDay == null
+            ? t('planes.resumeAt', { day: nextDay })
+            : t('planes.useThisPlan')}
       </button>
-      {!isActive && plan && resumeDay == null && (
-        <button type="button" onClick={() => setResumeDay(1)} className="text-action mt-1 text-ink-soft">
-          {t('resume.alreadyReadingQ')}
+      {!isActive && plan && pickedDay == null && (
+        <button
+          type="button"
+          onClick={() => {
+            setDayChosen(true)
+            setResumeDay(nextDay ?? 1)
+          }}
+          className="text-action mt-1 text-ink-soft"
+        >
+          {readCount > 0 ? t('planes.pickAnotherDay') : t('resume.alreadyReadingQ')}
         </button>
       )}
       {saveFailed && !confirm && <InlineError message={t('common.saveError')} className="mt-2 text-center" />}
-      {previousFailed && <InlineError message={t('planes.markPreviousError')} className="mt-2 text-center" />}
+      {previousFailed?.planId === planId && (
+        <div className="mt-2 text-center">
+          <InlineError message={t('planes.markPreviousError')} />
+          <button
+            type="button"
+            onClick={retryPrevious}
+            disabled={saving}
+            aria-busy={saving}
+            className="text-action text-accent-ink"
+          >
+            {saving ? t('common.retrying') : t('common.retry')}
+          </button>
+        </div>
+      )}
       {isActive && (
         <p className="mt-2 text-center text-label text-accent-ink">
           {t('planes.isYourActive')}
@@ -276,7 +393,7 @@ export default function PlanDetail() {
       {visibleDays && <ol className="card divide-y divide-hairline">
         {visibleDays?.map((d) => {
           const isCurrent = d.day_number === currentDay
-          const read = isActive && r.completed.has(d.day_number)
+          const read = isActive ? r.completed.has(d.day_number) : Boolean(savedMap?.has(d.day_number))
           return (
             <li
               key={d.day_number}
@@ -328,20 +445,18 @@ export default function PlanDetail() {
 
       {confirm && (
         <ConfirmDialog
-          title={t('planes.changeTitle', { name: plan ? planName(t, plan) : '' })}
-          message={
-            resumeDay
-              ? t('planes.changeMsgResume', { day: resumeDay })
-              : returnDay
-                ? t('planes.changeMsgReturn', { day: returnDay })
-                : t('planes.changeMsgNew')
+          title={
+            confirm.switching
+              ? t('planes.changeTitle', { name: plan ? planName(t, plan) : '' })
+              : t('planes.rewindTitle', { day: confirm.start.day })
           }
-          confirmLabel={saving ? '…' : t('planes.change')}
+          message={confirm.message}
+          confirmLabel={saving ? '…' : confirm.switching ? t('planes.change') : t('planes.rewindConfirm')}
           busy={saving}
           error={saveFailed ? t('common.saveError') : null}
-          onConfirm={activate}
+          onConfirm={() => activate(confirm.start)}
           onCancel={() => {
-            setConfirm(false)
+            setConfirm(null)
             setSaveFailed(false)
           }}
         />

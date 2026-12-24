@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createReadingQueue, isPermanentWriteError } from '../src/lib/readingQueue.js'
+import { applyPendingOps, createReadingQueue, isPermanentWriteError } from '../src/lib/readingQueue.js'
 
 const mark = (dayNumber) => ({ type: 'mark', planId: 1, dayNumber, completedOn: '2026-12-22' })
 const unmark = (dayNumber) => ({ ...mark(dayNumber), type: 'unmark' })
@@ -98,4 +98,18 @@ test('una escritura directa reemplaza lo pendiente de ese día', () => {
   q.enqueue('u', mark(2))
   q.discard('u', { planId: 1, dayNumber: 1 })
   assert.deepEqual(pending(), ['mark:2'])
+})
+
+test('lo pendiente se aplica sobre lo que devuelve el servidor', () => {
+  const server = new Map([[1, '2026-12-20'], [2, '2026-12-21']])
+  const apply = (...ops) => [...applyPendingOps(server, ops, 1)]
+  assert.deepEqual(apply(), [...server])
+  // Una marca que no subió se conserva; una desmarca que no subió no vuelve como leída.
+  assert.deepEqual(apply(mark(3)), [...server, [3, '2026-12-22']])
+  assert.deepEqual(apply(unmark(2)), [[1, '2026-12-20']])
+  // Lo que el servidor ya tiene conserva su fecha.
+  assert.deepEqual(apply(mark(1)), [...server])
+  // Lo pendiente de otro plan no toca este.
+  assert.deepEqual(apply({ ...mark(3), planId: 2 }, { ...unmark(1), planId: 2 }), [...server])
+  assert.equal(server.size, 2)
 })

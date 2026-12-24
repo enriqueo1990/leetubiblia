@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -30,9 +30,9 @@ import { planName } from '../lib/planLabels.js'
 import { avatarBlob, removeAvatarFile, uploadAvatar } from '../lib/avatar.js'
 import { saveOrRevert } from '../lib/saveWithRevert.js'
 import { BellIcon, BookIcon, CheckIcon, InfoIcon, RowChevron, InstallIcon, PencilIcon, ShareIcon, SunIcon } from '../components/icons.jsx'
-import { subscribeToPush, unsubscribeFromPush, getTimezone, isPushSupported } from '../lib/push.js'
+import { subscribeToPush, unsubscribeFromPush, getTimezone, pushStatus, watchPushStatus, repairSubscription } from '../lib/push.js'
 import { exportJournal } from '../lib/exportJournal.js'
-import { flushQueue, pendingCount } from '../lib/offline.js'
+import { settlePending } from '../lib/offline.js'
 import { APP_VERSION_LABEL } from '../lib/appVersion.js'
 import NameSheet from '../components/NameSheet.jsx'
 import { inputStyleOnCard } from '../components/formStyles.js'
@@ -68,15 +68,14 @@ const SECTIONS = ['lectura', 'manera', 'avisos', 'apariencia', 'app', 'cuenta']
 // Fila de lista agrupada (estilo iOS Settings): título + subtítulo explicativo
 // dentro de la fila, control a la derecha. Reemplaza al patrón "una card por
 // switch + ayuda suelta debajo" que apilaba cajas monótonas.
-// `error` y `note` viven en la propia fila: el resultado aparece donde ocurrió el
-// toque, no al pie de la tarjeta.
-function Row({ title, subtitle, control, error, note }) {
+// `error` vive en la propia fila: el resultado aparece donde ocurrió el toque, no
+// al pie de la tarjeta.
+function Row({ title, subtitle, control, error }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0 flex-1">
         <p className="text-callout text-ink">{title}</p>
         {subtitle && <p className="mt-0.5 text-label leading-snug text-ink-soft">{subtitle}</p>}
-        {note}
         <InlineError message={error} />
       </div>
       {control}
@@ -94,16 +93,50 @@ function isStandalone() {
   )
 }
 
-// Mensaje honesto cuando no se pudo activar el push (subscribeToPush devuelve
-// { ok:false, reason }). Así el switch no queda en ON mintiendo.
-function pushReasonMessage(reason, t) {
-  if (reason === 'denied') return t('ajustes.push.denied')
-  if (reason === 'unsupported')
-    return isIOS() && !isStandalone()
-      ? t('ajustes.push.unsupportedIOS')
-      : t('ajustes.push.unsupported')
-  if (reason === 'no-key') return t('ajustes.push.noKey')
-  return t('ajustes.push.generic')
+// Un solo aviso arriba de la sección cuando los avisos no pueden llegar a ESTE
+// dispositivo (los interruptores son de la cuenta: encendidos, parecía que todo
+// andaba). `problem`: 'default' | 'denied' | 'unsupported' | 'error' | 'no-key'.
+function PushNotice({ problem, busy, onActivate, noticeRef }) {
+  const { t } = usePreferences()
+  const needsInstall = problem === 'unsupported' && isIOS() && !isStandalone()
+  const text = {
+    default: t('ajustes.push.notOnHere'),
+    denied: t('ajustes.push.blockedHelp'),
+    unsupported: needsInstall ? t('ajustes.push.unsupportedIOS') : t('ajustes.push.unsupported'),
+    'no-key': t('ajustes.push.noKey'),
+    error: t('ajustes.push.generic'),
+  }[problem]
+  return (
+    <section ref={noticeRef} tabIndex={-1} className="card mt-5 p-4 outline-none" aria-labelledby="push-notice-title">
+      <div className="flex items-start gap-3">
+        <div
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
+          aria-hidden="true"
+        >
+          <BellIcon size={20} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 id="push-notice-title" className="text-row font-semibold text-ink">
+            {t('ajustes.push.noticeTitle')}
+          </h2>
+          <div className="mt-1 text-meta leading-snug text-ink-soft" role="status">
+            <p>{text}</p>
+            {needsInstall && (
+              <ol className="mt-1 list-decimal pl-5">
+                <li>{t('onboarding.extras.step1')}</li>
+                <li>{t('onboarding.extras.step2')}</li>
+              </ol>
+            )}
+          </div>
+        </div>
+      </div>
+      {(problem === 'default' || problem === 'error') && (
+        <button type="button" className="btn btn-primary mt-4" onClick={onActivate} disabled={busy} aria-busy={busy}>
+          {busy ? t('reminderOffer.activating') : t('ajustes.push.turnOn')}
+        </button>
+      )}
+    </section>
+  )
 }
 
 export default function Ajustes() {
@@ -119,6 +152,10 @@ export default function Ajustes() {
   // mientras carga o sin red no se afirma «no tenés plan», y el día y el porcentaje
   // coinciden con los de las otras pantallas.
   const reading = useReading()
+  const reloadReading = useRef(reading.reload)
+  useEffect(() => {
+    reloadReading.current = reading.reload
+  }, [reading.reload])
   const plan = reading.hasPlan ? reading.plan : null
   const [shared, setShared] = useState(false)
   const [installing, setInstalling] = useState(false)
@@ -130,14 +167,14 @@ export default function Ajustes() {
   const [confirmBack, setConfirmBack] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [askingSignOut, setAskingSignOut] = useState(false) // subiendo lo pendiente antes de preguntar
+  const [signOutError, setSignOutError] = useState(false)
   const [dayInput, setDayInput] = useState('')
   const [savingDay, setSavingDay] = useState(false)
   const [savedDay, setSavedDay] = useState(false)
   // Exportar el diario: busy + resultado ('empty' | 'error' | 'downloaded').
   const [exporting, setExporting] = useState(false)
   const [exportNote, setExportNote] = useState(null)
-  // Aviso bajo el toggle que falló al activar el push: { target, msg }.
-  const [pushNote, setPushNote] = useState(null)
   // Guardado de un ajuste: cuál está guardando y cuál falló (para mostrar el error
   // en su fila y deshabilitar solo ese control).
   const [savingKey, setSavingKey] = useState(null)
@@ -158,7 +195,6 @@ export default function Ajustes() {
   const reflectionsOn = !!(pending.reflections_enabled ?? profile?.reflections_enabled)
   const [myTime, setMyTime] = useMyTime(user?.id)
   const shareReadingOn = !!(pending.share_reading ?? profile?.share_reading)
-  const prayerFollowupOn = (pending.prayer_followup_enabled ?? profile?.prayer_followup_enabled) !== false // default true
 
   // Guarda un ajuste con reversión: si falla, `revert` deshace el cambio local y
   // se marca la fila para mostrar el error. Optimista pero honesto (canon).
@@ -198,7 +234,10 @@ export default function Ajustes() {
       : null
   const targetDay =
     dayInput && duration ? Math.max(1, Math.min(Number(dayInput), duration)) : null
-  const canUpdateDay = targetDay != null && targetDay !== currentDay
+  const dayChanges = targetDay != null && targetDay !== currentDay
+  // Si el día se guardó pero fallaron las marcas, el campo ya coincide con el día
+  // actual: «Actualizar» tiene que seguir disponible para poder reintentar.
+  const canUpdateDay = dayChanges || (targetDay != null && dayError === 'marks')
 
   // Persistencia: aplica en vivo (hook) + guarda en profiles.
   // Si el guardado falla se vuelve al valor anterior: si no, ProfilePrefSync lo
@@ -235,37 +274,75 @@ export default function Ajustes() {
   ]
 
   // La subscripción Web Push es del dispositivo y la comparten el recordatorio y
-  // los avisos de grupo. Solo la borramos cuando se apagan AMBAS features; así
-  // apagar el recordatorio no mata los avisos de grupo (ni al revés).
+  // los avisos de grupo. Solo la borramos cuando se apagan los dos; así apagar el
+  // recordatorio no mata los avisos de grupo (ni al revés).
   const groupNotifOn = pending.group_prayer_notifications_enabled ?? profile?.group_prayer_notifications_enabled ?? true
-  // Con el switch en ON pero sin notificaciones en ESTE aparato, la fila lo dice
-  // (el valor viene del perfil, no del aparato). `permTick` fuerza releer el permiso.
-  const [permTick, setPermTick] = useState(0)
-  function groupPushIssue() {
-    void permTick
-    if (!groupNotifOn) return null
-    if (!isPushSupported()) return 'unsupported'
-    if (Notification.permission === 'denied') return 'denied'
-    if (Notification.permission === 'default') return 'default'
-    return null
+
+  // ¿Pueden llegar avisos a ESTE dispositivo? Los switches vienen del perfil, no
+  // del aparato. Solo se mira: mostrar el aviso no cambia ninguna preferencia.
+  const [push, setPush] = useState(pushStatus)
+  // Con permiso pero sin poder suscribir ('error' | 'no-key'): tampoco llega nada.
+  const [pushFailed, setPushFailed] = useState(null)
+  const [pushTried, setPushTried] = useState(false) // se quiso encender un aviso y no se pudo
+  const [pushBusy, setPushBusy] = useState(false)
+  const pushNoticeRef = useRef(null)
+  const wantsAlerts = Boolean(profile) && (reminderOn || groupNotifOn)
+  const pushProblem = !wantsAlerts && !pushTried ? null : push !== 'granted' ? push : pushFailed
+
+  useEffect(() => {
+    if (section !== 'avisos') return
+    setPush(pushStatus())
+    setPushTried(false)
+    return watchPushStatus(setPush)
+  }, [section])
+
+  // Permiso dado (acá o desde los ajustes del teléfono): si falta la suscripción
+  // de este dispositivo, se crea sola; si no se puede, el aviso lo dice.
+  useEffect(() => {
+    if (section !== 'avisos' || push !== 'granted' || !wantsAlerts || !user?.id) return
+    let alive = true
+    repairSubscription(user.id).then((ok) => {
+      if (alive) setPushFailed(ok ? null : 'error')
+    })
+    return () => {
+      alive = false
+    }
+  }, [section, push, wantsAlerts, user?.id])
+
+  // Pide el permiso y suscribe; el resultado se ve en el aviso de arriba.
+  async function activatePush() {
+    const res = await subscribeToPush(user.id)
+    const failed = res.reason === 'error' || res.reason === 'no-key' ? res.reason : null
+    setPush(pushStatus())
+    setPushFailed(failed)
+    if (res.ok) setPushTried(false)
+    return res.ok
   }
   async function turnOnPushHere() {
-    const res = await subscribeToPush(user.id)
-    setPermTick((n) => n + 1)
-    if (!res.ok) setPushNote({ target: 'group', msg: pushReasonMessage(res.reason, t), reason: res.reason })
+    if (pushBusy) return
+    setPushBusy(true)
+    await activatePush()
+    setPushBusy(false)
+  }
+  // Encender un aviso que no va a llegar: el switch no se mueve y la vista (y el
+  // lector de pantalla) va al aviso que explica por qué.
+  function showPushNotice() {
+    setPushTried(true)
+    setTimeout(() => {
+      pushNoticeRef.current?.focus({ preventScroll: true })
+      pushNoticeRef.current?.scrollIntoView({ block: 'center' })
+    }, 0)
   }
 
   async function toggleReminder() {
     const next = !reminderOn
-    setPushNote(null)
     if (next) {
       // Activar = pedir permiso y suscribir. Si falla, NO encendemos el switch:
       // mostramos por qué en vez de mentir que está activo.
       setSavingKey('reminder')
-      const res = await subscribeToPush(user.id)
-      if (!res.ok) {
+      if (!(await activatePush())) {
         setSavingKey(null)
-        setPushNote({ target: 'reminder', msg: pushReasonMessage(res.reason, t), reason: res.reason })
+        showPushNotice()
         return
       }
       await persist('reminder', { reminder_enabled: true, reminder_time: reminderTime + ':00' })
@@ -299,13 +376,11 @@ export default function Ajustes() {
   // subscripción a push para que lleguen aunque no use el recordatorio diario.
   async function toggleGroupNotif() {
     const next = !groupNotifOn
-    setPushNote(null)
     if (next) {
       setSavingKey('group')
-      const res = await subscribeToPush(user.id)
-      if (!res.ok) {
+      if (!(await activatePush())) {
         setSavingKey(null)
-        setPushNote({ target: 'group', msg: pushReasonMessage(res.reason, t), reason: res.reason })
+        showPushNotice()
         return
       }
       await persist('group', { group_prayer_notifications_enabled: true })
@@ -346,7 +421,8 @@ export default function Ajustes() {
     setSavedDay(true)
     // Las marcas cambiaron después de que useReading cargó con el nuevo inicio:
     // se vuelve a leer para que el porcentaje de la tarjeta del plan no quede viejo.
-    reading.reload()
+    // La recarga de este render todavía usa el inicio anterior: se pide la última.
+    reloadReading.current()
   }
 
   // Exportar "Mi camino" como archivo de texto: las reflexiones son del
@@ -398,14 +474,18 @@ export default function Ajustes() {
   // confirmación se intenta sincronizar, y si queda algo se avisa cuánto se pierde.
   async function askSignOut() {
     if (!user) return
-    await flushQueue(user.id).catch(() => {})
-    setConfirmSignOut({ pending: pendingCount(user.id) })
+    setSignOutError(false)
+    setAskingSignOut(true)
+    const pending = await settlePending(user.id)
+    setAskingSignOut(false)
+    setConfirmSignOut({ pending })
   }
 
   async function handleSignOut() {
     setSigningOut(true)
     try {
-      await signOut()
+      const { error } = await signOut()
+      if (error) setSignOutError(true)
     } finally {
       setSigningOut(false)
       setConfirmSignOut(null)
@@ -470,47 +550,6 @@ export default function Ajustes() {
       setConfirmDelete(false)
       setDeleteError(true)
     }
-  }
-
-  const showReminderIOSNote = reminderOn && isIOS() && !isStandalone()
-
-  // Aviso de por qué no se pudo activar el push, en la fila que lo pidió. En iOS
-  // sin instalar, además, los pasos para agregar la app a la pantalla de inicio.
-  function pushNoteFor(target) {
-    if (pushNote?.target !== target) {
-      const issue = target === 'group' ? groupPushIssue() : null
-      if (!issue) return null
-      return (
-        <div role="status" className="mt-1 text-label leading-snug text-ink-soft">
-          <p>
-            {issue === 'default'
-              ? t('ajustes.push.notOnHere')
-              : pushReasonMessage(issue, t)}
-          </p>
-          {issue === 'default' && (
-            <button
-              type="button"
-              onClick={turnOnPushHere}
-              className="mt-1 inline-flex min-h-11 items-center font-medium text-accent-ink"
-            >
-              {t('ajustes.push.turnOn')}
-            </button>
-          )}
-        </div>
-      )
-    }
-    const needsInstall = pushNote.reason === 'unsupported' && isIOS() && !isStandalone()
-    return (
-      <div role="status" className="mt-1 text-label leading-snug text-ink-soft">
-        <p>{pushNote.msg}</p>
-        {needsInstall && (
-          <ol className="mt-1 list-decimal pl-5">
-            <li>{t('onboarding.extras.step1')}</li>
-            <li>{t('onboarding.extras.step2')}</li>
-          </ol>
-        )}
-      </div>
-    )
   }
 
   const fromAjustes = { to: '/ajustes/lectura', label: t('ajustes.section.lectura') }
@@ -710,7 +749,7 @@ export default function Ajustes() {
               className="mt-3 w-full rounded-input px-4 py-3 text-callout outline-none"
               style={inputStyleOnCard}
             />
-            {canUpdateDay && (
+            {dayChanges && (
               <p className="mt-3 text-label text-ink-soft">
                 {targetDay < currentDay
                   ? t('ajustes.dayChangeBack', { day: targetDay })
@@ -838,12 +877,14 @@ export default function Ajustes() {
 
       {section === 'avisos' && (
         <div>
+      {pushProblem && (
+        <PushNotice problem={pushProblem} busy={pushBusy} onActivate={turnOnPushHere} noticeRef={pushNoticeRef} />
+      )}
       <SectionLabel className="mt-7">{t('ajustes.section.tuLectura')}</SectionLabel>
       <div className="card divide-y divide-hairline">
         <Row
           title={t('ajustes.section.recordatorio')}
-          subtitle={showReminderIOSNote ? t('ajustes.reminderIOSNote') : t('ajustes.reminderHelp')}
-          note={pushNoteFor('reminder')}
+          subtitle={t('ajustes.reminderHelp')}
           error={errorFor('reminder')}
           control={
             <Switch
@@ -878,7 +919,6 @@ export default function Ajustes() {
         <Row
           title={t('ajustes.pedidosNuevos')}
           subtitle={t('ajustes.avisosGrupoHelp')}
-          note={pushNoteFor('group')}
           error={errorFor('group')}
           control={
             <Switch
@@ -889,19 +929,8 @@ export default function Ajustes() {
             />
           }
         />
-        <Row
-          title={t('ajustes.recordarRevisar')}
-          subtitle={t('ajustes.seguimientoHelp')}
-          error={errorFor('followup')}
-          control={
-            <Switch
-              on={prayerFollowupOn}
-              onChange={() => persist('followup', { prayer_followup_enabled: !prayerFollowupOn })}
-              label={t('ajustes.recordarRevisarLabel')}
-              busy={savingKey === 'followup'}
-            />
-          }
-        />
+        {/* «Recordarme revisar pedidos» (prayer_followup_enabled) no se ofrece: ninguna
+            función manda ese aviso todavía. La preferencia guardada queda como está. */}
       </div>
 
         </div>
@@ -1108,11 +1137,17 @@ export default function Ajustes() {
         <button
           type="button"
           onClick={askSignOut}
+          disabled={askingSignOut}
           className="min-h-11 w-full px-4 py-3 text-left text-callout text-ink"
         >
-          {t('ajustes.cerrarSesion')}
+          {askingSignOut ? t('onboarding.extras.finishing') : t('ajustes.cerrarSesion')}
         </button>
       </div>
+      {signOutError && (
+        <p className="mt-2 text-label text-danger" role="alert">
+          {t('ajustes.signOutError')}
+        </p>
+      )}
       {/* Eliminar la cuenta va aparte: es irreversible y no debe quedar a un toque
           de distancia de "Cerrar sesión". */}
       <div className="card mt-4">

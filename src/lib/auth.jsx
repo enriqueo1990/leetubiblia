@@ -1,15 +1,28 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { supabase } from './supabase.js'
 import { recordDiag } from './diag.js'
-import { unsubscribeFromPush } from './push.js'
-import { clearOfflineData } from './offline.js'
+import { isPushSupported } from './push.js'
+import { closePersonalData, openPersonalData, removeStoredSession, within } from './personalData.js'
 import { clearSessionFlags } from './sessionFlags.js'
 import { clearCache } from './memCache.js'
+import { clearShelfQueue, setShelfReader } from './shelfQueue.js'
 
 // Contexto de autenticación. Expone la sesión, el perfil del usuario y las
 // acciones de auth (magic link, sign out). El onboarding decide qué pantalla
 // mostrar según session + profile (ver src/components/Gate.jsx).
 const AuthContext = createContext(null)
+
+// La fila del estante lee la lista del servidor antes de cada cambio (shelfQueue.js).
+setShelfReader(async (uid, signal) => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('active_materials')
+    .eq('id', uid)
+    .abortSignal(signal)
+    .single()
+  if (error) throw error
+  return data.active_materials
+})
 
 // Caché del perfil en localStorage, por usuario. Permite abrir la PWA sin conexión
 // (o ante un fallo transitorio de red/RLS) sin colgarse esperando al servidor.
@@ -68,6 +81,46 @@ function keepUser(prev, next) {
   return next
 }
 
+// Este dispositivo deja de recibir avisos de quien sale (pueden traer pedidos
+// privados) y se retiran los que ya estaban a la vista. Primero acá, que no depende
+// de la red; con la suscripción dada de baja, la fila del servidor ya no llega a nadie.
+async function dropPushHere() {
+  if (!isPushSupported()) return null
+  const reg = await within(navigator.serviceWorker.ready, 2000)
+  const shown = await within(reg?.getNotifications?.(), 1000)
+  shown?.forEach((n) => n.close())
+  const sub = await within(reg?.pushManager.getSubscription(), 1000)
+  if (!sub) return null
+  await within(sub.unsubscribe(), 2000)
+  return sub.endpoint
+}
+
+// Lo del servidor al salir: borrar la fila de avisos y anular la sesión. Con límite, y
+// sin nada que pueda actuar tarde sobre la próxima persona: el borrado se aborta y la
+// anulación lleva el token de quien salió. (`auth.signOut` no sirve para esto: ante un
+// error de red no cierra nada, y si la red se cuelga queda en espera y termina
+// cerrando la sesión de quien haya entrado después.)
+const SERVER_SIGN_OUT_MS = 4000
+async function signOutOnServer(uid, endpoint) {
+  const controller = new AbortController()
+  const deleteRow = async () => {
+    if (!endpoint) return
+    await supabase
+      .from('push_subscriptions')
+      .delete()
+      .eq('user_id', uid)
+      .eq('endpoint', endpoint)
+      .abortSignal(controller.signal)
+  }
+  const revoke = async () => {
+    const { data } = await supabase.auth.getSession()
+    if (controller.signal.aborted || data.session?.user?.id !== uid) return
+    await supabase.auth.admin.signOut(data.session.access_token, 'global')
+  }
+  await within(Promise.allSettled([deleteRow(), revoke()]), SERVER_SIGN_OUT_MS)
+  controller.abort()
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -84,6 +137,15 @@ export function AuthProvider({ children }) {
   // conexión y se confirme —o no— la sesión real.
   const [offlineAuth, setOfflineAuth] = useState(false)
   const offlineAuthRef = useRef(false)
+  // De quién es la sesión AHORA. Una respuesta que llega tarde (un guardado o una
+  // carga en curso al cerrar sesión) no puede volver a poner el perfil en pantalla
+  // ni en el dispositivo: en un teléfono compartido lo vería la próxima persona.
+  const sessionUid = useRef(null)
+  const applySession = useCallback((next) => {
+    sessionUid.current = next?.user?.id ?? null
+    if (sessionUid.current) openPersonalData(sessionUid.current)
+    setSession((prev) => keepUser(prev, next))
+  }, [])
 
   // Trae (o refresca) la fila de profiles del usuario logueado. Nunca lanza:
   // ante fallo de red/RLS cae a la caché local y, si no hay, marca profileError.
@@ -111,6 +173,7 @@ export function AuthProvider({ children }) {
         clearTimeout(timeoutId)
       }
       const { data, error } = queryResult
+      if (sessionUid.current !== userId) return
       if (error) throw error
       setProfile(data ?? null)
       setProfileError(false)
@@ -119,6 +182,7 @@ export function AuthProvider({ children }) {
         writeLastUser(userId)
       }
     } catch (e) {
+      if (sessionUid.current !== userId) return
       // Sin conexión, timeout o error transitorio: usar la última copia conocida.
       const cached = readCachedProfile(userId)
       if (cached) {
@@ -139,12 +203,12 @@ export function AuthProvider({ children }) {
     if (!uid || !cached) return false
     offlineAuthRef.current = true
     setOfflineAuth(true)
-    setSession({ user: { id: uid, email: cached.email ?? null }, offline: true })
+    applySession({ user: { id: uid, email: cached.email ?? null }, offline: true })
     setProfile(cached)
     setProfileError(false)
     lastUid.current = uid
     return true
-  }, [])
+  }, [applySession])
 
   useEffect(() => {
     let active = true
@@ -199,7 +263,7 @@ export function AuthProvider({ children }) {
           offlineAuthRef.current = false
           setOfflineAuth(false)
         }
-        setSession((prev) => keepUser(prev, sess))
+        applySession(sess)
         lastUid.current = sess?.user?.id ?? null
         await loadProfile(sess?.user?.id)
       })
@@ -224,7 +288,7 @@ export function AuthProvider({ children }) {
         offlineAuthRef.current = false
         setOfflineAuth(false)
       }
-      setSession((prev) => keepUser(prev, sess))
+      applySession(sess)
       const uid = sess?.user?.id ?? null
       setTimeout(() => {
         if (!active) return
@@ -240,7 +304,7 @@ export function AuthProvider({ children }) {
       clearTimeout(timer)
       sub.subscription.unsubscribe()
     }
-  }, [loadProfile, tryOfflineSession])
+  }, [loadProfile, tryOfflineSession, applySession])
 
   // Al volver la red en modo sesión conocida: confirmar la sesión real. Si no hay
   // (token vencido de verdad), recién ahí se muestra la bienvenida, con aviso.
@@ -252,12 +316,12 @@ export function AuthProvider({ children }) {
         offlineAuthRef.current = false
         setOfflineAuth(false)
         if (data?.session) {
-          setSession((prev) => keepUser(prev, data.session))
+          applySession(data.session)
           lastUid.current = data.session.user.id
           loadProfile(data.session.user.id)
         } else {
           lastUid.current = null
-          setSession(null)
+          applySession(null)
           setProfile(null)
         }
       } catch {
@@ -266,7 +330,7 @@ export function AuthProvider({ children }) {
     }
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
-  }, [loadProfile])
+  }, [loadProfile, applySession])
 
   // Hay sesión pero el perfil aún no existe (no es error de red: la fila todavía
   // no fue creada por el trigger de alta, típico en la 1ª apertura tras registrarse).
@@ -314,41 +378,46 @@ export function AuthProvider({ children }) {
   // pantallas que las usan no se re-disparan cada hora.
   const uid = session?.user?.id ?? null
 
+  // Cerrar sesión en ESTE dispositivo no depende de la red: al servidor se le avisa si
+  // contesta, y después se cierra igual. Devuelve { error } solo si la sesión guardada
+  // no se pudo borrar; en ese caso no se tocó nada más.
   const signOut = useCallback(async () => {
-    // Desvincular el endpoint mientras la sesión todavía autoriza su DELETE.
-    // Así este dispositivo no recibe pedidos privados después de salir.
-    if (uid) await unsubscribeFromPush(uid)
-    await supabase.auth.signOut()
-    if (uid) {
-      try {
-        localStorage.removeItem(profileCacheKey(uid))
-      } catch {
-        /* no-op */
-      }
-      clearOfflineData(uid)
-    }
+    const endpoint = uid ? await dropPushHere() : null
+    if (uid && navigator.onLine !== false) await signOutOnServer(uid, endpoint)
+    // ¿Está libre el candado del token? Con una renovación colgada, un signOut quedaría
+    // en fila y correría sobre la sesión siguiente.
+    const free = await within(supabase.auth.getSession().then(() => true), 1500)
+    if (!removeStoredSession()) return { error: new Error('No se pudo borrar la sesión guardada') }
+    // Desde acá, lo que termine tarde ya no es de la sesión vigente.
+    offlineAuthRef.current = false
+    lastUid.current = null
+    sessionUid.current = null
+    closePersonalData(uid)
     clearLastUser()
     clearSessionFlags(uid)
     // Las listas en memoria (pedidos, grupos, lectura) no pasan a la próxima cuenta.
     clearCache()
-    offlineAuthRef.current = false
+    clearShelfQueue()
+    // Sin sesión guardada no va a la red: avisa a Supabase y a las otras pestañas.
+    if (free) await within(supabase.auth.signOut({ scope: 'local' }), 1500)
     setOfflineAuth(false)
-    lastUid.current = null
+    applySession(null)
     setProfile(null)
     setProfileError(false)
-  }, [uid])
+    return { error: null }
+  }, [uid, applySession])
 
   // Actualiza campos del perfil y refresca el estado local.
+  // `ifShelf` (solo la fila del estante): escribir únicamente si active_materials
+  // sigue siendo exactamente esa lista; si no, `data` vuelve null y no se tocó nada.
   const updateProfile = useCallback(
-    async (patch) => {
+    async (patch, { ifShelf, signal } = {}) => {
       if (!uid) return { error: new Error('Sin sesión') }
-      const { data, error } = await supabase
-        .from('profiles')
-        .update(patch)
-        .eq('id', uid)
-        .select()
-        .single()
-      if (!error) {
+      let query = supabase.from('profiles').update(patch).eq('id', uid)
+      if (ifShelf) query = query.eq('active_materials', JSON.stringify(ifShelf))
+      if (signal) query = query.abortSignal(signal)
+      const { data, error } = await (ifShelf ? query.select().maybeSingle() : query.select().single())
+      if (!error && data && sessionUid.current === uid) {
         setProfile(data)
         writeCachedProfile(uid, data)
       }
