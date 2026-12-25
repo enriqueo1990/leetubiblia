@@ -66,7 +66,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
             onClick={row.onClick}
             aria-label={row.a11yLabel}
             aria-describedby={row.a11yLabel && row.describeTitle ? `today-row-${row.key}-title` : undefined}
-            className={`${cls} min-h-[60px]`}
+            className={`hover-row ${cls} min-h-[60px]`}
           >
             {inner}
           </button>

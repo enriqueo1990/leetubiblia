@@ -131,7 +131,7 @@ export default function TodayExtras() {
       >
         {t('hoy.alsoToday')}
       </SectionLabel>
-      <div className="card divide-y divide-hairline">
+      <div className="card divide-y divide-hairline overflow-hidden">
         <TodayExtraRows rows={rows} />
       </div>
       {errorBlock}

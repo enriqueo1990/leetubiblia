@@ -464,6 +464,7 @@
   --accent-ink: #FFFFFF;
   --accent-action: #FFFFFF;
   --on-accent: var(--cover);
+  --hairline: rgba(255, 255, 255, 0.22);
 }
 .on-cover .btn-primary { background: #FFFFFF; color: var(--cover); }
 .on-cover .btn-secondary { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.6); }
@@ -501,6 +502,7 @@
 
 /* Marcar la lectura: de abierta a su renglón. Los cuadros cambian de tamaño sin
    estirar lo que tienen adentro; la barra de pestañas queda por encima. */
+::view-transition-group(today-cover),
 ::view-transition-group(today-reading),
 ::view-transition-group(today-check),
 ::view-transition-group(today-title),
@@ -515,6 +517,11 @@
   object-fit: none;
   object-position: left top;
   overflow: clip;
+}
+/* La tapa es un color liso: se acorta entera, sin dejar ver el papel. */
+::view-transition-old(today-cover),
+::view-transition-new(today-cover) {
+  height: 100%;
 }
 /* Lo viejo se apaga enseguida: sin textos encimados a mitad de camino. */
 ::view-transition-old(today-reading),
@@ -757,9 +764,54 @@
     button.card:hover:not(:disabled) {
       background-color: color-mix(in srgb, var(--surface) 60%, var(--surface-alt));
     }
-    .app-main a:hover:not(.btn):not(.card):not(:active),
-    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']) {
+    .app-main a:hover:not(.btn):not(.card):not(:active):not(.hover-row, .on-cover *),
+    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']):not(.hover-row, .on-cover *) {
       opacity: 0.75;
+    }
+    /* Una fila se ilumina entera; atenuarla la haría parecer deshabilitada. */
+    .hover-row {
+      transition: background-color var(--dur-fast);
+    }
+    .hover-row:hover {
+      background-color: var(--surface-alt);
+    }
+    /* Sobre la tapa el papel claro taparía la letra blanca: ahí todo se aclara
+       con blanco translúcido, y los enlaces de texto se subrayan. */
+    .app-main .on-cover .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, #fff 90%, var(--cover));
+    }
+    .app-main .on-cover .btn-secondary:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.14);
+      border-color: #fff;
+    }
+    .cover-cell,
+    .cover-row::before {
+      transition: background-color var(--dur-fast);
+    }
+    a.cover-cell:hover,
+    a:hover > .cover-cell {
+      background-color: rgba(255, 255, 255, 0.26);
+    }
+    .cover-row {
+      position: relative;
+      isolation: isolate;
+    }
+    .cover-row::before {
+      content: '';
+      position: absolute;
+      inset: -4px -12px;
+      z-index: -1;
+      border-radius: 14px;
+    }
+    .cover-row:hover::before {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+    .on-cover a:hover:not(.btn):not(.cover-cell):not(:has(.cover-cell)),
+    .on-cover button:hover:not(:disabled):not(.btn):not(.cover-row) {
+      color: #fff;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
     }
   }
 

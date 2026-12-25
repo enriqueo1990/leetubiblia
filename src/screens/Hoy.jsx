@@ -607,9 +607,9 @@ export default function Hoy() {
   // Con la lectura hecha y pasado el respiro, la tarjeta se achica a un renglón: lo
   // que sigue es «Tu día». Al tocarlo se abren los capítulos y «Desmarcar».
   const readCompact = doneShown && !breathing && !(viewingAhead && aheadLoading) && !readingUnavailable
-  // La lectura abierta va sobre la tapa: un campo de color entero, con el canto de
+  // La lectura, abierta o hecha, va sobre la tapa: un campo de color entero, con el canto de
   // las hojas abajo y una cinta por libro, cerca de donde cae en la Biblia de papel.
-  const onCover = !r.planFinished && !readCompact && !readingUnavailable
+  const onCover = !r.planFinished && !readingUnavailable
   // Lo que le queda a Mi tiempo si la lectura ya está: sin nada, no se ofrece.
   const myTimeLeft =
     myTimeSteps({
@@ -792,15 +792,16 @@ export default function Hoy() {
           {shareNote === 'error' && <InlineError message={t('hoy.imageError')} className="mt-3 text-center" />}
         </div>
       ) : (
-        // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, se
-        // guarda en una tarjeta de un renglón. Arriba, en chico, el plan y "Día N"
+        // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, sigue
+        // en la misma tapa, más baja y con su ✓ (en una tarjeta blanca parecía otra
+        // pantalla). Arriba, en chico, el plan y "Día N"
         // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
         // Progreso. Leído, el día siguiente va en el pie.
         // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
         // te espera donde dejaste el marcador.
         <>
         <div
-          className={readCompact ? 'card mt-3 px-4 pb-1 pt-3.5' : onCover ? 'on-cover relative mb-5 mt-3 pb-11 lg:mt-5 lg:px-7 lg:pb-12 lg:pt-6' : 'mt-7'}
+          className={onCover ? `on-cover relative mb-5 mt-3 lg:mt-5 lg:px-7 ${readCompact ? 'pb-6 lg:pb-7 lg:pt-4' : 'pb-11 lg:pb-12 lg:pt-6'}` : 'mt-7'}
           style={morphing ? { viewTransitionName: 'today-reading' } : undefined}
         >
           {onCover && (
@@ -822,14 +823,14 @@ export default function Hoy() {
                 type="button"
                 onClick={() => setReadOpen((o) => !o)}
                 aria-expanded={readOpen}
-                className="-mt-1 mb-1.5 flex min-h-12 w-full items-center gap-3.5 text-left"
+                className="cover-row -mt-1 mb-1.5 flex min-h-12 w-full items-center gap-3.5 text-left"
               >
                 <span
                   aria-hidden="true"
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-action"
                   style={morphing ? { viewTransitionName: 'today-check' } : undefined}
                 >
-                  <CheckIcon size={13} stroke="#fff" strokeWidth={3} />
+                  <CheckIcon size={13} stroke="var(--on-accent)" strokeWidth={3} />
                 </span>
                 <span className="min-w-0 flex-1">
                   {/* Abierta, los capítulos dicen el pasaje: acá no se repite. */}
@@ -853,9 +854,9 @@ export default function Hoy() {
                 </span>
               </button>
               {readOpen && (
-                <div className="pb-1">
-                  <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
-                  <div className="mt-1 flex items-center justify-between gap-3 text-meta font-medium">
+                <div className="pb-1 pt-3">
+                  <PassageList hero refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                  <div className="mt-2 flex items-center justify-between gap-3 text-meta font-medium">
                     <Link to="/lecturas" className="flex min-h-11 items-center gap-1 text-ink-soft">
                       {t('nav.lecturas')}
                       <RowChevron />
@@ -1007,11 +1008,11 @@ export default function Hoy() {
               que pertenece. */}
           {/* Durante el respiro su lugar lo ocupa el ✓ de la acción de arriba. */}
           {doneShown && nextDay != null && !breathing && (
-            <div className="-mx-4 mt-1 border-t border-hairline px-4">
+            <div className="mt-1 border-t border-hairline">
               <button
                 type="button"
                 onClick={() => readNext(nextDay)}
-                className="flex min-h-12 w-full items-center justify-end text-meta font-semibold text-accent-ink"
+                className="ml-auto flex min-h-12 w-fit items-center text-meta font-semibold text-accent-ink"
               >
                 {t('hoy.readNextDay')} ›
               </button>
