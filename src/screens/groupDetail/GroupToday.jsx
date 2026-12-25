@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookIcon, CheckIcon } from '../../components/icons.jsx'
+import { BookIcon, CheckIcon, RowChevron } from '../../components/icons.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import { planName } from '../../lib/planLabels.js'
 import Avatars from '../../components/Avatars.jsx'
@@ -24,7 +24,6 @@ export default function GroupToday({
   joined, // sigo la lectura del grupo o es mi plan principal, en el mismo día
   following,
   sharesDay, // marcar acá también marca un día de mi plan, en otra fecha
-  quiet, // hay otra acción principal en la pantalla
   readers,
   iShare,
   alone,
@@ -74,49 +73,55 @@ export default function GroupToday({
   const others = readers.length
 
   if (day.finished) {
+    const text = (
+      <span className="min-w-0 flex-1">
+        <span className="block text-row font-semibold leading-snug text-ink">{name}</span>
+        <span className="mt-0.5 block text-meta leading-snug text-ink-soft">{t('groupDetail.planFinished')}</span>
+        {isOwner ? (
+          <span className="mt-1 block text-meta font-semibold text-accent-ink">{t('groupDetail.pickNextPlan')}</span>
+        ) : (
+          <span className="mt-0.5 block text-meta leading-snug text-ink-soft">{t('groupDetail.nextPlanSoon')}</span>
+        )}
+      </span>
+    )
     return (
       <>
         <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
-        <div className="card p-4">
-          <p className="text-callout font-semibold leading-snug text-ink">{name}</p>
-          <p className="mt-1 text-body text-ink-soft">{t('groupDetail.planFinished')}</p>
-          {isOwner ? (
-            <button type="button" onClick={onPickPlan} className="btn btn-secondary mt-4">
-              {t('groupDetail.pickNextPlan')}
-            </button>
-          ) : (
-            <p className="mt-1 text-label leading-snug text-ink-soft">{t('groupDetail.nextPlanSoon')}</p>
-          )}
-        </div>
+        {isOwner ? (
+          <button type="button" onClick={onPickPlan} className="card flex w-full items-center gap-3 px-4 py-3.5 text-left">
+            {text}
+            <RowChevron />
+          </button>
+        ) : (
+          <div className="card px-4 py-3.5">{text}</div>
+        )}
       </>
     )
   }
 
-  const button = `btn mt-4 ${quiet ? 'btn-secondary' : 'btn-primary'}`
-
   return (
     <>
       <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
-      <div className="card p-4">
-        <PassageList
-          refs={day.refs}
-          locale={locale}
-          provider={bibleProvider}
-          externalHint={t('hoy.externalBibleHint')}
-        />
+      <div className="card px-4 pb-4 pt-2">
         <Link
           to={`/planes/${day.planId}`}
           state={planLinkState}
           className="flex min-h-11 items-center text-label leading-snug text-ink-soft"
         >
           <span>
-            {t('planes.dayN', { n: day.day })} {t('ajustes.ofTotal', { total: day.totalDays })} · {name} ›
+            {name} · {t('planes.dayN', { n: day.day })} ›
           </span>
         </Link>
+        <PassageList
+          refs={day.refs}
+          locale={locale}
+          provider={bibleProvider}
+          externalHint={t('hoy.externalBibleHint')}
+        />
 
         {/* Solo lo positivo: si nadie más leyó, no se dice nada. */}
         {iShare && others > 0 && (
-          <div className="flex min-h-11 items-center gap-2.5">
+          <div className="mt-3 flex min-h-11 items-center gap-2.5">
             <Avatars people={readers} size={28} />
             <span className="text-body text-ink">
               {day.read
@@ -129,7 +134,7 @@ export default function GroupToday({
           <button
             type="button"
             onClick={onAskShare}
-            className="flex min-h-11 w-full items-center text-left text-label font-medium text-accent-ink"
+            className="mt-2 flex min-h-11 items-center text-left text-label font-medium text-accent-ink"
           >
             {t('groupDetail.shareToSee')} ›
           </button>
@@ -137,7 +142,7 @@ export default function GroupToday({
 
         {!joined ? (
           <>
-            <button type="button" onClick={() => onFollow(true)} className={button}>
+            <button type="button" onClick={() => onFollow(true)} className="btn btn-primary mt-4">
               {t('groupDetail.readWithGroup')}
             </button>
             <p className="mt-2 text-center text-label leading-snug text-ink-soft">
@@ -164,7 +169,7 @@ export default function GroupToday({
               navigator.vibrate?.(12)
               onToggleRead()
             }}
-            className={button}
+            className="btn btn-primary mt-4"
           >
             {t('hoy.markRead')}
           </button>

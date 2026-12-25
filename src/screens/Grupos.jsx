@@ -1,6 +1,6 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BookIcon, HeartIcon, PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
+import { PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -221,48 +221,27 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
   )
 }
 
-// Lo que pasó en el grupo, en una o dos líneas: la lectura de hoy y lo más nuevo
-// de la semana en oración. Sin novedades no ocupa lugar (no se dice «nadie leyó»).
+// Lo que pasó en el grupo, en una línea: la lectura de hoy y lo más nuevo de la
+// semana en oración. Sin novedades no ocupa lugar (no se dice «nadie leyó»).
 function GroupNews({ news, showReading }) {
   const { t } = usePreferences()
-  const lines = []
-  if (showReading && news?.othersRead > 0) {
-    lines.push({
-      key: 'read',
-      icon: <BookIcon size={16} />,
-      text: news.iRead
+  const bits = [
+    showReading &&
+      news?.othersRead > 0 &&
+      (news.iRead
         ? t('groupDetail.youAndOthersRead', { count: news.othersRead })
-        : `${news.othersRead} ${t('groupDetail.readTodaySuffix', { count: news.othersRead })}`,
-    })
-  }
-  const prayer = [
+        : `${news.othersRead} ${t('groupDetail.readTodaySuffix', { count: news.othersRead })}`),
     news?.prayers > 0 && t('grupos.newPrayers', { count: news.prayers }),
     news?.testimonies > 0 && t('grupos.newTestimonies', { count: news.testimonies }),
   ].filter(Boolean)
-  if (prayer.length) {
-    // Cada dato entero: si no entran en la línea, baja el segundo completo.
-    const text = (
-      <span>
-        {prayer.map((p, i) => (
-          <Fragment key={p}>
-            {i > 0 && ' '}
-            <span className="inline-block">{p}{i < prayer.length - 1 && ' ·'}</span>
-          </Fragment>
-        ))}
-      </span>
-    )
-    lines.push({ key: 'prayer', icon: <HeartIcon size={16} />, text })
-  }
-  if (!lines.length) return null
+  if (!bits.length) return null
   return (
-    <div className="mt-3 space-y-1.5 border-t border-hairline pt-3">
-      {lines.map((l) => (
-        <p key={l.key} className="flex items-center gap-2 text-meta text-ink">
-          <span className="shrink-0 text-accent-ink" aria-hidden="true">{l.icon}</span>
-          {l.text}
-        </p>
+    // Cada dato entero: si no entran en la línea, baja el segundo completo.
+    <span className="mt-1 flex flex-wrap gap-x-3 text-meta font-medium leading-[1.4] text-accent-ink">
+      {bits.map((b) => (
+        <span key={b}>{b}</span>
       ))}
-    </div>
+    </span>
   )
 }
 
@@ -348,36 +327,37 @@ export default function Grupos() {
         </EmptyState>
       )}
 
-      <ul className={`mt-5 space-y-3 ${groupsIn}`}>
-        {groups?.map((g) => (
-          <li key={g.id}>
-            <Link
-              to={`/grupos/${g.id}`}
-              state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
-              className="card block p-4"
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-body font-semibold bg-accent-tint text-accent-ink"
+      {/* Una sola lista: los grupos son renglones, no tarjetas sueltas. */}
+      {groups?.length > 0 && (
+        <ul className={`card mt-5 divide-y divide-hairline ${groupsIn}`}>
+          {groups.map((g) => (
+            <li key={g.id}>
+              <Link
+                to={`/grupos/${g.id}`}
+                state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
+                className="flex w-full items-center gap-3 px-4 py-3.5"
+              >
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-body font-semibold text-accent-ink"
                   aria-hidden="true"
                 >
                   {initials(g.name)}
-                </div>
-                <div className="min-w-0 flex-1">
+                </span>
+                <span className="min-w-0 flex-1">
                   {/* El nombre distingue un grupo de otro: hasta dos renglones, sin cortarlo. */}
-                  <p className="line-clamp-2 break-words text-row font-medium leading-[1.3] text-ink">{g.name}</p>
-                  <p className="mt-0.5 text-meta text-ink-soft">
+                  <span className="line-clamp-2 break-words text-row font-semibold leading-[1.3] text-ink">{g.name}</span>
+                  <span className="mt-0.5 block text-meta text-ink-soft">
                     {t('grupos.members', { count: g.member_count })}
                     {g.role === 'owner' && ` · ${t('grupos.admin')}`}
-                  </p>
-                </div>
+                  </span>
+                  <GroupNews news={news?.[g.id]} showReading={iShare} />
+                </span>
                 <RowChevron />
-              </div>
-              <GroupNews news={news?.[g.id]} showReading={iShare} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Chooser: el + del header ofrece las dos entradas, igual que el empty state. */}
       {sheet === 'menu' && (

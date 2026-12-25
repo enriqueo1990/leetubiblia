@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { PlusIcon, PeopleIcon, HeartIcon, PencilIcon, ChevronRight } from '../components/icons.jsx'
+import { PeopleIcon, HeartIcon, ChevronRight } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
@@ -9,6 +9,7 @@ import { SkeletonRows } from '../components/Skeleton.jsx'
 import PrayerRow from '../components/PrayerRow.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
 import CategorySheet from './CategorySheet.jsx'
+import CategoryPickerSheet from './CategoryPickerSheet.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
@@ -26,37 +27,6 @@ import { useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Respondidos: plegado; al abrirlo se ven los primeros y el resto a pedido.
 const ANSWERED_PREVIEW = 8
-
-// Filtro de categoría (las categorías filtran una sola lista, no abren carpetas
-// aparte). Borde con --control-border (3:1), el elegido en tinte y no en relleno
-// sólido (el único relleno fuerte de la pantalla es «Orar ahora»). El número va
-// aparte y el lector de pantalla oye «Familia, 6 pedidos».
-function Chip({ on, onClick, children, count, label }) {
-  const { t } = usePreferences()
-  const aria = label ?? (count != null ? t('category.chipLabel', { name: children, count }) : undefined)
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={aria}
-      onClick={onClick}
-      className="flex min-h-11 shrink-0 items-center"
-    >
-      <span
-        className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-meta font-medium ring-inset ${
-          on ? 'bg-accent-tint text-accent-ink ring-[1.5px] ring-accent-ink' : 'text-ink ring-1 ring-control-border'
-        }`}
-      >
-        {children}
-        {count != null && (
-          <span aria-hidden="true" className={`font-normal tabular-nums ${on ? '' : 'text-ink-soft'}`}>
-            {count}
-          </span>
-        )}
-      </span>
-    </button>
-  )
-}
 
 // Pedidos que cambian de lugar entre dos listas: los que aparecen, los que se
 // van y los que cambian de sección o de categoría (activo ↔ respondido). Son los
@@ -110,6 +80,7 @@ export default function Oracion() {
   const [answeredOpen, setAnsweredOpen] = useState(!!resume?.answeredOpen)
   const [answeredAll, setAnsweredAll] = useState(!!resume?.answeredAll)
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
+  const [pickCat, setPickCat] = useState(false)
   const [catFilter, setCatFilter] = useState(resume?.cat ?? null) // id de categoría | null = todos
   const [error, setError] = useState(false)
   // Filas que cambiaron en la última recarga animada: solo ellas llevan
@@ -193,11 +164,10 @@ export default function Oracion() {
     navigate(`/oracion/${p.id}`, { state: { from: { to: backHere, label: t('nav.oracion') } } })
   }
 
-  // "Míos": activos primero (los que piden volver a mirarlos, arriba y con la
-  // marca); los respondidos, plegados abajo. La revisión en sí vive en «Orar ahora».
+  // "Míos": activos primero (los que piden volver a mirarlos, en su sección,
+  // arriba); los respondidos, plegados abajo. La revisión en sí vive en «Orar ahora».
   const allActive = mine?.filter((p) => p.status === 'active') ?? []
   const again = new Set(allActive.filter((p) => needsReview(p)).map((p) => p.id))
-  const myActive = [...allActive.filter((p) => again.has(p.id)), ...allActive.filter((p) => !again.has(p.id))]
   const myAnswered = mine?.filter((p) => p.status === 'answered') ?? []
 
   // Categorías (dos niveles) como filtro. Un pedido cuya categoría ya no
@@ -216,20 +186,34 @@ export default function Oracion() {
   }
   const matches = (p) => !filterCat || inCat(p, filterCat.id)
   const countIn = (id) => allActive.filter((p) => inCat(p, id)).length
-  // Ruta de la categoría para los datos de la fila («Iglesia › Fernández»); se omite
-  // cuando el filtro ya es exactamente esa categoría.
-  const catPath = (p) => {
+  // La categoría de la fila, por su nombre; se omite cuando ya es la que se está viendo.
+  const catName = (p) => {
     const c = catById[catOf(p)]
-    if (!c || c.id === filterCat?.id) return null
-    const parent = c.parent_id ? catById[c.parent_id] : null
-    return parent && parent.id !== filterCat?.id ? `${parent.name} › ${c.name}` : c.name
+    return c && c.id !== filterCat?.id ? c.name : null
   }
-  // Segunda fila: las hijas de la madre elegida (o hermanas de la hija elegida).
-  const filterParent = filterCat ? (filterCat.parent_id ? catById[filterCat.parent_id] : filterCat) : null
-  const filterChildren = filterParent ? categories.filter((c) => c.parent_id === filterParent.id) : []
 
-  const activeShown = myActive.filter(matches)
+  const activeShown = allActive.filter(matches)
   const answeredShown = myAnswered.filter(matches)
+
+  // Las secciones de «Míos»: la que pide atención, primero, y el resto.
+  const sections = [
+    { key: 'again', label: t('oracion.lookAgain'), items: activeShown.filter((p) => again.has(p.id)) },
+    { key: 'rest', label: t('oracion.mySection'), items: activeShown.filter((p) => !again.has(p.id)) },
+  ].filter((x) => x.items.length > 0)
+  // Sin pedidos en la categoría elegida, el encabezado queda: es el camino de vuelta.
+  if (sections.length === 0) sections.push({ key: 'rest', label: t('oracion.mySection'), items: [] })
+  // Categorías: un solo control, en el encabezado de la primera sección. Dice cuál se ve.
+  const categoryAction = categoriesReady && (
+    <button
+      type="button"
+      onClick={() => (topCats.length > 0 ? setPickCat(true) : setCatSheet({}))}
+      disabled={topCats.length === 0 && !online}
+      className="-mr-1 flex min-h-11 min-w-0 items-center gap-1 px-1 text-label font-medium text-accent-ink disabled:opacity-45"
+    >
+      <span className="min-w-0 truncate">{filterCat?.name ?? t('category.filter')}</span>
+      <ChevronRight size={14} aria-hidden="true" className="shrink-0 rotate-90" />
+    </button>
+  )
 
   // "De mis grupos": agrupados por nombre de grupo.
   const byGroup = {}
@@ -241,9 +225,8 @@ export default function Oracion() {
   // Pedidos activos para recorrer en "Orar ahora" (míos + de mis grupos).
   const activeToPray = allActive.length + (groupPrayers?.length ?? 0)
   // Lo que dice la tarjeta: cuántos hay en el mazo de hoy (los míos primero, como
-  // la ronda) y cuántos preguntan cómo siguen.
+  // la ronda).
   const forToday = Math.min(DAILY_PRAYERS, allActive.length || (groupPrayers?.length ?? 0))
-  const asking = Math.min(again.size, forToday)
 
   return (
     <div className="pt-2">
@@ -252,26 +235,21 @@ export default function Oracion() {
         <HeaderAction label={t('oracion.new')} onClick={() => setSheet({ mode: 'create' })} disabled={!online} />
       </div>
 
-      {/* Orar ahora: el flujo principal de esta pantalla, y la única acción fuerte.
-          Una tarjeta calma en el tinte del acento (no un botón más entre botones),
-          con el título grande: para que Oración no se vuelva un
-          inbox. */}
+      {/* Orar ahora: el flujo principal y lo único con color de la pantalla. Sin la tapa:
+          la Biblia es la lectura del día y vive solo en Hoy. */}
       {activeToPray > 0 && (
         <Link
           to="/orar"
-          className="card mt-4 flex items-center justify-between gap-4 px-5 py-4 transition-transform active:scale-[0.99] bg-accent-tint"
+          className="card mt-4 flex items-center justify-between gap-4 bg-accent-tint px-4 py-3.5"
           style={{ boxShadow: 'none' }}
         >
           <span className="min-w-0">
-            <span className="block text-detail font-bold leading-tight text-ink">
-              {t('orar.cta')}
-            </span>
-            <span className="mt-1 block text-meta text-ink-soft">{t('orar.ctaToday', { count: forToday })}
-              {asking > 0 && ` · ${t('orar.ctaAsking', { count: asking })}`}</span>
+            <span className="block text-section font-semibold leading-tight text-ink">{t('orar.cta')}</span>
+            <span className="mt-0.5 block text-body text-ink-soft">{t('orar.ctaToday', { count: forToday })}</span>
           </span>
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-on-accent bg-accent-action"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent"
           >
             <HeartIcon size={22} />
           </span>
@@ -286,64 +264,7 @@ export default function Oracion() {
 
       {/* Míos */}
       {seg === 'mine' && (
-        <div className={`${topCats.length > 0 ? 'mt-2.5' : 'mt-4'} ${mineIn}`}>
-          {/* Filtros de categoría: solo si hay alguna, en una sola fila. Al elegir
-              una madre, la misma fila pasa a «‹ Todos · madre · sus hijas · ✎». */}
-          {topCats.length > 0 && (
-            <div className="scroll-row mb-3 items-center gap-2">
-              {!filterParent ? (
-                <>
-                  <Chip on onClick={() => setCatFilter(null)} count={allActive.length}>
-                    {t('category.all')}
-                  </Chip>
-                  {topCats.map((c) => (
-                    <Chip key={c.id} on={false} onClick={() => setCatFilter(c.id)} count={countIn(c.id)}>
-                      {c.name}
-                    </Chip>
-                  ))}
-                  <Chip on={false} onClick={() => online && setCatSheet({})} label={t('category.new')}>
-                    <PlusIcon size={16} />
-                  </Chip>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setCatFilter(null)}
-                    className="flex min-h-11 shrink-0 items-center gap-0.5 pr-1 text-body font-medium text-accent-ink"
-                  >
-                    <span aria-hidden="true">‹</span> {t('category.all')}
-                  </button>
-                  <Chip
-                    on={filterCat.id === filterParent.id}
-                    onClick={() => setCatFilter(filterParent.id)}
-                    count={countIn(filterParent.id)}
-                  >
-                    {filterParent.name}
-                  </Chip>
-                  {filterChildren.map((c) => (
-                    <Chip
-                      key={c.id}
-                      on={filterCat.id === c.id}
-                      onClick={() => setCatFilter(filterCat.id === c.id ? filterParent.id : c.id)}
-                      count={countIn(c.id)}
-                    >
-                      {c.name}
-                    </Chip>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setCatSheet({ category: filterCat })}
-                    aria-label={t('category.editNamed', { name: filterCat.name })}
-                    title={t('category.edit')}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft"
-                  >
-                    <PencilIcon size={16} />
-                  </button>
-                </>
-              )}
-            </div>
-          )}
+        <div className={`mt-3 ${mineIn}`}>
           {mine === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
           {mine?.length === 0 && (
             <EmptyState
@@ -361,35 +282,23 @@ export default function Oracion() {
               </button>
             </EmptyState>
           )}
-          {filterCat && activeShown.length === 0 && answeredShown.length === 0 && (
-            <p className="px-1 py-6 text-center text-body text-ink-soft">{t('category.emptyHere')}</p>
-          )}
-          {activeShown.length > 0 && (
-            <ul className="card divide-y divide-hairline">
-              {activeShown.map((p) => (
-                <PrayerRow
-                  key={p.id}
-                  p={p}
-                  meta={[fmtD(p.created_at)]}
-                  category={catPath(p)}
-                  mark={again.has(p.id) ? t('oracion.lookAgain') : null}
-                  onClick={() => openPrayer(p)}
-                  vt={vtIds.has(p.id)}
-                />
-              ))}
-            </ul>
-          )}
-          {/* Ordenar en categorías: discreto, debajo de la lista, solo si ya hay pedidos. */}
-          {categoriesReady && topCats.length === 0 && mine?.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setCatSheet({})}
-              disabled={!online}
-              className="-ml-1 mt-2 flex min-h-11 items-center px-1 text-body font-semibold disabled:opacity-50 text-accent-ink"
-            >
-              + {t('category.new')}
-            </button>
-          )}
+          {mine?.length > 0 && (allActive.length > 0 || filterCat) &&
+            sections.map(({ key, label, items }, i) => (
+              <section key={key} className={i > 0 ? 'mt-6' : ''}>
+                <SectionLabel className={i === 0 && categoryAction ? 'mb-0' : ''} action={i === 0 ? categoryAction : null}>
+                  {label}
+                </SectionLabel>
+                {items.length === 0 ? (
+                  <p className="px-1 py-6 text-center text-body text-ink-soft">{t('category.emptyHere')}</p>
+                ) : (
+                  <ul className="card divide-y divide-hairline">
+                    {items.map((p) => (
+                      <PrayerRow key={p.id} p={p} category={catName(p)} onClick={() => openPrayer(p)} vt={vtIds.has(p.id)} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
           {/* Respondidos: plegado, para que la lista sea de lo que se sigue orando. */}
           {answeredShown.length > 0 && (
             <>
@@ -418,7 +327,7 @@ export default function Oracion() {
                       p={p}
                       dimmed
                       meta={[fmtD(p.answered_at || p.created_at)]}
-                      category={catPath(p)}
+                      category={catName(p)}
                       onClick={() => openPrayer(p)}
                       vt={vtIds.has(p.id)}
                     />
@@ -479,7 +388,7 @@ export default function Oracion() {
                       key={p.id}
                       p={p}
                       dimmed={p.status === 'answered'}
-                      meta={[fmtD(p.created_at), p.author_name ?? t('common.someone')]}
+                      meta={[p.author_name ?? t('common.someone')]}
                       praying={p.i_intercede}
                       onClick={() => openPrayer(p)}
                       vt={vtIds.has(p.id)}
@@ -490,6 +399,29 @@ export default function Oracion() {
             )
           })}
         </div>
+      )}
+
+      {pickCat && (
+        <CategoryPickerSheet
+          categories={categories}
+          value={filterCat?.id ?? null}
+          countAll={allActive.length}
+          countIn={countIn}
+          online={online}
+          onPick={(id) => {
+            setPickCat(false)
+            setCatFilter(id)
+          }}
+          onEdit={(category) => {
+            setPickCat(false)
+            setCatSheet({ category })
+          }}
+          onNew={() => {
+            setPickCat(false)
+            setCatSheet({})
+          }}
+          onClose={() => setPickCat(false)}
+        />
       )}
 
       {catSheet && (

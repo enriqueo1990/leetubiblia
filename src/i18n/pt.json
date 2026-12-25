@@ -323,6 +323,7 @@
   "oracion.stillSame": "Continuar orando",
   "oracion.empty.mine": "Você ainda não tem pedidos. Ele pode ficar privado ou ser compartilhado com um grupo.",
   "oracion.answeredSection": "Respondidos",
+  "oracion.mySection": "Seus pedidos",
   "oracion.lookAgain": "Olhar de novo",
   "oracion.answeredAll": {
     "one": "Ver o respondido",
@@ -342,10 +343,6 @@
   "orar.ctaToday": {
     "one": "{count} para hoje",
     "other": "{count} para hoje"
-  },
-  "orar.ctaAsking": {
-    "one": "{count} pergunta como está",
-    "other": "{count} perguntam como estão"
   },
   "orar.prayAll": {
     "one": "Orar por todos ({count})",
@@ -775,7 +772,6 @@
   "groupDetail.wePray": "Oramos por",
   "groupDetail.addPrayer": "Pedido",
   "groupDetail.seeAllPrayers": "Ver os {count} pedidos",
-  "groupDetail.inviteFirstHint": "Leiam a mesma coisa a cada dia e orem uns pelos outros.",
   "groupDetail.inviteSomeone": "Convidar alguém",
   "groupDetail.theGroup": "O grupo",
   "groupDetail.rowName": "Nome",
@@ -1122,6 +1118,7 @@
   "category.confirmDeleteMsg": "Os pedidos não são apagados: só ficam sem categoria.",
   "category.confirmDeleteMsgChildren": "As subcategorias também são excluídas. Os pedidos não são apagados: só ficam sem categoria.",
   "category.emptyHere": "Ainda não há pedidos aqui.",
+  "category.filter": "Categorias",
   "category.all": "Todos",
   "category.chipLabel": {
     "one": "{name}, {count} pedido",

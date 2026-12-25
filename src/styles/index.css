@@ -473,9 +473,6 @@
   .today-pages { inset: auto 0 0 14px; border-bottom-right-radius: 22px; }
 }
 
-/* La misma tapa como objeto suelto, con sus cuatro bordes (Progreso). */
-.today-cover.closed { inset: 0; border-radius: 10px 22px 22px 10px; overflow: hidden; }
-.today-cover.closed .today-pages { inset: auto 0 0 14px; }
 
 /* Marcar la lectura: de abierta a su renglón. Los cuadros cambian de tamaño sin
    estirar lo que tienen adentro; la barra de pestañas queda por encima. */

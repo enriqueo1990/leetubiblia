@@ -190,7 +190,7 @@ export default function Info() {
                 shot="progreso"
                 width={300}
                 caption="Progreso: tus días en la Palabra, tu plan y tu racha."
-                alt="Pantalla Progreso de la app: 13 días en la Palabra sobre una tapa azul, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
+                alt="Pantalla Progreso de la app: 13 días en la Palabra en números grandes, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
               />
             </div>
           </div>

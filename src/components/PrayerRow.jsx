@@ -8,18 +8,17 @@ import { usePreferences } from '../lib/preferences.jsx'
 // acciones si las hay o la flecha de «abrir».
 // Tipografía (revisión 2026-12-07): título 17 px en peso medio (una lista larga
 // en negrita es una pared), datos 14 px en gris que bajan de línea antes que
-// cortarse, cada dato entero. Solo se marca la excepción: candado si es privado;
-// los compartidos no llevan ícono.
+// cortarse, cada dato entero, y solo lo que ayuda a elegir (la fecha está en el
+// detalle): sin datos, la fila es el título. El candado de los privados va a la
+// derecha, junto a la flecha; los compartidos no llevan ícono.
 //
-//   mark       la única marca en color, primera entre los datos («Volver a mirar»)
-//   praying    ya estoy orando por este: «✓ Orando», en el mismo lugar que `mark`
+//   praying    ya estoy orando por este: «✓ Orando», primero entre los datos
 //   actions    lo que va a la derecha en lugar de la flecha (el botón «Orar»)
 //   children   debajo de la fila (un error de la acción)
 export default function PrayerRow({
   p,
   meta = [],
   category = null,
-  mark,
   praying = false,
   onClick,
   dimmed,
@@ -34,13 +33,12 @@ export default function PrayerRow({
   if (p.visibility === 'shared' && count > 0) {
     bits.push(<CountTick value={count}>{t('oracion.praying', { count })}</CountTick>)
   }
-  const flag = praying ? (
+  if (category) bits.unshift(category)
+  const flag = praying && (
     <>
       <CheckIcon size={13} strokeWidth={2.4} className="mr-1 inline-block align-[-2px]" />
       {t('groupDetail.prayingStatus')}
     </>
-  ) : (
-    mark
   )
   return (
     // Nombre propio solo en la fila que cambia (vt): con View Transitions se
@@ -59,7 +57,7 @@ export default function PrayerRow({
             >
               {p.title}
             </span>
-            <span className="mt-0.5 block text-meta leading-[1.4] text-ink-soft">
+            {(flag || bits.length > 0) && <span className="mt-0.5 block text-meta leading-[1.4] text-ink-soft">
               {flag && (
                 <>
                   <span className="whitespace-nowrap">
@@ -74,26 +72,17 @@ export default function PrayerRow({
                   {/* Cada dato entero, con su punto pegado: si baja de renglón, ninguno
                       empieza con «·». Uno más largo que la fila se parte adentro. */}
                   <span className="inline-block max-w-full break-words align-top">
-                    {/* El candado va pegado al primer dato para que no quede solo en una línea. */}
-                    {i === 0 && p.visibility === 'private' && (
-                      <LockIcon
-                        size={13}
-                        className="mr-1 inline-block align-[-2px]"
-                        aria-hidden="false"
-                        aria-label={t('oracion.visibilityPrivate')}
-                      />
-                    )}
                     {b}
                     {/* Espacio duro: el punto no se queda solo en un renglón. */}
                     {i < bits.length - 1 && '\u00a0·'}
                   </span>
                 </Fragment>
               ))}
-              {/* En su renglón: es larga («Iglesia › Familia») y, seguida, dejaba un
-                  punto suelto al final de la línea de la fecha. */}
-              {category && <span className="block break-words">{category}</span>}
-            </span>
+            </span>}
           </span>
+          {p.visibility === 'private' && (
+            <LockIcon size={14} className="shrink-0 text-ink-soft" aria-hidden="false" aria-label={t('oracion.visibilityPrivate')} />
+          )}
           {!actions && <RowChevron className="mr-2" />}
         </button>
         {actions}

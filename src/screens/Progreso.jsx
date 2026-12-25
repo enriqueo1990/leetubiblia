@@ -120,14 +120,11 @@ export default function Progreso() {
 
   const journey =
     totalDays > 0 || finishedPlans.length > 0 ? (
-      // Lo caminado va sobre la tapa, como la lectura en Hoy: es lo único que pesa.
-      <section className="on-cover relative isolate mt-5 px-5 pb-8 pt-6 lg:px-7" aria-labelledby="recorrido">
-        <div aria-hidden="true" className="today-cover closed">
-          <div className="today-pages" />
-        </div>
+      // El número es lo único que pesa. Sin la tapa: la Biblia vive solo en Hoy.
+      <section className="card mt-5 px-5 py-5" aria-labelledby="recorrido">
         <h2 id="recorrido" className="sr-only">{t('progreso.recorrido.title')}</h2>
         <p className="flex flex-wrap items-baseline gap-x-3 text-ink">
-          <span className="text-[5rem] font-bold leading-none tracking-[-0.04em]">
+          <span className="text-[4rem] font-bold leading-none tracking-[-0.04em] text-accent-ink">
             <CountTick value={totalDays} />
           </span>
           <span className="text-[1.375rem] font-semibold leading-snug">{t('recorrido.daysInWord', { count: totalDays })}</span>

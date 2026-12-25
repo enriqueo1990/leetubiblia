@@ -287,7 +287,6 @@ export default function GroupDetail() {
             joined={following || amOnGroupPlan}
             following={following && !amOnGroupPlan}
             sharesDay={samePlan && !amOnGroupPlan}
-            quiet={alone}
             readers={readers}
             iShare={iShare}
             alone={alone}

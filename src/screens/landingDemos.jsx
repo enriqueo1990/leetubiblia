@@ -251,12 +251,12 @@ export function SalaGrupoDemo({ width }) {
           <p className="in-sc-sl">Leemos hoy</p>
         </div>
         <div className="in-sc-c in-sc-pad">
-          <div className="in-sc-pass" style={{ marginTop: 0 }}>
+          <p className="in-sc-ps">Proverbios en 31 días · Día 3 ›</p>
+          <div className="in-sc-pass">
             <p>
               Proverbios <span>3</span>
             </p>
           </div>
-          <p className="in-sc-ps">Día 3 de 31 · Proverbios en 31 días ›</p>
           <p className="in-sc-readers">
             <Avatars initials={['M', 'S', 'T', 'V']} />
             Vos y 4 más leyeron hoy
@@ -276,8 +276,8 @@ export function SalaGrupoDemo({ width }) {
         </div>
         <div className="in-sc-c">
           {[
-            ['Sabiduría para una decisión importante', '4 nov · Mateo · 2 orando'],
-            ['Salud de mi mamá', '2 nov · Sofía'],
+            ['Sabiduría para una decisión importante', 'Mateo · 2 personas orando'],
+            ['Salud de mi mamá', 'Sofía'],
           ].map(([title, meta]) => (
             <div key={title} className="in-sc-pr">
               <span>

@@ -6,7 +6,6 @@ import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
 import { ROOM_LABEL } from './roomLabel.js'
-import { fmtDate } from '../../i18n/dates.js'
 
 // Oración — visible para todos, con "Orar" inline. Una sola card agrupada, con la
 // misma fila que Oración › De mis grupos (PrayerRow): un pedido se ve igual en los
@@ -23,7 +22,7 @@ export default function GroupPrayers({
   onLeave,
   online = true,
 }) {
-  const { t, locale } = usePreferences()
+  const { t } = usePreferences()
   const { user } = useAuth()
   const navigate = useNavigate()
   // Ver el resto acá mismo: ir a /oracion sacaba del grupo y mezclaba todos.
@@ -47,7 +46,7 @@ export default function GroupPrayers({
   return (
     <>
       <SectionLabel
-        className={prayers.length > 0 ? 'mt-4 mb-0' : ROOM_LABEL}
+        className={prayers.length > 0 ? 'mt-5 mb-0' : ROOM_LABEL}
         action={
           // Enlace de sección: el relleno de acento queda para la lectura (una sola
           // acción primaria por pantalla). Sin pedidos, la tarjeta vacía ya invita.
@@ -92,10 +91,7 @@ export default function GroupPrayers({
                 className={
                   p.id === newPrayerId ? 'prayer-card-enter' : revealed && i >= LIMIT ? 'content-in' : ''
                 }
-                meta={[
-                  fmtDate(p.created_at, locale, { day: 'numeric', month: 'short' }),
-                  p.user_id === user?.id ? t('groupDetail.yourPrayer') : p.author_name ?? t('common.someone'),
-                ]}
+                meta={[p.user_id === user?.id ? t('groupDetail.yourPrayer') : p.author_name ?? t('common.someone')]}
                 onClick={() => {
                   onLeave?.(expanded)
                   navigate(`/oracion/${p.id}`, {

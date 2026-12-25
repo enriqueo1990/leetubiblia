@@ -323,6 +323,7 @@
   "oracion.stillSame": "Keep praying",
   "oracion.empty.mine": "You don't have any requests yet. It can stay private or be shared with a group.",
   "oracion.answeredSection": "Answered",
+  "oracion.mySection": "Your requests",
   "oracion.lookAgain": "Look again",
   "oracion.answeredAll": {
     "one": "See the answered one",
@@ -342,10 +343,6 @@
   "orar.ctaToday": {
     "one": "{count} for today",
     "other": "{count} for today"
-  },
-  "orar.ctaAsking": {
-    "one": "{count} asks how it's going",
-    "other": "{count} ask how they're going"
   },
   "orar.prayAll": {
     "one": "Pray for all ({count})",
@@ -775,7 +772,6 @@
   "groupDetail.wePray": "We're praying for",
   "groupDetail.addPrayer": "Request",
   "groupDetail.seeAllPrayers": "See all {count} requests",
-  "groupDetail.inviteFirstHint": "Read the same thing each day and pray for one another.",
   "groupDetail.inviteSomeone": "Invite someone",
   "groupDetail.theGroup": "The group",
   "groupDetail.rowName": "Name",
@@ -1122,6 +1118,7 @@
   "category.confirmDeleteMsg": "Your requests aren't deleted: they just won't have a category.",
   "category.confirmDeleteMsgChildren": "Its subcategories are deleted too. Your requests aren't deleted: they just won't have a category.",
   "category.emptyHere": "No requests here yet.",
+  "category.filter": "Categories",
   "category.all": "All",
   "category.chipLabel": {
     "one": "{name}, {count} request",
