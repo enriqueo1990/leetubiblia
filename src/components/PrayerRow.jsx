@@ -46,11 +46,11 @@ export default function PrayerRow({
     // Nombre propio solo en la fila que cambia (vt): con View Transitions se
     // desliza de una sección a otra (ver load({ animate }) en Oracion.jsx).
     <li
-      className={`py-1 pl-4 pr-1.5 ${className}`}
+      className={`row-host py-1 pl-4 pr-1.5 ${className}`}
       style={vt ? { viewTransitionName: `prayer-${p.id}` } : undefined}
     >
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onClick} className="flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
+        <button type="button" onClick={onClick} className="row-main flex min-h-[3.5rem] min-w-0 flex-1 items-center gap-2 py-2 text-left">
           <span className="min-w-0 flex-1">
             <span
               // Con un botón al lado la columna es angosta: un renglón más, para que

@@ -509,12 +509,10 @@ export default defineConfig({
               expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
-          // Newsreader (portadas e imágenes para compartir; y la subsetada de las
-          // landings en /fonts): no entra en la instalación (~460 KB); se baja la
-          // primera vez que se usa y queda guardada, así compartir funciona sin red
-          // desde entonces.
+          // Newsreader, solo en las landings (/fonts): no entra en la instalación; se
+          // baja la primera vez que se usa y queda guardada.
           {
-            urlPattern: /\/(?:assets|fonts)\/newsreader-.*\.woff2$/,
+            urlPattern: /\/fonts\/newsreader-.*\.woff2$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'ltb-fonts',

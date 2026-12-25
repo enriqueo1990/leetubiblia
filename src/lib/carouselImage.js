@@ -1,10 +1,9 @@
 // Carrusel (4:5) para lo que no entra en una portada: una confesión de 1689, un
 // artículo largo de la Belga, la meditación entera de un devocional. La doctrina
 // no se trunca: va completa, repartida en láminas como las páginas de un libro.
-// Mismo sistema que la portada (color del material o Papel, lomo, Newsreader):
+// Mismo sistema que la portada (color del material o Papel, lomo, sans):
 // portada · una lámina por párrafo (o las que haga falta, "continúa") con sus
 // citas · invitación (lo que sigue, la frase y la dirección). Textos en i18n.
-import { BRAND_SERIF, ensureBrandFont } from './brandFont.js'
 import { coverPalette } from './materialTheme.js'
 import { paginate, toParagraphs } from './carousel.js'
 import { SANS, W, makeCanvas, toBlob, wrapWords, makeLogo, roundRect, shareOrDownload } from './canvasKit.js'
@@ -31,8 +30,8 @@ function lines(ctx, text, font, width = TEXT_W, spacing = 0) {
   return out
 }
 
-const bodyFont = (size) => `400 ${size}px ${BRAND_SERIF}`
-const refsFont = `500 ${REFS}px ${SANS}`
+const bodyFont = (size) => `400 ${size}px ${SANS}`
+const refsFont = `700 ${REFS}px ${SANS}`
 
 // sections: [{ label, paragraphs, refs }] (ver lib/carousel.js).
 // labels: { swipe, more, cont, refsLabel, next, markRead, free }.
@@ -51,7 +50,6 @@ export async function buildCarouselImages({
   variant = 'color',
   scale,
 }) {
-  await ensureBrandFont({ italic: true })
   const pal = coverPalette(slug, variant)
   const measure = document.createElement('canvas').getContext('2d')
   const refsH = (refs) =>
@@ -130,19 +128,19 @@ export async function buildCarouselImages({
     if (page.kind === 'cover') {
       let y = TOP
       if (number) {
-        ctx.font = `italic 400 64px ${BRAND_SERIF}`
+        ctx.font = `500 64px ${SANS}`
         ctx.fillStyle = pal.acc
         ctx.textBaseline = 'top'
         ctx.fillText(number, X, y)
         ctx.textBaseline = 'alphabetic'
       }
       let size = 104
-      let tl = lines(measure, title, `500 ${size}px ${BRAND_SERIF}`, TEXT_W, -1.5)
-      while (tl.length > 4 && size > 72) tl = lines(measure, title, `500 ${(size -= 4)}px ${BRAND_SERIF}`, TEXT_W, -1.5)
+      let tl = lines(measure, title, `700 ${size}px ${SANS}`, TEXT_W, -1.5)
+      while (tl.length > 4 && size > 72) tl = lines(measure, title, `700 ${(size -= 4)}px ${SANS}`, TEXT_W, -1.5)
       const noteL = coverNote ? lines(measure, coverNote, `400 34px ${SANS}`) : []
       const blockH = tl.length * size * 1.04 + (noteL.length ? 36 + noteL.length * 34 * 1.4 : 0)
       y = TOP + 64 + Math.max(40, (BOTTOM - 60 - TOP - 64 - blockH) / 2)
-      y = write(tl, `500 ${size}px ${BRAND_SERIF}`, size, 1.04, pal.ink, y, -1.5)
+      y = write(tl, `700 ${size}px ${SANS}`, size, 1.04, pal.ink, y, -1.5)
       if (noteL.length) write(noteL, `400 34px ${SANS}`, 34, 1.4, pal.soft, y + 36)
       foot(labels.swipe, `600 32px ${SANS}`, pal.acc)
       if (personal) {
@@ -155,7 +153,7 @@ export async function buildCarouselImages({
     if (page.kind === 'text') {
       let y = TOP
       if (page.label) {
-        ctx.font = `italic 400 ${LABEL}px ${BRAND_SERIF}`
+        ctx.font = `500 ${LABEL}px ${SANS}`
         ctx.fillStyle = pal.acc
         ctx.textBaseline = 'top'
         ctx.fillText(page.label, X, y)
@@ -185,7 +183,7 @@ export async function buildCarouselImages({
 
     if (page.kind === 'invite') {
       // Tres cosas: lo que sigue (si hay), la frase, la dirección.
-      const tl = lines(measure, inviteTitle, `500 70px ${BRAND_SERIF}`, TEXT_W, -1)
+      const tl = lines(measure, inviteTitle, `700 70px ${SANS}`, TEXT_W, -1)
       const nl = next ? lines(measure, next, `600 44px ${SANS}`, TEXT_W - 104, -0.5) : []
       const cardH = next ? 52 + 23 + 20 + nl.length * 44 * 1.16 + 44 + 92 + 48 : 0
       const blockH = cardH + (next ? 96 : 0) + tl.length * 70 * 1.08 + 40 + 46
@@ -216,7 +214,7 @@ export async function buildCarouselImages({
         ctx.textAlign = 'left'
         y += cardH + 96
       }
-      y = write(tl, `500 70px ${BRAND_SERIF}`, 70, 1.08, pal.ink, y, -1) + 40
+      y = write(tl, `700 70px ${SANS}`, 70, 1.08, pal.ink, y, -1) + 40
       ctx.font = `400 46px ${SANS}`
       ctx.fillStyle = pal.soft
       ctx.fillText(labels.free, X, y + 38)

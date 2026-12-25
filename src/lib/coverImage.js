@@ -1,9 +1,8 @@
 // La portada: la imagen que se comparte de una lectura adicional (o de una nota).
 // Cada material tiene su color, como una colección de libros: lomo con el nombre
-// a la izquierda, el número en cursiva, la frase en serif editorial (Newsreader),
+// a la izquierda, el número, la frase en negrita,
 // y al pie el dato personal y la firma. Variante 'papel': fondo hueso con el lomo
 // del color del material. Los textos llegan resueltos en i18n.
-import { BRAND_SERIF, ensureBrandFont } from './brandFont.js'
 import { coverPalette } from './materialTheme.js'
 import { SANS, W, FORMAT_H, SAFE_ZONES, formatOf, makeCanvas, toBlob, wrapWords, makeLogo, fitSize, shareOrDownload } from './canvasKit.js'
 
@@ -27,7 +26,7 @@ function layout(format) {
   return { H, top, bottom, x, textW: W - x - PAD.right }
 }
 
-const quoteFont = (size) => `500 ${size}px ${BRAND_SERIF}`
+const quoteFont = (size) => `700 ${size}px ${SANS}`
 
 function quoteLines(ctx, text, size, width) {
   ctx.font = quoteFont(size)
@@ -42,7 +41,7 @@ function quoteLines(ctx, text, size, width) {
 // la doctrina no se trunca). `complete` = entró la frase pedida.
 function fit(ctx, { number, sub, quote }, format) {
   const L = layout(format)
-  ctx.font = `500 ${SUB}px ${SANS}`
+  ctx.font = `700 ${SUB}px ${SANS}`
   const head = (subText) => {
     const subLines = subText ? wrapWords(ctx, subText, L.textW) : []
     const h = (number ? NUMBER : 0) + (subLines.length ? (number ? 16 : 0) + subLines.length * SUB * 1.3 : 0)
@@ -71,7 +70,6 @@ function fit(ctx, { number, sub, quote }, format) {
 
 // ¿Entra la frase entera en una portada? Decide si se ofrece el carrusel.
 export async function coverFits(data, format = 'post') {
-  await ensureBrandFont({ italic: true })
   const ctx = document.createElement('canvas').getContext('2d')
   return fit(ctx, data, formatOf(format)).complete
 }
@@ -115,14 +113,14 @@ function paint(ctx, f, pal, { spine, number, personal }, reveal = null) {
   ctx.globalAlpha = head
   let y = L.top
   if (number) {
-    ctx.font = `italic 400 ${NUMBER}px ${BRAND_SERIF}`
+    ctx.font = `500 ${NUMBER}px ${SANS}`
     ctx.fillStyle = pal.acc
     ctx.textBaseline = 'top'
     ctx.fillText(number, L.x, y)
     y += NUMBER + 16
   }
   ctx.textBaseline = 'alphabetic'
-  ctx.font = `500 ${SUB}px ${SANS}`
+  ctx.font = `700 ${SUB}px ${SANS}`
   ctx.fillStyle = pal.soft
   for (const line of f.subLines) {
     ctx.fillText(line, L.x, y + SUB * 0.85)
@@ -161,7 +159,7 @@ function paint(ctx, f, pal, { spine, number, personal }, reveal = null) {
 
   // Pie: el dato personal a la izquierda, la firma a la derecha.
   ctx.globalAlpha = foot
-  ctx.font = `500 ${FOOT}px ${SANS}`
+  ctx.font = `700 ${FOOT}px ${SANS}`
   ctx.fillStyle = pal.soft
   ctx.textAlign = 'right'
   ctx.fillText('leetubiblia.com', W - PAD.right, L.bottom)
@@ -178,7 +176,6 @@ function paint(ctx, f, pal, { spine, number, personal }, reveal = null) {
 // lomo; `personal` ("Día 23") es opcional. Devuelve un Blob PNG.
 export async function buildCoverImage({ slug, spine, number, sub, quote, personal, format = 'post', variant = 'color', scale }) {
   format = formatOf(format)
-  await ensureBrandFont({ italic: true })
   const pal = coverPalette(slug, variant)
   const { canvas, ctx } = makeCanvas(W, FORMAT_H[format], scale)
   const f = fit(ctx, { number, sub, quote }, format)
@@ -219,7 +216,6 @@ export function videoTimeline(wordCount) {
 export async function recordCoverVideo(data, { onProgress } = {}) {
   const mime = videoMimeType()
   if (!mime) throw new Error('no-video')
-  await ensureBrandFont({ italic: true })
   const format = 'story'
   const pal = coverPalette(data.slug, data.variant ?? 'color')
   // A 1×: grabar 2160×3840 en tiempo real es demasiado para un teléfono.

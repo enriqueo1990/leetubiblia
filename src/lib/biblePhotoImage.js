@@ -10,7 +10,6 @@
 //  - 'nota':   tu nota del día en una tarjeta translúcida.
 // El texto va del lado que elijas (arriba o abajo) para no tapar la Biblia, y
 // siempre sobre una sombra: sobre una página clara o plantas, sin ella no se lee.
-import { BRAND_SERIF, ensureBrandFont } from './brandFont.js'
 import { isHeic, heicToBitmap } from './heic.js'
 import { SANS, W, FORMAT_H, SAFE_ZONES, formatOf, makeCanvas, toBlob, wrapWords, makeLogo, roundRect, fitSize } from './canvasKit.js'
 
@@ -75,8 +74,8 @@ function scrim(ctx, H, position, extent) {
   else ctx.fillRect(0, H * (1 - extent), W, H * extent)
 }
 
-function serifLines(ctx, text, size, width) {
-  ctx.font = `500 ${size}px ${BRAND_SERIF}`
+function titleLines(ctx, text, size, width) {
+  ctx.font = `700 ${size}px ${SANS}`
   ctx.letterSpacing = `${(-0.015 * size).toFixed(1)}px`
   const lines = wrapWords(ctx, text, width)
   ctx.letterSpacing = '0px'
@@ -108,7 +107,6 @@ function brand(ctx, x, y) {
 // position: 'top' | 'bottom'. Devuelve un Blob JPEG (es una foto).
 export async function buildBiblePhoto({ photo, layer = 'dato', format = 'story', position = 'top', data, scale }) {
   format = formatOf(format)
-  await ensureBrandFont()
   const H = FORMAT_H[format]
   const safe = SAFE_ZONES[format]
   const top = Math.max(80, safe.top)
@@ -122,8 +120,8 @@ export async function buildBiblePhoto({ photo, layer = 'dato', format = 'story',
 
   if (layer === 'dato') {
     // Cuánto mide el bloque (para ubicarlo arriba o abajo).
-    const size = fitSize({ max: 108, min: 60, step: 4, room: 2 * 108 * 1.04, measure: (s) => serifLines(ctx, data.passage, s, textW).length * s * 1.04 }) ?? 60
-    const pl = serifLines(ctx, data.passage, size, textW)
+    const size = fitSize({ max: 108, min: 60, step: 4, room: 2 * 108 * 1.04, measure: (s) => titleLines(ctx, data.passage, s, textW).length * s * 1.04 }) ?? 60
+    const pl = titleLines(ctx, data.passage, size, textW)
     const stats = [
       data.daysRead > 0 && [String(data.daysRead), labels.daysRead],
       data.streak >= 2 && [String(data.streak), labels.streak],
@@ -132,7 +130,7 @@ export async function buildBiblePhoto({ photo, layer = 'dato', format = 'story',
     scrim(ctx, H, position, Math.min(0.62, (blockH + top + 220) / H))
     let y = position === 'top' ? top : bottom - blockH
     y = writeLines(ctx, [labels.kicker.toUpperCase()], `600 30px ${SANS}`, 30, 1, SOFT, M, y, 3.5) + 22
-    y = writeLines(ctx, pl, `500 ${size}px ${BRAND_SERIF}`, size, 1.04, WHITE, M, y, -0.015 * size)
+    y = writeLines(ctx, pl, `700 ${size}px ${SANS}`, size, 1.04, WHITE, M, y, -0.015 * size)
     if (stats.length) {
       y += 56
       stats.forEach(([big, label], i) => {
@@ -153,20 +151,20 @@ export async function buildBiblePhoto({ photo, layer = 'dato', format = 'story',
 
   if (layer === 'minimo') {
     const size = 64
-    const pl = serifLines(ctx, data.passage, size, textW - 80)
+    const pl = titleLines(ctx, data.passage, size, textW - 80)
     const blockH = 27 * 1.3 + 14 + pl.length * size * 1.08 + 14 + 26
     scrim(ctx, H, position, Math.min(0.42, (blockH + 260) / H))
     let y = position === 'top' ? top : bottom - blockH
     y = writeLines(ctx, [`${data.dateLabel} · ${data.timeLabel}`], `500 27px ${SANS}`, 27, 1.3, SOFT, M, y) + 14
-    y = writeLines(ctx, pl, `500 ${size}px ${BRAND_SERIF}`, size, 1.08, WHITE, M, y, -1) + 14
+    y = writeLines(ctx, pl, `700 ${size}px ${SANS}`, size, 1.08, WHITE, M, y, -1) + 14
     writeLines(ctx, [labels.dayN.toUpperCase()], `600 26px ${SANS}`, 26, 1, SOFT, M, y, 2.6)
     ctx.drawImage(makeLogo(112, WHITE), W - M - 56, y - 22, 56, 56)
   }
 
   if (layer === 'nota') {
     const inner = textW - 120
-    const qs = fitSize({ max: 62, min: 40, step: 2, room: 6 * 62 * 1.14, measure: (s) => serifLines(ctx, `«${data.note}»`, s, inner).length * s * 1.14 }) ?? 40
-    let ql = serifLines(ctx, `«${data.note}»`, qs, inner)
+    const qs = fitSize({ max: 62, min: 40, step: 2, room: 6 * 62 * 1.14, measure: (s) => titleLines(ctx, `«${data.note}»`, s, inner).length * s * 1.14 }) ?? 40
+    let ql = titleLines(ctx, `«${data.note}»`, qs, inner)
     if (ql.length > 8) ql = [...ql.slice(0, 7), `${ql[7]}…`]
     ctx.font = `500 27px ${SANS}`
     const metaL = wrapWords(ctx, `${data.passage} · ${labels.dayN}`, inner)
@@ -193,7 +191,7 @@ export async function buildBiblePhoto({ photo, layer = 'dato', format = 'story',
     ctx.stroke()
     let y = cy + 56
     y = writeLines(ctx, [labels.noteKicker.toUpperCase()], `600 25px ${SANS}`, 25, 1, 'rgba(255,255,255,.72)', x + 60, y, 2.6) + 26
-    y = writeLines(ctx, ql, `500 ${qs}px ${BRAND_SERIF}`, qs, 1.14, WHITE, x + 60, y, -0.6) + 30
+    y = writeLines(ctx, ql, `700 ${qs}px ${SANS}`, qs, 1.14, WHITE, x + 60, y, -0.6) + 30
     y = writeLines(ctx, metaL, `500 27px ${SANS}`, 27, 1.35, SOFT, x + 60, y) + 38
     // La firma, alineada a la derecha de la tarjeta.
     ctx.font = `600 30px ${SANS}`

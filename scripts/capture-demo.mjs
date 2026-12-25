@@ -1,100 +1,149 @@
 // ============================================================================
-// Capturas REALES de la app para las landings, desde la cuenta DEMO (la de
-// hola@leetubiblia.com, sembrada con datos de ejemplo: «Lucía», plan Cronológico
-// día 14, notas y pedidos de ejemplo). NUNCA se usa la cuenta personal de Enrique.
+// Capturas de la app para las landings: la app REAL con datos de EJEMPLO.
 //
-// Uso:
-//   DEMO_EMAIL=hola@leetubiblia.com DEMO_PASS_FILE=/ruta/a/la/clave.txt \
-//   BASE_URL=http://localhost:5183 node scripts/capture-demo.mjs
-// El dev server debe estar corriendo SIN autologin (VITE_DEV_EMAIL vacío).
-// Inicia sesión con supabase-js (la contraseña vive fuera del repo) e inyecta la
-// sesión en localStorage antes de cargar cada pantalla. Solo lectura: no marca
-// lecturas ni escribe nada.
-// Salida: .shots-raw/<pantalla>-<claro|noche>.png (390×844 a 3×; carpeta fuera de git).
-// Después: node scripts/optimize-shots.mjs .shots-raw  → AVIF/WebP en src/assets/shots/.
+// Uso (con el dev server corriendo):
+//   BASE_URL=http://localhost:5173 node scripts/capture-demo.mjs
+//   node scripts/optimize-shots.mjs .shots-raw   → AVIF/WebP en src/assets/shots/
+//
+// No usa ninguna cuenta ni toca la base: cada pedido a Supabase se responde acá con los
+// datos de «Lucía» (plan Cronológico, día 14; pedidos y materiales inventados) y el
+// navegador no puede salir de localhost. Salida: .shots-raw/<pantalla>-<claro|noche>.png
+// (390×844 a 3×; carpeta fuera de git). Las pantallas con otros usuarios (grupos) son
+// demos dibujados: ver src/screens/landingDemos.jsx.
 // ============================================================================
 import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createClient } from '@supabase/supabase-js'
 import puppeteer from 'puppeteer-core'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const env = {}
-for (const f of ['.env', '.env.local']) {
-  const p = join(root, f)
-  if (!existsSync(p)) continue
-  for (const l of readFileSync(p, 'utf8').split('\n')) {
-    const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)
-    if (m) env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '')
-  }
-}
-const BASE = process.env.BASE_URL || 'http://localhost:5183'
-const EMAIL = process.env.DEMO_EMAIL
-const PASS = readFileSync(process.env.DEMO_PASS_FILE, 'utf8').trim()
-if (EMAIL !== 'hola@leetubiblia.com') throw new Error('Solo se captura la cuenta demo (hola@leetubiblia.com).')
-
-const sb = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, { auth: { persistSession: false } })
-const { data, error } = await sb.auth.signInWithPassword({ email: EMAIL, password: PASS })
-if (error) throw new Error('Login falló: ' + error.message)
-const ref = new URL(env.VITE_SUPABASE_URL).hostname.split('.')[0]
-const storageKey = `sb-${ref}-auth-token`
-const session = JSON.stringify(data.session)
-
+const BASE = process.env.BASE_URL || 'http://localhost:5173'
 const OUT = process.env.SHOTS_OUT || join(root, '.shots-raw')
 mkdirSync(OUT, { recursive: true })
 
+// Solo la dirección del proyecto, para reconocer sus pedidos y el nombre de la sesión.
+const envText = ['.env', '.env.local']
+  .map((f) => join(root, f))
+  .filter(existsSync)
+  .map((f) => readFileSync(f, 'utf8'))
+  .join('\n')
+const SUPA = [...envText.matchAll(/^VITE_SUPABASE_URL=["']?([^"'\s]+)/gm)].pop()[1]
+const ref = new URL(SUPA).hostname.split('.')[0]
+
+const day = (n) => {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const stamp = (n) => `${day(n)}T12:00:00Z`
+const UID = '00000000-0000-4000-8000-000000000001'
+const PLAN = { id: 1, slug: 'cronologico', name: 'Cronológico', duration_days: 365, description: '', is_active: true }
+const refs = (n) =>
+  (n === 14 ? [38, 39] : [n]).map((c) => ({ book_usfm: 'JOB', chapter: c, label: `Job ${c}` }))
+const prayer = (id, title, created, extra = {}) => ({
+  id, user_id: UID, title, description: null, status: 'active', visibility: 'private', shared_group_id: null, category_id: null,
+  duration_type: 'indefinite', expires_at: null, created_at: stamp(created), updated_at: stamp(created), ...extra,
+})
+const DB = {
+  profiles: [{
+    id: UID, display_name: 'Lucía', theme: 'system', accent_color: 'pastel_sky', locale: 'es', language: 'es',
+    created_at: stamp(20), onboarded_at: stamp(20), active_plan_id: 1, plan_start_date: day(13), reflections_enabled: true,
+    active_materials: [{ slug: 'heidelberg', position: 44 }, { slug: 'westminster-menor', position: 28 }],
+  }],
+  reading_plans: [PLAN],
+  reading_progress: Array.from({ length: 13 }, (_, i) => ({ user_id: UID, plan_id: 1, day_number: i + 1, completed_on: day(13 - i) })),
+  prayer_requests: [
+    prayer(1, 'Salud de mi mamá', 3, { description: 'Esta semana le hacen unos estudios.' }),
+    prayer(2, 'Sabiduría para una decisión en el trabajo', 8),
+    prayer(3, 'Paciencia con mis hijos', 11),
+    prayer(4, 'Mi tiempo a solas con Dios', 16, { description: 'Constancia para buscarlo cada mañana.' }),
+    prayer(5, 'Trabajo para mi hermano', 18, { status: 'answered', answered_at: stamp(4) }),
+  ],
+}
+
+function answer(url) {
+  const table = url.pathname.split('/').pop()
+  if (table === 'plan_days') {
+    const q = url.searchParams.get('day_number') || ''
+    const one = q.startsWith('eq.') ? [Number(q.slice(3))] : Array.from({ length: 30 }, (_, i) => i + 1)
+    return one.map((n) => ({ plan_id: 1, day_number: n, refs: refs(n) }))
+  }
+  let rows = DB[table] ?? []
+  const status = url.searchParams.get('status')
+  if (status?.startsWith('eq.')) rows = rows.filter((r) => r.status === status.slice(3))
+  if (url.searchParams.get('user_id')?.startsWith('neq')) rows = []
+  return rows
+}
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+const exp = Math.floor(Date.now() / 1000) + 86400
+const user = {
+  id: UID, email: 'lucia@example.com', aud: 'authenticated', role: 'authenticated', created_at: stamp(20), app_metadata: {},
+  user_metadata: { my_time: { enabled: false, inviteDismissed: true, updatedAt: 9e12 }, whats_new_seen: '9999' },
+}
+const session = JSON.stringify({
+  access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, exp, role: 'authenticated' })}.x`,
+  refresh_token: 'x', token_type: 'bearer', expires_in: 86400, expires_at: exp, user,
+})
+
 const SCREENS = [
-  { name: 'hoy', path: '/', wait: 'Marcar como leído', scroll: 0 },
-  { name: 'orar', path: '/orar', wait: 'Estoy orando|Oré por esto|Sigamos|Siguiente', scroll: 0, noTabs: true },
-  { name: 'oracion', path: '/oracion', wait: 'Orar ahora', scroll: 0 },
-  { name: 'progreso', path: '/progreso', wait: 'racha|Racha|días', scroll: 0 },
-  { name: 'biblioteca', path: '/materiales', wait: 'Catecismo', scroll: 0 },
-  { name: 'lector', path: '/materiales/heidelberg', wait: 'Heidelberg', scroll: 0 },
+  { name: 'hoy', path: '/', wait: 'Marcar como leído' },
+  { name: 'orar', path: '/orar', wait: 'Seguir orando' },
+  { name: 'oracion', path: '/oracion', wait: 'Orar ahora' },
+  { name: 'progreso', path: '/progreso', wait: 'días en la Palabra' },
+  { name: 'biblioteca', path: '/materiales', wait: 'Pregunta' },
+  { name: 'lector', path: '/materiales/heidelberg', wait: 'Pregunta 44' },
 ]
 
 const browser = await puppeteer.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: 'new',
-  args: ['--hide-scrollbars', '--force-color-profile=srgb'],
+  headless: true,
+  args: ['--hide-scrollbars', '--force-color-profile=srgb', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE ::1'],
 })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const today = new Date().toISOString().slice(0, 10)
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }
+let missing = 0
 
-for (const mode of ['claro', 'noche']) {
-  const page = await browser.newPage()
+async function capture(mode) {
+  const page = await (await browser.createBrowserContext()).newPage()
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: mode === 'noche' ? 'dark' : 'light' }])
-  await page.evaluateOnNewDocument(
-    (k, s, theme, day, uid) => {
-      localStorage.setItem(k, s)
-      localStorage.setItem(`ltb.myTime.inviteDismissed.${uid}`, '1') // sin la invitación a «Mi tiempo» detrás de la barra
-      localStorage.setItem('ltb.theme_pref', theme)
-      localStorage.setItem('ltb.diag.openDay', day) // no contar aperturas de estas capturas
-      localStorage.setItem(
-        'ltb.diag.funnel',
-        JSON.stringify(['ob_welcome', 'ob_install_step', 'ob_explore', 'ob_plan_chosen', 'ob_code_sent', 'ob_code_verified', 'ob_name_saved', 'ob_extras_done', 'ob_first_mark', 'goal_shown', 'goal_open'])
-      )
-    },
-    storageKey,
-    session,
-    mode === 'noche' ? 'dark' : 'light',
-    today,
-    data.user.id
-  )
+  await page.setRequestInterception(true)
+  page.on('request', (q) => {
+    const u = new URL(q.url())
+    if (u.hostname === 'localhost' || ['data:', 'blob:'].includes(u.protocol)) return q.continue()
+    if (u.origin !== new URL(SUPA).origin) return q.abort()
+    if (q.method() === 'OPTIONS') return q.respond({ status: 204, headers: CORS })
+    const single = (q.headers().accept || '').includes('pgrst.object')
+    const rows = u.pathname.includes('/auth/') ? user : q.method() === 'GET' || q.method() === 'HEAD' ? answer(u) : []
+    const body = single && Array.isArray(rows) ? rows[0] ?? null : rows
+    return q.respond({
+      status: 200, contentType: 'application/json', body: JSON.stringify(body),
+      headers: { ...CORS, 'content-range': `*/${Array.isArray(rows) ? rows.length : 1}` },
+    })
+  })
+  await page.evaluateOnNewDocument((k, s, uid) => {
+    localStorage.setItem(k, s)
+    localStorage.setItem(`ltb.onboarded_extras.${uid}`, '1')
+    localStorage.setItem(`ltb.myTime.inviteDismissed.${uid}`, '1')
+    localStorage.setItem('ltb.locale', 'es')
+  }, `sb-${ref}-auth-token`, session, UID)
   for (const s of SCREENS) {
-    await page.goto(BASE + s.path, { waitUntil: 'networkidle2', timeout: 45000 })
+    await page.goto(BASE + s.path, { waitUntil: 'load', timeout: 45000 })
     try {
-      await page.waitForFunction((re) => new RegExp(re).test(document.body.innerText), { timeout: 20000 }, s.wait)
+      await page.waitForFunction((x) => document.body.innerText.toLowerCase().includes(x), { timeout: 15000 }, s.wait.toLowerCase())
     } catch {
-      console.log('· sin texto esperado en', s.name, mode)
+      missing++
+      console.log('! sin el texto esperado en', s.name, mode)
     }
     await sleep(2600) // splash + animaciones de entrada
-    await page.evaluate((y) => window.scrollTo(0, y), s.scroll)
-    await sleep(300)
     await page.screenshot({ path: join(OUT, `${s.name}-${mode}.png`) })
     console.log('✓', s.name, mode)
   }
-  await page.close()
 }
-await browser.close()
+try {
+  await Promise.all(['claro', 'noche'].map(capture))
+} finally {
+  await browser.close()
+}
+if (missing) process.exitCode = 1

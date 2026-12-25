@@ -236,7 +236,7 @@ export default function Lideres() {
                 shot="orar"
                 width={350}
                 caption="Orar ahora: un pedido por vez, sin apuro."
-                alt="Pantalla Orar ahora de la app: una sola ficha con el título de un pedido de oración y una línea de detalle, el avance «1 de 4» arriba y el botón Siguiente pedido abajo."
+                alt="Pantalla Orar ahora de la app: una sola ficha con el título de un pedido de oración y una línea de detalle, el avance «1 de 4» arriba y, abajo, el botón Seguir orando con las opciones de contar cómo sigue o marcarlo respondido."
               />
             }>
             Cualquiera puede compartir un pedido con el grupo y los demás tocan <b>«Orar»</b>.

@@ -14,12 +14,12 @@ export const BIBLIOTECA_CSS = `
   box-shadow:0 1px 2px rgba(0,0,0,.12), 0 8px 18px rgba(40,25,10,.14), var(--cover-ring)}
 .bb-cover-sp{flex:none; width:9%; height:100%; background:var(--sp)}
 .bb-cover::after{content:""; position:absolute; top:0; bottom:0; left:9%; width:1.5px; background:rgba(255,255,255,.12)}
-.bb-cover-in{display:flex; flex:1; min-width:0; flex-direction:column; padding:14% 12% 11%}
+.bb-cover-in{display:flex; flex:1; min-width:0; flex-direction:column; padding:14% 5% 11% 12%}
 .bb-cover-kind{font-weight:600; text-transform:uppercase; color:var(--acc); font-size:9px; letter-spacing:.18em; line-height:1.2}
-.bb-cover-title{margin-top:auto; font-family:var(--lk-serif); font-weight:500; font-size:21px; line-height:1.06; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:break-word}
+.bb-cover-title{margin-top:auto; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; font-weight:700; font-size:17px; line-height:1.06; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:break-word}
 @supports (width:1cqw){
   .bb-cover-kind{font-size:max(5.4cqw, 6.5px)}
-  .bb-cover-title{font-size:13.1cqw}
+  .bb-cover-title{font-size:10.8cqw}
 }
 
 /* ── Hero: la captura de la Biblioteca ── */

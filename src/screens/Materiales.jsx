@@ -24,7 +24,6 @@ import SectionLabel from '../components/SectionLabel.jsx'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 
 // Biblioteca (Hoy › Lecturas › Biblioteca): los materiales como una colección de
 // libros. "En tu estante" son los que estás leyendo (aparecen en Hoy), con su
@@ -354,7 +353,7 @@ function PreviewSheet({ slug, from, onClose }) {
       {sample && (
         <div className="card mt-4 p-4">
           <p className="eyebrow text-ink-soft">{t('library.sample')}</p>
-          <p className="mt-2 text-callout leading-snug text-ink" style={{ fontFamily: BRAND_SERIF }}>
+          <p className="mt-2 text-callout leading-snug text-ink">
             «{sample}»
           </p>
         </div>

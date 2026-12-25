@@ -432,7 +432,7 @@ export default function OrarAhora() {
               </p>
               <ul className="card divide-y divide-hairline">
                 {answeredHere.map((a) => (
-                  <li key={a.id}>
+                  <li key={a.id} className="row-host">
                     <div className="flex items-center">
                       <button
                         type="button"
@@ -441,7 +441,7 @@ export default function OrarAhora() {
                             state: { from: { to: '/oracion', label: t('nav.oracion') } },
                           })
                         }
-                        className="flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center py-2 pl-4 pr-2 text-left"
+                        className="row-main flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center py-2 pl-4 pr-2 text-left"
                       >
                         <span className="line-clamp-2 text-row font-medium leading-[1.3] text-ink">{a.title}</span>
                         <span className="mt-0.5 text-meta font-semibold text-accent-ink">{t('orar.done.tellAnswer')}</span>

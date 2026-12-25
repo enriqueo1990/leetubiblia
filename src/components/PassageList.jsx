@@ -1,11 +1,10 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment } from 'react'
 import { passageUrl } from '../lib/bible.js'
 import { bookLabel } from '../i18n/books.js'
-import { ensureBrandFont } from '../lib/brandFont.js'
 import { groupPassages } from '../lib/passageGroups.js'
 import { titleEm } from '../lib/titleWidth.js'
 
-// Los pasajes del día como protagonistas, en la serif de la marca.
+// Los pasajes del día como protagonistas, en la sans del sistema.
 //  - Un libro: es el título. Un capítulo solo va como cita («Génesis 8») y la cita
 //    lo abre en la Biblia; si son varios, cada uno es un botón al lado o debajo.
 //  - Varios libros: una lista pareja, el libro a la izquierda y sus capítulos en
@@ -16,9 +15,6 @@ import { titleEm } from '../lib/titleWidth.js'
 // capítulos son casillas parejas. `titleTransitionName`: nombra la cita para que viaje a su
 // renglón al marcar (solo si hay un único libro).
 export default function PassageList({ refs, locale, provider, externalHint, hero = false, titleTransitionName }) {
-  useEffect(() => {
-    ensureBrandFont()
-  }, [])
   const groups = groupPassages(refs, locale)
   const hinted = (label) => (externalHint ? `${label}. ${externalHint}` : label)
 

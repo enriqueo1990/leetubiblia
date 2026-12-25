@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import { PlusIcon, PeopleIcon, HeartIcon, PencilIcon, ChevronRight } from '../components/icons.jsx'
 import Segmented from '../components/Segmented.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -255,7 +254,7 @@ export default function Oracion() {
 
       {/* Orar ahora: el flujo principal de esta pantalla, y la única acción fuerte.
           Una tarjeta calma en el tinte del acento (no un botón más entre botones),
-          con el título en la serif de la marca: para que Oración no se vuelva un
+          con el título grande: para que Oración no se vuelva un
           inbox. */}
       {activeToPray > 0 && (
         <Link
@@ -264,7 +263,7 @@ export default function Oracion() {
           style={{ boxShadow: 'none' }}
         >
           <span className="min-w-0">
-            <span className="block text-detail font-medium leading-tight text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <span className="block text-detail font-bold leading-tight text-ink">
               {t('orar.cta')}
             </span>
             <span className="mt-1 block text-meta text-ink-soft">{t('orar.ctaToday', { count: forToday })}

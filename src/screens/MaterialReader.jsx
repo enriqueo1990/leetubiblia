@@ -27,8 +27,7 @@ import { excerpt } from '../lib/excerpt.js'
 import { ListIcon, ShareIcon, ChevronRight, CheckIcon } from '../components/icons.jsx'
 import BookCover from '../components/BookCover.jsx'
 import { bookAccentVars, materialTheme } from '../lib/materialTheme.js'
-import { BRAND_SERIF, ensureBrandFont } from '../lib/brandFont.js'
-import { paragraphs, splitDropCap } from '../lib/dropCap.js'
+import { paragraphs } from '../lib/paragraphs.js'
 import { useLocalDay } from '../hooks/useLocalDay.js'
 import { useReaderScale } from '../hooks/useReaderScale.js'
 import ReaderTextSheet from '../components/ReaderTextSheet.jsx'
@@ -47,7 +46,7 @@ import InlineError from '../components/InlineError.jsx'
 // reading_progress: es tu marcador personal del material, nada más.
 //
 // Diseño (mismo principio que Hoy): metadata callada, contenido protagonista, UNA
-// acción por estado. Se lee como un libro: sin ficha, en serif, con la tinta del
+// acción por estado. Se lee como un libro: sin ficha, con la tinta del
 // material en la ubicación, los ornamentos y la capitular. La barra es UNA fila
 // (‹ · acción · ›): las flechas no se mueven al cambiar de estado y la acción del
 // centro dice qué toca — marcar, volver al marcador, volver a empezar. En la
@@ -102,47 +101,29 @@ function BookOrnament({ className = '' }) {
   )
 }
 
-// Texto corrido de libro: un párrafo por bloque y capitular en el primero
-// (si `dropCap`). Los párrafos que traen su número ("6. Todo el consejo…", como
+// Texto corrido de libro: un párrafo por bloque. Los párrafos que traen su número ("6. Todo el consejo…", como
 // en la Confesión de 1689) lo llevan al margen, como en una edición impresa.
-function BookText({ text, size = 'md', dropCap = true, className = '' }) {
+function BookText({ text, size = 'md', className = '' }) {
   const paras = paragraphs(text).map((p) => {
     const m = p.match(/^(\d+)\.\s+([\s\S]*)$/)
     return m ? { num: m[1], text: m[2] } : { num: null, text: p }
   })
   const numbered = paras.some((p) => p.num)
-  const cap = dropCap ? splitDropCap(paras[0]?.text) : null
-  const body = (p, i) =>
-    i === 0 && cap ? (
-      <>
-        <span className="book-dropcap">
-          {cap.punct && <span className="book-dropcap-punct">{cap.punct}</span>}
-          {cap.letter}
-        </span>
-        {cap.rest}
-      </>
-    ) : (
-      p.text
-    )
   return (
     <div lang="es" className={`book-text book-text-${size} ${className}`}>
       {paras.map((p, i) =>
         numbered ? (
           <div key={i} className="book-num-row">
             <span className="book-num">{p.num}</span>
-            <p>{body(p, i)}</p>
+            <p>{p.text}</p>
           </div>
         ) : (
-          <p key={i}>{body(p, i)}</p>
+          <p key={i}>{p.text}</p>
         )
       )}
     </div>
   )
 }
-
-// Catecismos: la capitular solo cuando la respuesta da para envolverla (unos
-// cuatro renglones); en una de dos renglones se comería la respuesta.
-const CATECHISM_DROPCAP_MIN = 220
 
 // Una frase para compartir, no un párrafo: hasta ~3 oraciones.
 const PHRASE_MAX = 320
@@ -184,10 +165,6 @@ function Reader({ slug }) {
   const [textSheet, setTextSheet] = useState(false) // hoja "Aa": tamaño de la letra de lectura
   const readerScale = useReaderScale()
   useEffect(() => setPick(null), [n])
-  // La serif de libro (Newsreader) para la portada y el devocional.
-  useEffect(() => {
-    ensureBrandFont()
-  }, [])
   // La última marca de esta visita: { op: la operación guardada, at: ficha donde se
   // avisa, n: la que se leyó, before: { pos, readOn } }. `before` es lo que «Deshacer»
   // devuelve tal cual: lo que había en el servidor, si iba distinto que la pantalla.
@@ -333,7 +310,7 @@ function Reader({ slug }) {
   // Qué sigue, solo para quien viene de Hoy.
   const fromToday = from?.to === '/'
   const nextUp = fromToday ? nextMaterialToday(expectedShelf(user?.id, profile), slug) : null
-  // Todo material se lee como un libro (sin ficha, texto en serif), con tres
+  // Todo material se lee como un libro (sin ficha), con tres
   // formas según el género: el devocional (versículo como epígrafe, capitular,
   // firma), el catecismo (pregunta y respuesta; capitular solo si la respuesta
   // es larga) y la confesión (título del capítulo o artículo, capitular, párrafos
@@ -600,7 +577,6 @@ function Reader({ slug }) {
   const kicker = entry && (genre === 'confession' && entry.section ? entry.section : entryOfLabel(t, slug, entry.number, total, locale))
   const kickerSub = entry && genre !== 'devotional' && !entry.section ? entry.blockTitle : null
   const bodySize = genre === 'catechism' ? 'lg' : 'md'
-  const dropCap = genre !== 'catechism' || (entry?.answer.length ?? 0) >= CATECHISM_DROPCAP_MIN
   // "Volver a la pregunta 12" / "Volver al artículo 12" / "Volver a donde ibas"
   // (los materiales por 'item' no numeran igual que el marcador).
   const backToLabel = calendar ? null : t(`materialReader.backTo.${unit}`, { n: Math.min(pos, total) })
@@ -615,9 +591,6 @@ function Reader({ slug }) {
       className="book relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2"
       style={{ ...bookAccentVars(slug), '--reader-scale': readerScale.scale }}
     >
-      {/* Los devocionales llevan la luz de Hoy a su hora: la cálida de la mañana
-          (matutinas) o la de la noche (vespertinas), según `light` del tema. */}
-      {calendar && <div aria-hidden="true" className={`day-light ${th.light ?? 'morning'}`} />}
       {/* Header según el canon (como Hoy: navegación a la izquierda, acción a la
           derecha). La miga es BackLink: honesta con el origen (desde el catálogo
           vuelve a Materiales; desde Hoy, a Hoy). "Índice" abre la hoja de bloques
@@ -634,7 +607,6 @@ function Reader({ slug }) {
             onClick={() => setTextSheet(true)}
             aria-label={t('materialReader.textSize')}
             className="flex h-11 w-11 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink"
-            style={{ fontFamily: BRAND_SERIF }}
           >
             <span aria-hidden="true" className="text-label font-medium">
               A<span className="text-[1.125rem]">a</span>
@@ -710,7 +682,7 @@ function Reader({ slug }) {
           {/* La tapa grande, como al abrir un libro de la colección. */}
           <BookCover slug={slug} size="hero" meta={coverByline} className="mx-auto w-[196px]" />
           <div className="mt-7 text-center">
-            <h1 className="text-[1.75rem] font-medium leading-[1.1] tracking-[-0.01em] text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <h1 className="text-[1.75rem] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
               {content.name}
             </h1>
             {content.author && <p className="mt-1.5 text-body text-ink-soft">{content.author}</p>}
@@ -734,8 +706,8 @@ function Reader({ slug }) {
             <>
               <h1
                 lang="es"
-                className="mt-3.5 text-[1.5625rem] italic leading-[1.25] tracking-[-0.01em] text-ink"
-                style={{ fontFamily: BRAND_SERIF, fontWeight: 400, textWrap: 'balance' }}
+                className="mt-3.5 text-[1.5rem] leading-[1.25] tracking-[-0.01em] text-ink"
+                style={{ fontWeight: 600, textWrap: 'balance' }}
               >
                 {entry.question}
               </h1>
@@ -749,7 +721,7 @@ function Reader({ slug }) {
             <h1
               lang="es"
               className="mt-4 text-[1.625rem] leading-[1.22] tracking-[-0.01em] text-ink"
-              style={{ fontFamily: BRAND_SERIF, fontWeight: 600, textWrap: 'balance' }}
+              style={{ fontWeight: 700, textWrap: 'balance' }}
             >
               {entry.question}
             </h1>
@@ -757,7 +729,7 @@ function Reader({ slug }) {
             <h1
               lang="es"
               className="mt-3 text-screen leading-[1.15] tracking-[-0.015em] text-ink"
-              style={{ fontFamily: BRAND_SERIF, fontWeight: 500, textWrap: 'balance' }}
+              style={{ fontWeight: 700, textWrap: 'balance' }}
             >
               {stripRange(entry.question)}
             </h1>
@@ -808,14 +780,14 @@ function Reader({ slug }) {
             ))}
           </div>
         ) : (
-          <BookText text={entry.answer} size={bodySize} dropCap={dropCap} className="mt-6" />
+          <BookText text={entry.answer} size={bodySize} className="mt-6" />
         )}
 
         {content.author && (
           /* La firma al pie, como en el libro. Provisoria en texto: va a ser la
              firma manuscrita de Spurgeon (dominio público) cuando esté el escaneo. */
           <div className="mt-6 flex flex-col items-end pr-1">
-            <p className="text-detail italic leading-none text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <p className="text-detail font-semibold leading-none text-ink">
               {content.author}
             </p>
             <p className="mt-2 text-label font-bold uppercase tracking-[0.2em] text-ink-soft">

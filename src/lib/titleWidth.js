@@ -1,26 +1,28 @@
-// Cuánto mide un título en la serif de la marca, en em, sin medir el DOM: la suma
+// Cuánto mide un título en la sans del sistema, en em, sin medir el DOM: la suma
 // de los avances de cada letra. Con eso el CSS (.text-hero) elige el tamaño y
 // «Romanos» entra igual que «Job», aunque sus letras sean mucho más anchas.
 //
-// Avances de Newsreader 500 en su corte para títulos (opsz 72, el más ancho),
-// medidos en Chrome. Los acentos no cambian el avance. Si cambia la fuente, hay que
-// volver a medirlos, junto con tests/fixtures/title-widths.json.
+// Avances en negrita, medidos en Chrome: el mayor entre San Francisco (iPhone, Mac) y
+// Arial (referencia para Android y Windows, donde la sans del sistema es otra). Los
+// acentos no cambian el avance. Si cambia la fuente, hay que volver a medirlos, junto
+// con tests/fixtures/title-widths.json.
 const ADVANCE = {
-  ' ': 0.227, ',': 0.244, '-': 0.341, '–': 0.503, ':': 0.275, ';': 0.281,
-  A: 0.746, C: 0.715, D: 0.775, E: 0.69, F: 0.629, G: 0.777, H: 0.845, I: 0.369, J: 0.402, K: 0.785,
-  L: 0.637, M: 1.045, N: 0.783, O: 0.808, P: 0.651, R: 0.723, S: 0.578, T: 0.737, Z: 0.668,
-  a: 0.526, b: 0.595, c: 0.481, d: 0.608, e: 0.503, f: 0.338, g: 0.529, h: 0.605, i: 0.291, k: 0.588,
-  l: 0.285, m: 0.901, n: 0.613, o: 0.577, p: 0.608, q: 0.593, r: 0.428, s: 0.431, t: 0.386, u: 0.593,
-  v: 0.579, w: 0.812, x: 0.571, y: 0.568, z: 0.488,
+  ' ': 0.278, ',': 0.278, '-': 0.441, '–': 0.576, ':': 0.333, ';': 0.333,
+  A: 0.722, B: 0.722, C: 0.722, D: 0.722, E: 0.667, F: 0.611, G: 0.778, H: 0.729, I: 0.278,
+  J: 0.558, K: 0.722, L: 0.611, M: 0.861, N: 0.722, O: 0.778, P: 0.667, Q: 0.778, R: 0.722,
+  S: 0.667, T: 0.611, U: 0.722, V: 0.678, W: 0.965, X: 0.686, Y: 0.667, Z: 0.631,
+  a: 0.556, b: 0.611, c: 0.556, d: 0.611, e: 0.556, f: 0.356, g: 0.611, h: 0.611, i: 0.278,
+  j: 0.278, k: 0.556, l: 0.278, m: 0.889, n: 0.611, o: 0.611, p: 0.611, q: 0.611, r: 0.389,
+  s: 0.556, t: 0.355, u: 0.611, v: 0.556, w: 0.79, x: 0.556, y: 0.556, z: 0.505,
 }
-const DIGIT = 0.62
+const DIGIT = 0.656
 const OTHER = 0.8 // una letra que no está en la tabla: mejor de más que salirse
 
 export const TRACKING = -0.035 // el letter-spacing de .text-hero
 const MARGIN = 1.02 // kerning y redondeos
 
 // Más largo que esto en un renglón quedaría chico: el capítulo baja al siguiente.
-const MAX_LINE = 8.5
+const MAX_LINE = 9
 
 export function textEm(text) {
   let em = 0

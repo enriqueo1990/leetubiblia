@@ -400,33 +400,6 @@
   animation: moment-in var(--dur-moment) var(--ease-out) backwards;
 }
 
-/* La luz de Hoy según la hora (ver lib/dayLight.js): un resplandor apenas
-   perceptible arriba de la pantalla, cálido a la mañana, dorado a la tarde,
-   ámbar tenue a la noche. Detrás del contenido y sin interacción. */
-.day-light {
-  position: absolute;
-  left: -24px;
-  right: -24px;
-  top: -140px;
-  height: 440px;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(110% 80% at 88% 0%, var(--glow-warm), transparent 62%),
-    radial-gradient(80% 60% at 0% 0%, var(--glow-cool), transparent 58%);
-}
-.day-light.morning { --glow-warm: rgba(236, 198, 150, 0.5); --glow-cool: rgba(206, 222, 232, 0.45); }
-.day-light.afternoon { --glow-warm: rgba(234, 206, 160, 0.36); --glow-cool: rgba(232, 214, 190, 0.24); }
-.day-light.night { --glow-warm: rgba(196, 150, 110, 0.22); --glow-cool: rgba(150, 160, 190, 0.18); }
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .day-light.morning { --glow-warm: rgba(214, 160, 100, 0.18); --glow-cool: rgba(110, 130, 150, 0.16); }
-  :root:not(.light) .day-light.afternoon { --glow-warm: rgba(214, 170, 110, 0.15); --glow-cool: rgba(150, 120, 90, 0.12); }
-  :root:not(.light) .day-light.night { --glow-warm: rgba(201, 152, 92, 0.2); --glow-cool: rgba(70, 82, 110, 0.24); }
-}
-:root.dark .day-light.morning { --glow-warm: rgba(214, 160, 100, 0.18); --glow-cool: rgba(110, 130, 150, 0.16); }
-:root.dark .day-light.afternoon { --glow-warm: rgba(214, 170, 110, 0.15); --glow-cool: rgba(150, 120, 90, 0.12); }
-:root.dark .day-light.night { --glow-warm: rgba(201, 152, 92, 0.2); --glow-cool: rgba(70, 82, 110, 0.24); }
-
 /* "Mi tiempo" · prepararse: un círculo que respira lento (4 s entrar, 4 s
    salir), para acompañar una respiración honda. Quieto con reduced-motion. */
 .breathe {
@@ -500,6 +473,10 @@
   .today-pages { inset: auto 0 0 14px; border-bottom-right-radius: 22px; }
 }
 
+/* La misma tapa como objeto suelto, con sus cuatro bordes (Progreso). */
+.today-cover.closed { inset: 0; border-radius: 10px 22px 22px 10px; overflow: hidden; }
+.today-cover.closed .today-pages { inset: auto 0 0 14px; }
+
 /* Marcar la lectura: de abierta a su renglón. Los cuadros cambian de tamaño sin
    estirar lo que tienen adentro; la barra de pestañas queda por encima. */
 ::view-transition-group(today-cover),
@@ -533,13 +510,11 @@
 .vt-today .tabbar-slide { view-transition-name: today-tabs; }
 
 @layer components {
-  /* Tipografía protagonista: referencia del día, en la serif de la marca
-     (Newsreader, la de las portadas): el corazón de la app con voz de libro.
-     Hasta que carga, Georgia ocupa su lugar sin saltos grandes. */
+  /* Tipografía protagonista: referencia del día, en la
+     sans del sistema, bien firme (sin serif en la app desde 2026-12-25). */
   .text-display {
-    font-family: "Newsreader", Georgia, "Times New Roman", serif;
     font-size: 2.375rem;
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: -0.4px;
     line-height: 1.2;
   }
@@ -549,9 +524,8 @@
      crecen con la letra de la app. tests/title-width.test.mjs lee estos números. */
   .text-hero {
     --hero-room: calc(min(100vw, 600px) - 3rem);
-    font-family: "Newsreader", Georgia, "Times New Roman", serif;
     font-size: min(clamp(4rem, 24vw, 6.25rem), calc(var(--hero-room) / var(--hero-em, 6)));
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: -0.035em;
     line-height: 1;
   }
@@ -563,18 +537,16 @@
      para que Hoy entre en una pantalla (como el título grande de iOS, que se
      achica cuando es largo). */
   .text-display-sm {
-    font-family: "Newsreader", Georgia, "Times New Roman", serif;
     font-size: clamp(1.9375rem, 8.6vw, 2.125rem);
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: -0.3px;
     line-height: 1.2;
   }
 
   /* Tres libros o más: cada uno es una fila de la lista del día. */
   .text-display-row {
-    font-family: "Newsreader", Georgia, "Times New Roman", serif;
     font-size: 1.5625rem;
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: -0.2px;
     line-height: 1.15;
   }
@@ -762,18 +734,43 @@
     }
     a.card:hover,
     button.card:hover:not(:disabled) {
-      background-color: color-mix(in srgb, var(--surface) 60%, var(--surface-alt));
+      background-color: var(--surface-alt);
     }
-    .app-main a:hover:not(.btn):not(.card):not(:active):not(.hover-row, .on-cover *),
-    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']):not(.hover-row, .on-cover *) {
+    /* «Orar ahora» conserva su celeste, apenas más intenso. */
+    .card[class~='bg-accent-tint']:hover {
+      background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+    .app-main a:hover:not(.btn):not(.card):not(:active):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .on-cover *, :has(> .book-cover)),
+    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .on-cover *, :has(> .book-cover)) {
       opacity: 0.75;
     }
-    /* Una fila se ilumina entera; atenuarla la haría parecer deshabilitada. */
-    .hover-row {
+    /* Una fila de tarjeta se ilumina entera, de borde a borde; atenuarla la haría
+       parecer deshabilitada. Si al lado tiene otro botón (pedidos), el renglón es
+       .row-host y su acción principal .row-main. */
+    .card :is(a, button)[class~='w-full']:is([class~='px-4'], [class~='pr-4']),
+    .card[class~='divide-y'] > :is(a, button),
+    .card[class~='divide-y'] > li > :is(a, button),
+    .row-host {
       transition: background-color var(--dur-fast);
     }
-    .hover-row:hover {
+    .card :is(a, button)[class~='w-full']:is([class~='px-4'], [class~='pr-4']):hover:not(:disabled),
+    .card[class~='divide-y'] > :is(a, button):hover:not(:disabled),
+    .card[class~='divide-y'] > li > :is(a, button):hover:not(:disabled),
+    .row-host:has(.row-main:hover) {
       background-color: var(--surface-alt);
+    }
+    .card[class~='divide-y'] {
+      overflow: hidden;
+    }
+    .card[class~='divide-y'] :is(a, button):focus-visible {
+      outline-offset: -2px;
+    }
+    /* Las portadas se asoman del estante. */
+    .book-cover {
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+    :is(a, button):hover > .book-cover {
+      transform: translateY(-3px);
     }
     /* Sobre la tapa el papel claro taparía la letra blanca: ahí todo se aclara
        con blanco translúcido, y los enlaces de texto se subrayan. */
@@ -901,10 +898,9 @@
 }
 :root.dark .book { --book-acc: var(--book-acc-dark); }
 
-/* Texto corrido de libro: Newsreader, cuerpo generoso, renglones aireados.
+/* Texto corrido de libro: cuerpo generoso, renglones aireados.
    --reader-scale: el tamaño de lectura elegido en «Aa» (useReaderScale). */
 .book-text {
-  font-family: "Newsreader", Georgia, "Times New Roman", serif;
   font-size: calc(1.1875rem * var(--reader-scale, 1));
   line-height: 1.6;
   color: var(--text-primary);
@@ -917,22 +913,7 @@
 .book-text p { white-space: pre-line; }
 .book-text p + p { margin-top: 1em; }
 
-/* Capitular de tres renglones (la puntuación de apertura va chica, pegada). */
-.book-dropcap {
-  float: left;
-  margin: 0.09em 0.12em 0 0;
-  font-weight: 500;
-  font-size: 4.6em;
-  line-height: 0.8;
-  color: var(--book-acc);
-}
-.book-dropcap-punct {
-  font-size: 0.38em;
-  vertical-align: top;
-  margin-right: 0.04em;
-}
 .book-text.book-text-sm { font-size: calc(1.0625rem * var(--reader-scale, 1)); }
-.book-text-sm .book-dropcap { font-size: 3.7em; }
 /* Respuestas de catecismo: un punto más grandes (se leen para retenerlas). */
 .book-text.book-text-lg { font-size: calc(1.25rem * var(--reader-scale, 1)); line-height: 1.55; }
 

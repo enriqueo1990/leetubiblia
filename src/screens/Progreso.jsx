@@ -120,24 +120,27 @@ export default function Progreso() {
 
   const journey =
     totalDays > 0 || finishedPlans.length > 0 ? (
-      <section>
-        <SectionLabel className="mt-5 mb-0">{t('progreso.recorrido.title')}</SectionLabel>
-        <div className="card mt-3 p-4">
-          <p className="stat-num text-[2.75rem] font-bold leading-none text-accent-ink">
-            <CountTick value={totalDays} />
-          </p>
-          <p className="mt-1.5 text-body text-ink-soft">{t('recorrido.daysInWord', { count: totalDays })}</p>
-          {sideStats.length > 0 && (
-            <div className="mt-4 flex gap-4 border-t border-hairline pt-3">
-              {sideStats.map(([value, label]) => (
-                <div key={label} className="min-w-0 flex-1">
-                  <p className="stat-num text-section font-semibold text-ink">{value}</p>
-                  <p className="text-label leading-tight text-ink-soft">{label}</p>
-                </div>
-              ))}
-            </div>
-          )}
+      // Lo caminado va sobre la tapa, como la lectura en Hoy: es lo único que pesa.
+      <section className="on-cover relative isolate mt-5 px-5 pb-8 pt-6 lg:px-7" aria-labelledby="recorrido">
+        <div aria-hidden="true" className="today-cover closed">
+          <div className="today-pages" />
         </div>
+        <h2 id="recorrido" className="sr-only">{t('progreso.recorrido.title')}</h2>
+        <p className="flex flex-wrap items-baseline gap-x-3 text-ink">
+          <span className="text-[5rem] font-bold leading-none tracking-[-0.04em]">
+            <CountTick value={totalDays} />
+          </span>
+          <span className="text-[1.375rem] font-semibold leading-snug">{t('recorrido.daysInWord', { count: totalDays })}</span>
+        </p>
+        {sideStats.length > 0 && (
+          <ul className="mt-4 space-y-1 border-t border-hairline pt-3">
+            {sideStats.map(([value, label]) => (
+              <li key={label} className="text-body text-ink-soft">
+                <span className="font-semibold tabular-nums text-ink">{value}</span> {label}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     ) : null
 

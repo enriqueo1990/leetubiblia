@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { DEMO_CSS } from './demoStyles.js'
 import { PS_CSS } from './phoneShotStyles.js'
 import { GearIcon } from '../components/icons.jsx'
@@ -60,13 +59,6 @@ const IconChev = () => (
     <path d="M9 5l7 7-7 7" />
   </svg>
 )
-const IconSliders = () => (
-  <Svg>
-    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-    <circle cx="16" cy="7" r="2" />
-    <circle cx="8" cy="17" r="2" />
-  </Svg>
-)
 const IconPlus = () => (
   <Svg>
     <path d="M12 5v14M5 12h14" />
@@ -107,12 +99,12 @@ function Tabs({ on }) {
 // `caption` lo que lee quien mira (una frase corta de lo que muestra). `tab` marca la
 // pestaña activa (omitirlo = sin barra de pestañas, como el modo foco de Orar ahora).
 // `width` fija el ancho máximo en px (el teléfono escala entero, todo va en --u).
-function DemoFrame({ alt, caption, time = '7:12', tab, width = 340, children }) {
+function DemoFrame({ alt, caption, time = '7:12', tab, width = 340, cover = false, children }) {
   return (
     <figure className="in-demo in-static in-demo-fig" style={{ '--demo-w': `${width}px` }}>
       <div className="in-phone" role="img" aria-label={`Demo con datos de ejemplo. ${alt}`}>
         <div className="in-screen">
-          <div className="in-sc">
+          <div className={cover ? 'in-sc in-sc-cov' : 'in-sc'}>
             <div className="in-sc-status" aria-hidden="true">
               <span>{time}</span>
               <i />
@@ -132,78 +124,47 @@ function DemoFrame({ alt, caption, time = '7:12', tab, width = 340, children }) 
 
 // ── Hoy ────────────────────────────────────────────────────────────────
 
-// Los pasajes del día en la serif de la marca: la cita y, si son varios
-// capítulos, el libro con un botón por cada uno (PassageList). Son referencias: el texto queda en la Biblia de papel.
-function Passages({ refs }) {
+// La lectura abierta sobre la tapa (Hoy.jsx): de borde a borde, con el saludo, la cita,
+// una casilla por capítulo, el botón y la cinta en el canto de las hojas. `at`: dónde
+// cae la cinta (0–1), como ribbonPlaces. Solo referencias: el texto queda en la Biblia
+// de papel.
+function CoverReading({ plan, day, book, chapters, at }) {
   return (
-    <div className="in-sc-pass">
-      {refs.map(([book, ...chapters]) => (
-        <Fragment key={book}>
-          <p>
-            {book}
-            {chapters.length === 1 && ` ${chapters[0]}`}
-          </p>
-          {chapters.length > 1 && (
-            <div className="in-sc-chs">
-              {chapters.map((n) => (
-                <span key={n}>{n}</span>
-              ))}
-            </div>
-          )}
-        </Fragment>
-      ))}
-    </div>
-  )
-}
-
-function ReadingCard({ plan, day, refs, hint }) {
-  return (
-    <div className="in-sc-card">
+    <div className="in-sc-tapa">
+      <div className="in-sc-greet">
+        <span>Buen día, Lucía</span>
+        <GearIcon />
+      </div>
       <div className="in-sc-plan">
         {plan} · Día {day}
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <IconChev />
       </div>
-      <Passages refs={refs} />
-      {hint && <p className="in-sc-hint">{hint}</p>}
-    </div>
-  )
-}
-
-function Greeting() {
-  return (
-    <div className="in-sc-greet">
-      <span>Buen día, Lucía</span>
-      <IconSliders />
-    </div>
-  )
-}
-
-function MarkBar() {
-  return (
-    <div className="in-sc-bar">
-      <div className="in-btn-mark">
-        <span className="in-b-before">Marcar como leído</span>
+      <p className="in-sc-book">{book}</p>
+      <div className="in-sc-cells">
+        {chapters.map((n) => (
+          <span key={n}>{n}</span>
+        ))}
+      </div>
+      <div className="in-sc-markbtn">Marcar como leído</div>
+      <div className="in-sc-hojas" aria-hidden="true">
+        <i style={{ left: `calc(20*var(--u) + (100% - 58*var(--u)) * ${at})` }} />
       </div>
     </div>
   )
 }
 
-// Fila de un grupo en «También hoy»: ícono y nombre, los pasajes debajo y a la
-// derecha el día del plan del grupo (TodayExtraRows).
-function GroupRow({ name, refs, meta }) {
+// Fila de un grupo en «También hoy»: su ícono, el nombre y, debajo, los pasajes y el
+// día del plan (TodayExtraRows).
+function GroupRow({ name, meta }) {
   return (
-    <div className="in-sc-row in-sc-grow">
-      <span>
-        <b>
-          <IconPeople />
-          {name}
-        </b>
-        <small>{refs}</small>
+    <div className="in-sc-row in-sc-mrow">
+      <span className="in-sc-gico" aria-hidden="true">
+        <IconPeople />
       </span>
-      <span className="in-sc-meta">{meta}</span>
-      <IconChev />
+      <span>
+        <b>{name}</b>
+        <small>{meta}</small>
+      </span>
     </div>
   )
 }
@@ -227,26 +188,22 @@ export function HoyConGruposDemo({ width }) {
     <DemoFrame
       width={width}
       tab={0}
+      cover
       caption="Hoy: tu lectura y, debajo, la de cada grupo."
-      alt="Pantalla Hoy: arriba tu lectura personal, los capítulos 8 a 11 de Génesis, y debajo, en «También hoy», la lectura de dos grupos con el día de su plan y un material de la Biblioteca."
+      alt="Pantalla Hoy: arriba, sobre una tapa azul, tu lectura personal, los capítulos 8 a 11 de Génesis, con el botón Marcar como leído; debajo, en «También hoy», la lectura de dos grupos con el día de su plan y un material de la Biblioteca."
     >
       <div className="in-sc-body in-fade">
-        <Greeting />
-        <ReadingCard
-          plan="Cronológico"
-          day={14}
-          refs={[['Génesis', 8, 9, 10, 11]]}
-        />
-        <div className="in-sc-extras">
-          <p className="in-sc-label">También hoy</p>
-          <div className="in-sc-rows">
-            <GroupRow name="Grupo de los martes" refs="Proverbios 3" meta="Día 3 de 31" />
-            <GroupRow name="Jóvenes" refs="Marcos 4" meta="Día 4 de 16" />
-            <MaterialRow slug="heidelberg" name="Catecismo de Heidelberg" meta="Pregunta 28 de 129" />
-          </div>
+        <CoverReading plan="Cronológico" day={14} book="Génesis" chapters={[8, 9, 10, 11]} at={0.01} />
+        <div className="in-sc-sec in-sc-also">
+          <p className="in-sc-sl">También hoy</p>
+          <span className="in-sc-act">Biblioteca ›</span>
+        </div>
+        <div className="in-sc-rows">
+          <GroupRow name="Grupo de los martes" meta="Proverbios 3 · Día 3" />
+          <GroupRow name="Jóvenes" meta="Marcos 4 · Día 4" />
+          <MaterialRow slug="heidelberg" name="Catecismo de Heidelberg" meta="Pregunta 28 de 129" />
         </div>
       </div>
-      <MarkBar />
     </DemoFrame>
   )
 }
@@ -318,29 +275,18 @@ export function SalaGrupoDemo({ width }) {
           </span>
         </div>
         <div className="in-sc-c">
-          <div>
-            <div className="in-sc-pr">
-              <p className="in-sc-pt">Sabiduría para una decisión importante</p>
-              <p className="in-sc-pd">Se viene un cambio en el trabajo y no sé qué camino tomar.</p>
-              <div className="in-sc-pf">
-                <span>
-                  Mateo ·
-                  <Avatars initials={['S', 'T']} />2 orando
-                </span>
-                <span className="in-sc-pill">Orar</span>
-              </div>
+          {[
+            ['Sabiduría para una decisión importante', '4 nov · Mateo · 2 orando'],
+            ['Salud de mi mamá', '2 nov · Sofía'],
+          ].map(([title, meta]) => (
+            <div key={title} className="in-sc-pr">
+              <span>
+                <b>{title}</b>
+                <small>{meta}</small>
+              </span>
+              <span className="in-sc-pill">Orar</span>
             </div>
-          </div>
-          <div>
-            <div className="in-sc-pr">
-              <p className="in-sc-pt">Salud de mi mamá</p>
-              <p className="in-sc-pd">Esta semana le hacen unos estudios.</p>
-              <div className="in-sc-pf">
-                <span>Sofía · nadie todavía</span>
-                <span className="in-sc-pill">Orar</span>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </DemoFrame>

@@ -130,7 +130,7 @@ export default function Info() {
               width={310}
               className="in-enter in-enter-2"
               caption="Hoy: lo que toca leer, solo en referencias."
-              alt="Pantalla Hoy de la app: el plan Cronológico en el día 14, con las referencias Job 38 y Job 39 en letra grande, dos catecismos de la Biblioteca en «También hoy» y el botón Marcar como leído."
+              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca."
             />
           </div>
         </section>
@@ -189,8 +189,8 @@ export default function Info() {
               <PhoneShot
                 shot="progreso"
                 width={300}
-                caption="Progreso: tu racha y las últimas cinco semanas."
-                alt="Pantalla Progreso de la app: 13 días de racha, 3 % del plan completado y un calendario de las últimas cinco semanas con los días leídos pintados y los demás en blanco."
+                caption="Progreso: tus días en la Palabra, tu plan y tu racha."
+                alt="Pantalla Progreso de la app: 13 días en la Palabra sobre una tapa azul, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
               />
             </div>
           </div>

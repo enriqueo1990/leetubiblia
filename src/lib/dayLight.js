@@ -1,7 +1,5 @@
-// La luz de Hoy según la hora (puro): un resplandor muy suave arriba de la
-// pantalla y el saludo que lo acompaña. Es el único detalle de la app que cambia
-// con el reloj, y es a propósito: abrir Hoy a la mañana no se siente igual que
-// a la noche, como una habitación con la luz que entra por la ventana.
+// El saludo de Hoy según la hora (puro). El resplandor que lo acompañaba se sacó en
+// diciembre de 2026: el fondo es papel liso en toda la app.
 //   mañana  05–12 · "Buen día"
 //   tarde   12–20 · "Buenas tardes"
 //   noche   20–05 · "Buenas noches"

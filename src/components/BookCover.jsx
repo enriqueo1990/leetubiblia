@@ -1,22 +1,17 @@
-import { useEffect } from 'react'
 import { usePreferences } from '../lib/preferences.jsx'
 import { materialTheme } from '../lib/materialTheme.js'
-import { BRAND_SERIF, ensureBrandFont } from '../lib/brandFont.js'
 import { MOTIFS, RING } from './coverMotifs.js'
 
 // Tapa de un material, como un libro de una colección: su color, el lomo más
-// oscuro a la izquierda, el tipo arriba ("Catecismo") y el título en Newsreader.
+// oscuro a la izquierda, el tipo arriba ("Catecismo") y el título en negrita.
 // La misma identidad que la imagen que se comparte, para que se reconozcan.
 // size: 'hero' (la portada al abrir el libro en el lector: marco fino, el
-// emblema de la obra, y `meta` como pie en itálica), 'lg' (estante, con el
+// emblema de la obra, y `meta` como pie), 'lg' (estante, con el
 // emblema, el año y la cantidad), 'sm' (para agregar, también con el emblema), 'xs' (la ficha de Hoy: solo el título,
 // chico), 'thumb' (solo color y lomo).
 export default function BookCover({ slug, size = 'lg', meta = null, className = '', style = null }) {
   const { t } = usePreferences()
   const th = materialTheme(slug)
-  useEffect(() => {
-    if (size !== 'thumb') ensureBrandFont()
-  }, [size])
 
   if (size === 'hero') return <HeroCover th={th} meta={meta} kind={th.kind ? t(`library.kind.${th.kind}`) : null} className={className} style={style} />
 
@@ -26,7 +21,7 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
 
   return (
     <div
-      className={`relative flex overflow-hidden ${className}`}
+      className={`relative flex overflow-hidden ${size === 'thumb' ? '' : 'book-cover'} ${className}`}
       // Las medidas del texto van en % del ancho (container query): la misma tapa
       // sirve en el estante de dos o tres columnas y en la vista previa, y la
       // palabra más larga del título ("Westminster", "Confesiones") nunca se corta.
@@ -39,7 +34,7 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
         <span
           lang="es"
           className="flex min-w-0 flex-1 items-end px-[10%] pb-[12%]"
-          style={{ fontFamily: BRAND_SERIF, fontWeight: 500, fontSize: 8.5, lineHeight: 1.08, hyphens: 'auto', overflowWrap: 'break-word' }}
+          style={{ fontWeight: 700, fontSize: 8.5, lineHeight: 1.08, hyphens: 'auto', overflowWrap: 'break-word' }}
         >
           {th.title}
         </span>
@@ -62,8 +57,7 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
           <span
             className="mt-auto"
             style={{
-              fontFamily: BRAND_SERIF,
-              fontWeight: 500,
+              fontWeight: 700,
               fontSize: `${titleCqi(th.title, lg ? 12.7 : 14.3)}cqi`,
               lineHeight: 1.06,
               letterSpacing: '-0.015em',
@@ -84,10 +78,10 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
 }
 
 // Tamaño del título en % del ancho de la tapa: el de base, salvo que la palabra
-// más larga no entre en el ancho útil (≈ 66 % de la tapa, en Newsreader).
+// más larga no entre en el ancho útil (≈ 66 % de la tapa, en negrita).
 function titleCqi(title, base) {
   const longest = Math.max(...String(title).split(/\s+/).map((w) => w.length))
-  return Math.min(base, 138 / longest)
+  return Math.min(base, 126 / longest)
 }
 
 // La tapa grande del lector: la misma identidad que en el estante, con el
@@ -127,12 +121,12 @@ function HeroCover({ th, meta, kind, className, style }) {
         )}
         <span
           className="mt-auto"
-          style={{ fontFamily: BRAND_SERIF, fontWeight: 500, fontSize: '14.5cqi', lineHeight: 1.02, letterSpacing: '-0.01em', textWrap: 'balance' }}
+          style={{ fontWeight: 700, fontSize: '14.5cqi', lineHeight: 1.02, letterSpacing: '-0.01em', textWrap: 'balance' }}
         >
           {th.title}
         </span>
         {meta && (
-          <span className="mt-[6%]" style={{ fontFamily: BRAND_SERIF, fontStyle: 'italic', fontSize: '6.4cqi', color: th.soft }}>
+          <span className="mt-[6%]" style={{ fontSize: '6.4cqi', color: th.soft }}>
             {meta}
           </span>
         )}

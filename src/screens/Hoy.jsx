@@ -33,7 +33,6 @@ import PassageList from '../components/PassageList.jsx'
 import { BookIcon, CameraIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
 import { useLocalDay, useModalOpen } from '../hooks/useLocalDay.js'
@@ -592,7 +591,7 @@ export default function Hoy() {
     !reflectionsEnabled || note === undefined
       ? null
       : note
-        ? { key: 'note', done: true, serif: true, title: note.body, a11yLabel: t('hoy.day.noteA11y'), describeTitle: true, onClick: () => setReflectOpen(true) }
+        ? { key: 'note', done: true, quote: true, title: note.body, a11yLabel: t('hoy.day.noteA11y'), describeTitle: true, onClick: () => setReflectOpen(true) }
         : noteEditable
           ? { key: 'note', done: false, title: t('hoy.day.noteTodo'), onClick: () => setReflectOpen(true) }
           : null
@@ -838,8 +837,8 @@ export default function Hoy() {
                     <span className="block text-row font-medium leading-snug text-ink">{t('hoy.read')}</span>
                   ) : (
                     <span
-                      className="block w-fit text-[1.3125rem] font-medium leading-snug text-ink"
-                      style={{ fontFamily: BRAND_SERIF, viewTransitionName: morphing ? 'today-title' : undefined }}
+                      className="block w-fit text-[1.25rem] font-bold tracking-[-0.01em] leading-snug text-ink"
+                      style={{ viewTransitionName: morphing ? 'today-title' : undefined }}
                     >
                       <span className="sr-only">{t('hoy.read')}: </span>
                       {passageSummary(refsShown, locale)}
@@ -1057,7 +1056,7 @@ export default function Hoy() {
                   // también se despide (nota y oración siguen como invitaciones).
                   !viewingAhead && !breathing ? (
                     <>
-                      <span className="font-medium text-accent-ink" style={{ fontFamily: BRAND_SERIF }}>
+                      <span className="font-bold text-accent-ink">
                         ✦ {totalDays} {t('myTime.done.days', { count: totalDays })}
                       </span>
                       <span className="text-ink-soft"> · {t('myTime.done.bye')}</span>

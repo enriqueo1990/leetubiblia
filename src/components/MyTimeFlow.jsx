@@ -5,8 +5,6 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { addIntercession, getPrayerDeck, markPrayerReviewed } from '../lib/db.js'
 import { myTimeSteps } from '../lib/myTime.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
-import { dayPeriod } from '../lib/dayLight.js'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import PassageList from './PassageList.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { inputStyle } from './formStyles.js'
@@ -57,7 +55,6 @@ export default function MyTimeFlow({
   const [pi, setPi] = useState(0)
   const [prayedFor, setPrayedFor] = useState(null)
   const [time] = useState(() => new Date().toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }))
-  const period = dayPeriod()
   const panelRef = useRef(null)
   useDialogFocus(panelRef)
   // Cada paso lleva el foco a su título (tabIndex -1), así el lector de pantalla
@@ -182,9 +179,8 @@ export default function MyTimeFlow({
       {label}
     </button>
   )
-  const serif = { fontFamily: BRAND_SERIF }
   const title = (text) => (
-    <h2 data-step-title className="mt-3.5 text-[2.25rem] font-medium leading-[1.12] tracking-[-0.02em] text-ink outline-none" style={serif}>
+    <h2 data-step-title className="mt-3.5 text-[2.125rem] font-bold leading-[1.12] tracking-[-0.02em] text-ink outline-none">
       {text}
     </h2>
   )
@@ -231,7 +227,7 @@ export default function MyTimeFlow({
           placeholder={t('myTime.note.placeholder')}
           aria-label={t('myTime.note.title')}
           className="mt-6 w-full resize-none rounded-card p-4 text-[1.125rem] leading-relaxed text-ink outline-none"
-          style={{ ...serif, ...inputStyle }}
+          style={inputStyle}
         />
       </>
     )
@@ -278,7 +274,7 @@ export default function MyTimeFlow({
     content = (
       <div className="text-center">
         {kicker(t('myTime.done.kicker'))}
-        <p className="mt-5 text-[6rem] font-medium leading-none tabular-nums text-accent-ink" style={{ ...serif }}>
+        <p className="mt-5 text-[6rem] font-bold tracking-[-0.04em] leading-none tabular-nums text-accent-ink">
           {daysRead}
         </p>
         {title(t('myTime.done.days', { count: daysRead }))}
@@ -311,7 +307,6 @@ export default function MyTimeFlow({
       className="fixed inset-0 z-50 isolate flex flex-col overflow-y-auto outline-none bg-app"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div aria-hidden="true" className={`day-light ${period}`} style={{ left: 0, right: 0 }} />
       <div className="mx-auto flex w-full max-w-content flex-1 flex-col px-6 pb-6 pt-4">
         {/* Tres lugares fijos: volver, el avance y cerrar. El que no aplica guarda
             su ancho sin verse, así nada se corre de un paso a otro. */}

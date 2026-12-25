@@ -1,10 +1,9 @@
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import { CheckIcon, RowChevron } from './icons.jsx'
 
 // "Tu día": lo que sigue después de leer, en una sola tarjeta con filas. Cada
 // fila es una invitación, no una obligación: sin marcas de "te faltó". Una fila
 // hecha lleva el círculo lleno; una pendiente, el círculo vacío y un chevron.
-// `rows`: [{ key, done, title, sub, serif, onClick, a11yLabel, describeTitle }].
+// `rows`: [{ key, done, title, sub, quote, onClick, a11yLabel, describeTitle }].
 // `a11yLabel` es lo que dice el lector de pantalla de una fila tocable (qué
 // hace al tocarla); con `describeTitle` el texto visible queda como descripción
 // (útil cuando es largo, como una nota). Sin onClick la fila es
@@ -38,11 +37,10 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
               </span>
             )}
             <span className="min-w-0 flex-1">
-              {row.serif ? (
+              {row.quote ? (
                 <span
                   id={row.describeTitle ? `today-row-${row.key}-title` : undefined}
-                  className="line-clamp-2 text-callout italic leading-snug text-ink"
-                  style={{ fontFamily: BRAND_SERIF }}
+                  className="line-clamp-2 text-callout leading-snug text-ink"
                 >
                   {row.title}
                 </span>
@@ -66,7 +64,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
             onClick={row.onClick}
             aria-label={row.a11yLabel}
             aria-describedby={row.a11yLabel && row.describeTitle ? `today-row-${row.key}-title` : undefined}
-            className={`hover-row ${cls} min-h-[60px]`}
+            className={`${cls} min-h-[60px]`}
           >
             {inner}
           </button>

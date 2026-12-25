@@ -12,7 +12,6 @@ import {
 } from '../lib/db.js'
 import { passageLine } from '../lib/passageLine.js'
 import { mergePage, nextPage } from '../lib/loadMore.js'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 import { planName } from '../lib/planLabels.js'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -22,7 +21,7 @@ import { PencilIcon } from '../components/icons.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 // "Mi camino" — diario de reflexiones del usuario (Feature 1). Se renderiza dentro
-// de Progreso (segmento "Mi camino"). Un diario: por mes, las palabras en la serif
+// de Progreso (segmento "Mi camino"). Un diario: por mes, las palabras
 // y debajo los pasajes que se leyeron. Las notas de hoy se editan/borran; las
 // pasadas quedan selladas (solo lectura). Cross-plan, más recientes primero.
 const PAGE = 30
@@ -138,7 +137,6 @@ export default function Diario() {
                   </span>
                   <span
                     className="mt-1 block whitespace-pre-line break-words text-[1.1875rem] leading-relaxed text-ink"
-                    style={{ fontFamily: BRAND_SERIF }}
                   >
                     {e.body}
                   </span>

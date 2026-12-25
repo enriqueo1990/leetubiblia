@@ -44,7 +44,7 @@ const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si te atrasás, la app te lo dice sin culpa y podés reprogramar.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
-  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tu racha, el porcentaje completado y un mapa de las últimas cinco semanas. Para acomodar lo que ya leíste, usá «¿En qué día vas?» en Ajustes.' },
+  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días en la Palabra, cuánto llevás del plan y un mapa de las últimas cinco semanas. Para acomodar lo que ya leíste, usá «¿En qué día vas?» en Ajustes.' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de los grupos que seguís y las de tus materiales. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
   { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'Arriba de todo en Progreso: tus días en la Palabra, planes terminados y oraciones respondidas.' },
   { icon: <PencilIcon size={22} />, name: 'Mi camino', desc: 'Un diario por mes, con el pasaje que leíste y lo que Dios te fue hablando. Privado, solo tuyo.' },
@@ -229,7 +229,7 @@ export default function Ayuda() {
             <PhoneShot
               shot="hoy"
               caption="Hoy: tu lectura del día, solo en referencias."
-              alt="Pantalla Hoy de la app: el plan Cronológico en el día 14, con las referencias Job 38 y Job 39 en letra grande, dos catecismos de la Biblioteca en «También hoy» y el botón Marcar como leído."
+              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca."
             />
           </div>
         </div>
@@ -248,8 +248,8 @@ export default function Ayuda() {
           <div className="mt-10 shrink-0 lg:mt-0">
             <PhoneShot
               shot="progreso"
-              caption="Progreso: tu racha y las últimas cinco semanas."
-              alt="Pantalla Progreso de la app: 13 días de racha, 3 % del plan completado y un calendario de las últimas cinco semanas con los días leídos pintados y los demás en blanco."
+              caption="Progreso: tus días en la Palabra, tu plan y tu racha."
+              alt="Pantalla Progreso de la app: 13 días en la Palabra sobre una tapa azul, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
             />
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function Ayuda() {
             <PhoneShot
               shot="oracion"
               caption="Oración: tus pedidos y los ya respondidos."
-              alt="Pantalla Oración de la app: la tarjeta Orar ahora con cuatro pedidos de a uno por vez, las pestañas Míos y De mis grupos, cuatro pedidos con un candado de privados y, debajo, uno respondido."
+              alt="Pantalla Oración de la app: la tarjeta Orar ahora con cuatro pedidos para hoy, las pestañas Míos y De mis grupos, una lista de cuatro pedidos con un candado de privados y, debajo, los respondidos."
             />
           </div>
         </div>

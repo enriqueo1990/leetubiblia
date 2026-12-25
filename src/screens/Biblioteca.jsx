@@ -177,7 +177,7 @@ export default function Biblioteca() {
                 tilt
                 width={310}
                 caption="La Biblioteca: tu estante y los libros para agregar."
-                alt="Pantalla Biblioteca de la app: «En tu estante», con las portadas del Catecismo de Heidelberg y del Catecismo Menor de Westminster y su avance, y debajo «Para agregar», con las portadas de los Credos de la iglesia antigua, la Confesión Belga y los Cánones de Dort."
+                alt="Pantalla Biblioteca de la app: «En tu estante», con las portadas del Catecismo de Heidelberg y del Catecismo Menor de Westminster y su avance, y debajo «Para agregar», con las portadas de la iglesia antigua: la Didajé, los credos y las Confesiones de Agustín."
               />
             </div>
           </div>
@@ -253,7 +253,7 @@ export default function Biblioteca() {
                 shot="lector"
                 width={320}
                 caption="Una pregunta del Catecismo de Heidelberg, como se lee en la app."
-                alt="Lector de la Biblioteca: la ficha de la pregunta 44 del Catecismo de Heidelberg, con su número, el bloque al que pertenece, la pregunta y la respuesta, una fila de pasajes de apoyo como referencias, y debajo los botones Marcar como leído y Anterior."
+                alt="Lector de la Biblioteca: la ficha de la pregunta 44 del Catecismo de Heidelberg, con su número, el bloque al que pertenece, la pregunta y la respuesta, una fila de pasajes de apoyo como referencias, y debajo el botón Marcar como leído y una flecha para volver a la anterior."
               />
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function Biblioteca() {
                 shot="hoy"
                 width={310}
                 caption="Los libros de tu estante aparecen en Hoy, bajo tu lectura."
-                alt="Pantalla Hoy de la app: el plan Cronológico en el día 14 y, en «También hoy», el Catecismo de Heidelberg y el Catecismo Menor de Westminster con su portada y su avance, y un acceso a la Biblioteca."
+                alt="Pantalla Hoy de la app: sobre una tapa azul, la lectura del plan Cronológico, Job 38 y 39, y debajo, en «También hoy», el Catecismo de Heidelberg y el Catecismo Menor de Westminster con la pregunta por la que va cada uno y un acceso a la Biblioteca."
               />
             </div>
           </div>

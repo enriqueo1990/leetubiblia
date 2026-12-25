@@ -53,55 +53,46 @@ ${dark(['.in-flip .in-l-light', '.in-flip .in-i-moon'], 'display:none')}
 export const DEMO_CSS = FRAME_CSS + `
 .in-sc{--u:calc(100cqw / 390); --p-ink-accent:color-mix(in srgb, var(--p-accent) 60%, var(--p-ink));
   height:100%; display:flex; flex-direction:column; font-family:var(--in-sans); font-size:calc(15*var(--u)); line-height:1.4; position:relative; isolation:isolate}
-.in-sc::before{content:""; position:absolute; inset:0 0 auto 0; height:calc(300*var(--u)); z-index:-1;
-  background:radial-gradient(90% 80% at 90% 0%, color-mix(in srgb, #FFDDA0 var(--p-sun), transparent), transparent 62%), radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--p-accent) 22%, transparent), transparent 62%)}
-.in-sc p{margin:0}
+:where(.in-sc p){margin:0}
 .in-sc-status{height:calc(52*var(--u)); padding:calc(17*var(--u)) calc(30*var(--u)) 0; display:flex; justify-content:space-between; font-size:calc(14*var(--u)); font-weight:600; font-variant-numeric:tabular-nums}
 .in-sc-status i{display:inline-block; width:calc(24*var(--u)); height:calc(11*var(--u)); border-radius:calc(3.5*var(--u)); border:calc(1.4*var(--u)) solid var(--p-ink); opacity:.8; position:relative; margin-top:calc(3*var(--u))}
 .in-sc-status i::after{content:""; position:absolute; inset:calc(1.5*var(--u)); right:calc(5*var(--u)); background:var(--p-ink); border-radius:calc(1.5*var(--u))}
 .in-sc-body{flex:1; padding:0 calc(16*var(--u)); display:flex; flex-direction:column; min-height:0}
 .in-sc-greet{display:flex; justify-content:space-between; align-items:center; height:calc(36*var(--u)); font-size:calc(14*var(--u)); font-weight:500; color:var(--p-soft)}
 .in-sc-greet svg{width:calc(19*var(--u)); height:calc(19*var(--u)); fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round}
-.in-sc-card{background:var(--p-surface); border-radius:calc(18*var(--u)); box-shadow:var(--p-shadow); padding:calc(15*var(--u)) calc(16*var(--u)) calc(14*var(--u)); margin-top:calc(8*var(--u))}
 .in-sc-plan{display:flex; align-items:center; gap:calc(4*var(--u)); font-size:calc(14*var(--u)); font-weight:500; line-height:1.25; color:var(--p-soft)}
-.in-sc-plan svg{width:calc(14*var(--u)); height:calc(14*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:.8}
-.in-sc-hint{margin-top:calc(12*var(--u)); font-size:calc(12.5*var(--u)); line-height:1.5; color:var(--p-soft)}
-.in-sc-label{font-size:calc(11.5*var(--u)); font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--p-soft); padding-left:calc(2*var(--u)); margin-bottom:calc(7*var(--u))}
+.in-sc-plan .in-chev{width:calc(14*var(--u)); height:calc(14*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:.7}
+/* La tapa de Hoy: los colores salen de los mismos tokens (--cover, --ribbon…) de index.css. */
+.in-sc-cov .in-sc-status{background:var(--cover); color:#fff}
+.in-sc-cov .in-sc-status i{border-color:#fff}
+.in-sc-cov .in-sc-status i::after{background:#fff}
+.in-sc-tapa{position:relative; flex:none; margin:-1px calc(-16*var(--u)); padding:0 calc(24*var(--u)) calc(40*var(--u)); background:var(--cover); color:#fff}
+.in-sc-tapa .in-sc-greet, .in-sc-tapa .in-sc-plan{color:rgba(255,255,255,.88)}
+.in-sc-tapa .in-sc-plan{margin-top:calc(12*var(--u))}
+.in-sc-book{font:700 calc(74*var(--u))/1.1 var(--in-sans); letter-spacing:-.035em; margin-top:calc(4*var(--u))}
+.in-sc-cells{display:grid; grid-template-columns:repeat(4, 1fr); gap:calc(8*var(--u)); margin-top:calc(12*var(--u))}
+.in-sc-cells span{display:grid; place-items:center; height:calc(54*var(--u)); border-radius:calc(14*var(--u)); background:rgba(255,255,255,.14); font-size:calc(22*var(--u)); font-weight:600}
+.in-sc-markbtn{display:grid; place-items:center; height:calc(52*var(--u)); margin-top:calc(18*var(--u)); border-radius:calc(20*var(--u)); background:#fff; color:var(--cover); font-size:calc(16*var(--u)); font-weight:600}
+.in-sc-hojas{position:absolute; inset:auto 0 0; height:calc(14*var(--u)); background:repeating-linear-gradient(to bottom, rgba(60,40,10,.2) 0 1px, transparent 1px 3px) var(--page-edge)}
+.in-sc-hojas i{position:absolute; top:0; width:calc(18*var(--u)); height:calc(46*var(--u)); background:var(--ribbon); clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)}
+.in-sc-also{position:relative; margin-top:calc(42*var(--u)) !important}
 .in-sc-rows{background:var(--p-surface); border-radius:calc(16*var(--u)); box-shadow:var(--p-shadow); overflow:hidden}
 .in-sc-row{display:flex; align-items:center; gap:calc(12*var(--u)); padding:calc(11*var(--u)) calc(14*var(--u)); min-height:calc(50*var(--u)); border-top:1px solid var(--p-hair); font-size:calc(15*var(--u)); line-height:1.25}
 .in-sc-row:first-child{border-top:0}
 .in-sc-row b{display:block; font-weight:600}
 .in-sc-row small{display:block; margin-top:calc(1*var(--u)); font-size:calc(12.5*var(--u)); color:var(--p-soft)}
-.in-sc-row .in-chev{margin-left:auto; width:calc(14*var(--u)); height:calc(14*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:.7}
-.in-sc-bar{padding:calc(10*var(--u)) calc(16*var(--u)); position:relative}
-.in-sc-bar::before{content:""; position:absolute; inset:calc(-24*var(--u)) 0 0 0; z-index:-1; background:linear-gradient(transparent, var(--p-bg) 55%)}
-.in-btn-mark{display:grid; place-items:center; height:calc(54*var(--u)); border-radius:calc(16*var(--u)); font-size:calc(17*var(--u)); font-weight:600; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
-  background:var(--accent-action); color:#fff; transition:background-color .35s, color .35s, transform .15s var(--lk-ease)}
-.in-btn-mark:active{transform:scale(.985)}
-.in-btn-mark > span{grid-area:1/1; display:flex; align-items:center; gap:calc(8*var(--u))}
-.in-btn-mark svg{width:calc(18*var(--u)); height:calc(18*var(--u)); fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round}
 .in-sc-tabs{display:flex; border-top:1px solid var(--p-hair); background:color-mix(in srgb, var(--p-bg) 88%, transparent); padding:calc(8*var(--u)) 0 calc(18*var(--u))}
 .in-sc-tabs span{flex:1; display:flex; flex-direction:column; align-items:center; gap:calc(3*var(--u)); font-size:calc(10.5*var(--u)); font-weight:500; color:var(--p-soft)}
 .in-sc-tabs svg{width:calc(24*var(--u)); height:calc(24*var(--u)); fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
 .in-sc-tabs .in-on{color:var(--p-ink-accent); font-weight:600}
 .in-static .in-sc-body{overflow:hidden; position:relative}
 .in-static .in-sc-body.in-fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 46*var(--u)), transparent); mask-image:linear-gradient(#000 calc(100% - 46*var(--u)), transparent)}
-.in-static .in-btn-mark{cursor:default}
 .in-sc h2, .in-sc h4{margin:0}
-/* Pantalla de Hoy: pasajes en la serif de la marca (libro en tinta, capítulo en acento) */
+/* Pantalla de Hoy: pasajes en la sans del sistema (la sala del grupo) */
 .in-sc-pass{margin-top:calc(12*var(--u))}
-.in-sc-pass p{font:500 calc(31*var(--u))/1.2 var(--lk-serif); letter-spacing:-.01em; padding:calc(2*var(--u)) 0}
-.in-sc-chs{display:flex; gap:calc(8*var(--u)); padding:calc(4*var(--u)) 0}
-.in-sc-chs span{display:flex; align-items:center; justify-content:center; min-width:calc(34*var(--u)); height:calc(34*var(--u)); padding:0 calc(9*var(--u)); border-radius:999px; background:color-mix(in srgb, var(--p-ink-accent) 12%, transparent); color:var(--p-ink-accent); font-weight:600; font-size:calc(14*var(--u))}
-.in-sc-extras{margin-top:calc(14*var(--u))}
-.in-sc-extras .in-sc-label{margin-bottom:calc(7*var(--u))}
-.in-sc-grow{padding-block:calc(10*var(--u))}
-.in-sc-grow b{display:flex; align-items:center; gap:calc(8*var(--u)); font-weight:400; font-size:calc(16*var(--u))}
-.in-sc-grow b svg{width:calc(16*var(--u)); height:calc(16*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none}
-.in-sc-grow small{padding-left:calc(24*var(--u))}
-.in-sc-grow .in-sc-meta{margin-left:auto; flex:none; font-size:calc(13*var(--u)); color:var(--p-soft); font-variant-numeric:tabular-nums}
-.in-sc-grow > span:first-child{flex:1; min-width:0}
-.in-sc-grow .in-sc-meta + .in-chev{margin-left:calc(6*var(--u))}
+.in-sc-pass p{font:700 calc(28*var(--u))/1.2 var(--in-sans); letter-spacing:-.01em; padding:calc(2*var(--u)) 0}
+.in-sc-gico{flex:none; width:calc(28*var(--u)); display:grid; place-items:center; color:var(--p-soft)}
+.in-sc-gico svg{width:calc(20*var(--u)); height:calc(20*var(--u)); fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
 .in-sc-mrow{padding:calc(8*var(--u)) calc(14*var(--u)); align-items:center}
 .in-sc-mrow > span:nth-child(2){flex:1; min-width:0}
 .in-sc-mrow b{font-weight:500; font-size:calc(15*var(--u)); line-height:1.3}
@@ -127,14 +118,13 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-c{background:var(--p-surface); border-radius:calc(20*var(--u)); box-shadow:var(--p-shadow); margin-top:calc(6*var(--u))}
 .in-sc-c:not(.in-sc-pad) > * + *{border-top:1px solid var(--p-hair)}
 .in-sc-pad{padding:calc(14*var(--u)) calc(16*var(--u))}
-.in-sc-pt{font-size:calc(16*var(--u)); font-weight:600; line-height:1.3}
 .in-sc-ps{margin-top:calc(2*var(--u)); font-size:calc(13*var(--u)); color:var(--p-soft)}
 .in-sc-ok{margin-top:calc(10*var(--u)); display:flex; align-items:center; gap:calc(6*var(--u)); font-size:calc(13*var(--u)); font-weight:600; color:var(--p-ink-accent)}
 .in-sc-ok svg{width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; flex:none}
-.in-sc-pr{padding:calc(13*var(--u)) calc(16*var(--u)) calc(12*var(--u))}
-.in-sc-pd{margin-top:calc(2*var(--u)); font-size:calc(13*var(--u)); line-height:1.35; color:var(--p-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.in-sc-pf{display:flex; align-items:center; justify-content:space-between; gap:calc(8*var(--u)); margin-top:calc(8*var(--u)); font-size:calc(12*var(--u)); color:var(--p-soft)}
-.in-sc-pf > span{display:flex; align-items:center; gap:calc(6*var(--u)); min-width:0; white-space:nowrap}
+.in-sc-pr{display:flex; align-items:center; gap:calc(10*var(--u)); padding:calc(12*var(--u)) calc(14*var(--u)) calc(12*var(--u)) calc(16*var(--u))}
+.in-sc-pr > span:first-child{flex:1; min-width:0}
+.in-sc-pr b{display:block; font-size:calc(17*var(--u)); font-weight:500; line-height:1.3}
+.in-sc-pr small{display:block; margin-top:calc(2*var(--u)); font-size:calc(14*var(--u)); color:var(--p-soft)}
 .in-sc-avs{display:inline-flex}
 .in-sc-avs i{width:calc(22*var(--u)); height:calc(22*var(--u)); margin-left:calc(-8*var(--u)); border-radius:50%; border:2px solid var(--p-surface); box-sizing:border-box; display:grid; place-items:center; font:600 calc(8.5*var(--u))/1 var(--in-sans); font-style:normal; color:var(--p-ink-accent); background:color-mix(in srgb, var(--p-accent) 18%, var(--p-surface))}
 .in-sc-avs i:first-child{margin-left:0}

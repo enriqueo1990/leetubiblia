@@ -8,8 +8,7 @@ import { HeartIcon } from './icons.jsx'
 
 // "¿Te sirvió Lee Tu Biblia?": la invitación a donar, a la vista en Ajustes (antes
 // vivía escondida dentro de La app › Quién hace la app). Agradecida, no insistente.
-// Receta única de donación: tarjeta blanca, ícono en tinte de acento, título en
-// sans (la serif es la voz del libro, no de los pedidos de plata), botón
+// Receta única de donación: tarjeta blanca, ícono en tinte de acento, título, botón
 // secundario y sin barra de avance (la hoja de donación la sigue mostrando).
 // En la app de tienda no se piden donaciones (ver isStoreApp).
 export default function ThanksCard({ className = '' }) {

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePreferences } from '../lib/preferences.jsx'
-import { BRAND_SERIF, ensureBrandFont } from '../lib/brandFont.js'
 import BookCover from './BookCover.jsx'
 import { CheckIcon } from './icons.jsx'
 import useDialogFocus from '../hooks/useDialogFocus.js'
@@ -17,7 +16,7 @@ const DOT_ACTIVE = 22
 // "Novedades": las pantallas de una versión grande, una por vez. Se pasa con
 // "Siguiente", deslizando o con las flechas; "Saltar" cierra en cualquier
 // momento. Cada pantalla: un dibujo hecho con la propia app (no capturas), un
-// título en serif y dos líneas. Mi tiempo trae su botón para activarlo ahí.
+// título y dos líneas. Mi tiempo trae su botón para activarlo ahí.
 export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDone }) {
   const { t } = usePreferences()
   const [i, setI] = useState(0)
@@ -57,7 +56,6 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
     if (e.key === 'ArrowLeft') go(-1)
   }
   useEffect(() => {
-    ensureBrandFont()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (e) => keyRef.current?.(e)
@@ -112,7 +110,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
             >
               {page.art}
             </div>
-            <h2 id="whats-new-title" className="mt-6 text-[1.75rem] font-medium leading-[1.12] tracking-[-0.015em] text-ink" style={{ fontFamily: BRAND_SERIF }}>
+            <h2 id="whats-new-title" className="mt-6 text-[1.75rem] font-bold leading-[1.12] tracking-[-0.015em] text-ink">
               {page.title}
             </h2>
             <p className="mt-2.5 min-h-[72px] text-callout leading-relaxed text-ink-soft">{page.text}</p>
@@ -184,7 +182,7 @@ function ArtLight() {
         <div className="mt-2 h-[2px] rounded-full bg-hairline">
           <div className="h-full w-[30%] rounded-full bg-accent"  />
         </div>
-        <p className="mt-3 text-[1.625rem] font-medium leading-[1.15] text-ink" style={{ fontFamily: BRAND_SERIF }}>
+        <p className="mt-3 text-[1.625rem] font-bold leading-[1.15] text-ink">
           Salmos <span className="text-accent-ink">19</span>
           <br />
           Isaías <span className="text-accent-ink">45</span>
@@ -210,7 +208,7 @@ function Dot({ done }) {
 function ArtDay({ t }) {
   const rows = [
     { done: true, label: t('hoy.day.read') },
-    { done: true, label: t('hoy.day.noteTodo'), serif: true },
+    { done: true, label: t('hoy.day.noteTodo'), quote: true },
     { done: false, label: t('hoy.day.prayTodo') },
   ]
   return (

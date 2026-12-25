@@ -10,8 +10,8 @@
 //    acento, modo claro/noche y overrides (.light/.dark) funcionan solos.
 //  - Newsreader («voz del libro») para títulos, frases y referencias; la sans del
 //    sistema para todo lo funcional. La fuente es una subsetada y autoalojada que se
-//    usa SOLO en las landings (public/fonts, ~81 KB roman + cursiva); la app sigue
-//    registrando la suya con FontFace (lib/brandFont.js), con otro nombre de familia.
+//    usa SOLO en las landings (public/fonts, ~81 KB roman + cursiva); la app
+//    no usa serif.
 //  - Movimiento = mejora progresiva (@supports + prefers-reduced-motion).
 
 // Archivos de la fuente (nombres con versión: son inmutables, ver public/_headers).

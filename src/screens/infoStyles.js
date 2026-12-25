@@ -143,7 +143,7 @@ ${dark('.in-page', '--in-faint:#363B41; --in-tint-strong:color-mix(in srgb, var(
 .in-hands i:first-child{margin-left:0}
 .in-hands span{margin-left:8px; white-space:nowrap}
 .in-covers{display:flex; gap:10px}
-.in-cover{flex:1; aspect-ratio:3/4.2; border-radius:6px 12px 12px 6px; padding:12px 10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:var(--shadow-card), inset 3px 0 0 rgba(255,255,255,.18); color:#fff; font:450 .9375rem/1.1 var(--lk-serif); letter-spacing:-.01em; min-width:0}
+.in-cover{flex:1; aspect-ratio:3/4.2; border-radius:6px 12px 12px 6px; padding:12px 10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:var(--shadow-card), inset 3px 0 0 rgba(255,255,255,.18); color:#fff; font:700 .875rem/1.15 var(--in-sans); letter-spacing:-.01em; min-width:0}
 .in-cover small{font:600 .5625rem/1.2 var(--in-sans); letter-spacing:.1em; text-transform:uppercase; opacity:.8}
 /* Los colores de las tapas de la app (materialTheme.js): Heidelberg, Westminster y las matutinas. */
 .in-cover.in-a{background:#1F3B2D}

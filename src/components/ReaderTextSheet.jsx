@@ -1,6 +1,5 @@
 import Sheet from './Sheet.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { BRAND_SERIF } from '../lib/brandFont.js'
 
 // Hoja "Aa" del lector: A− / A+ con una muestra del propio texto que se está
 // leyendo, en vivo. Cambia solo el texto de los libros (ver useReaderScale).
@@ -17,7 +16,6 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           disabled={step === 0}
           aria-label={t('materialReader.smaller')}
           className={`${btn} bg-surface-alt`}
-          style={{ fontFamily: BRAND_SERIF }}
         >
           <span className="text-callout font-medium">A</span>
         </button>
@@ -36,7 +34,6 @@ export default function ReaderTextSheet({ step, steps, scale, onSmaller, onLarge
           disabled={step === steps - 1}
           aria-label={t('materialReader.larger')}
           className={`${btn} bg-surface-alt`}
-          style={{ fontFamily: BRAND_SERIF }}
         >
           <span className="text-detail font-medium">A</span>
         </button>

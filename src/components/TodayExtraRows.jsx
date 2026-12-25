@@ -30,7 +30,7 @@ export default function TodayExtraRows({ rows }) {
         key={key}
         to={group ? `/grupos/${item.groupId}/lectura` : `/materiales/${item.slug}`}
         state={{ from }}
-        className="hover-row flex min-h-[58px] w-full items-center gap-3.5 px-4 py-2 text-left"
+        className="flex min-h-[58px] w-full items-center gap-3.5 px-4 py-2 text-left"
       >
         <span className={`flex w-[28px] shrink-0 justify-center text-ink-soft ${faded}`}>
           {group ? <PeopleIcon size={20} /> : <BookCover slug={item.slug} size="thumb" className="w-full" />}

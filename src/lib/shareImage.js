@@ -1,9 +1,8 @@
 // Imagen del plan terminado (4:5): el logro, en el mismo sistema que las
 // portadas — la paleta de la marca (oscuro cálido con sepia), el lomo con el
-// nombre del plan, el título en Newsreader y las dos cifras que lo cuentan.
+// nombre del plan, el título en negrita y las dos cifras que lo cuentan.
 // Los textos llegan con `t`/`locale` (este módulo no es un componente).
 import { fmtISODate } from '../i18n/dates.js'
-import { BRAND_SERIF, ensureBrandFont } from './brandFont.js'
 import { coverPalette } from './materialTheme.js'
 import { SANS, W, makeCanvas, toBlob, wrapWords, makeLogo, shareOrDownload, shareUrl } from './canvasKit.js'
 
@@ -17,7 +16,6 @@ const BOTTOM = H - 80
 const LOGO = 54
 
 export async function buildCompletionImage({ planName, daysRead, longestStreak, startedOn, completedOn, t, locale, scale }) {
-  await ensureBrandFont({ italic: true })
   const pal = coverPalette(null, 'color')
   const { canvas, ctx } = makeCanvas(W, H, scale)
 
@@ -40,7 +38,7 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
   ctx.drawImage(makeLogo(LOGO * 2, pal.spineInk), (SPINE - LOGO) / 2, BOTTOM - LOGO + 6, LOGO, LOGO)
 
   // "Terminé de leer" en cursiva, y el plan grande.
-  ctx.font = `italic 400 64px ${BRAND_SERIF}`
+  ctx.font = `500 64px ${SANS}`
   ctx.fillStyle = pal.acc
   ctx.textBaseline = 'top'
   ctx.fillText(t('shareImage.finishedReading'), X, TOP)
@@ -48,7 +46,7 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
 
   let size = 112
   const titleLines = () => {
-    ctx.font = `500 ${size}px ${BRAND_SERIF}`
+    ctx.font = `700 ${size}px ${SANS}`
     ctx.letterSpacing = `${(-0.015 * size).toFixed(1)}px`
     const ls = wrapWords(ctx, planName, TEXT_W)
     ctx.letterSpacing = '0px'
@@ -60,7 +58,7 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
     tl = titleLines()
   }
   let y = TOP + 64 + 150
-  ctx.font = `500 ${size}px ${BRAND_SERIF}`
+  ctx.font = `700 ${size}px ${SANS}`
   ctx.letterSpacing = `${(-0.015 * size).toFixed(1)}px`
   ctx.fillStyle = pal.ink
   for (const l of tl) {
@@ -96,7 +94,7 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
     ctx.fillStyle = pal.soft
     ctx.fillText(desde ? `${desde} — ${hasta}` : hasta, X, statsY + 140)
   }
-  ctx.font = `italic 400 34px ${BRAND_SERIF}`
+  ctx.font = `500 34px ${SANS}`
   ctx.fillStyle = pal.acc
   ctx.fillText(t('shareImage.footer'), X, BOTTOM - 4)
   ctx.font = `500 27px ${SANS}`
