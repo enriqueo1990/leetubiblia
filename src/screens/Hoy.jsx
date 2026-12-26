@@ -47,7 +47,6 @@ import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
-import SectionLabel from '../components/SectionLabel.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { useTimedNotice, useContentIn, withViewTransition } from '../lib/motion.js'
 
@@ -1032,11 +1031,9 @@ export default function Hoy() {
               {/* La acción va en el encabezado: con Mi tiempo activo y algo
                   pendiente, el recorrido guiado se abre desde acá (la lectura
                   ya marcada no lo deja sin puerta). */}
-              <SectionLabel
-                id="tu-dia"
-                className="mb-2.5 min-h-7"
-                action={
-                  myTime.enabled && !viewingAhead && !dayAllDone && myTimeLeft ? (
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="tu-dia" className="day-title min-h-11">{t('hoy.day.kicker')}</h2>
+                {myTime.enabled && !viewingAhead && !dayAllDone && myTimeLeft ? (
                     <button
                       type="button"
                       onClick={() => setMyTimeOpen(true)}
@@ -1044,11 +1041,8 @@ export default function Hoy() {
                     >
                       <span aria-hidden="true">✦</span> {t('myTime.title')}
                     </button>
-                  ) : null
-                }
-              >
-                {t('hoy.day.kicker')}
-              </SectionLabel>
+                  ) : null}
+              </div>
               <TodayCard
                 rows={dayRows}
                 footer={

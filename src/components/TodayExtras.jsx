@@ -4,7 +4,6 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
 import TodayExtraRows from './TodayExtraRows.jsx'
-import { SkeletonRows } from './Skeleton.jsx'
 import RetryError from './RetryError.jsx'
 import BookCover from './BookCover.jsx'
 import { MATERIALS } from '../lib/materials.js'
@@ -60,8 +59,15 @@ export default function TodayExtras() {
     if (expected === 0) return null
     return (
       <div className="mt-8" aria-hidden="true">
-        <SectionLabel className="mb-1 flex min-h-11 items-center">{t('hoy.alsoToday')}</SectionLabel>
-        <SkeletonRows count={expected} cover />
+        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+        <div className="day-list animate-pulse">
+          {Array.from({ length: expected }, (_, i) => (
+            <div key={i} className="day-row min-h-[56px] justify-between">
+              <span className="h-4 w-1/2 rounded-full bg-surface-alt" />
+              <span className="h-9 w-11 rounded-full bg-surface-alt" />
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -74,7 +80,7 @@ export default function TodayExtras() {
     // No ofrecer la pista de materiales a quien quizá sí tiene lecturas: avisar.
     return (
       <div className="mt-8">
-        <SectionLabel className="mb-0">{t('hoy.alsoToday')}</SectionLabel>
+        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
         {errorBlock}
       </div>
     )
@@ -117,21 +123,17 @@ export default function TodayExtras() {
     )
   }
 
-  // Una sola lista liviana: la lectura del día manda arriba. Las tapas grandes son
-  // para elegir, en la Biblioteca, que queda a un toque en el encabezado.
+  // Sigue a la lectura con su misma voz y sobre el mismo papel, sin tarjeta. Las
+  // portadas son para elegir, en la Biblioteca, a un toque en el encabezado.
   return (
     <div className="mt-8">
-      <SectionLabel
-        className="mb-1 min-h-11"
-        action={
-          <Link to="/materiales" state={{ from }} className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-meta font-semibold text-accent-ink">
-            {t('library.title')} <span aria-hidden="true">›</span>
-          </Link>
-        }
-      >
-        {t('hoy.alsoToday')}
-      </SectionLabel>
-      <div className="card divide-y divide-hairline">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+        <Link to="/materiales" state={{ from }} className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-meta font-semibold text-accent-ink">
+          {t('library.title')} <span aria-hidden="true">›</span>
+        </Link>
+      </div>
+      <div className="day-list">
         <TodayExtraRows rows={rows} />
       </div>
       {errorBlock}

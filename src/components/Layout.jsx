@@ -84,8 +84,8 @@ export default function Layout() {
             className={`app-main ${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
             style={{
               paddingTop: 'max(env(safe-area-inset-top), 16px)',
-              // Espacio para no quedar bajo la tab bar en móvil/tablet
-              paddingBottom: focusMode ? '24px' : 'calc(72px + env(safe-area-inset-bottom))',
+              // La tab bar (57) y 40 de aire: lo último de la pantalla no queda pegado a ella.
+              paddingBottom: focusMode ? '24px' : 'calc(97px + env(safe-area-inset-bottom))',
             }}
           >
             {!online && networkDependent && <OfflineNotice />}

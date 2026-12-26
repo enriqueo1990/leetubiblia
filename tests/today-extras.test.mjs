@@ -67,6 +67,7 @@ test('la meta del material es "Pregunta N de M"', () => {
     t,
   })
   assert.equal(row.item.meta, 'materialsToday.questionOf:{"n":4,"total":10}')
+  assert.equal(row.item.step, '4') // la pastilla de la fila
 })
 
 test('un material por fecha muestra la lectura de hoy y baja al final al marcarla', () => {

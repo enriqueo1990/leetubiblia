@@ -1,5 +1,6 @@
 // Armado puro de las filas de "También hoy" (sin React ni JSX, para poder
 // probarlo con node:test). Recibe lo ya cargado y devuelve la lista final.
+import { fmtDate } from '../i18n/dates.js'
 import {
   calendarEntryNumber,
   entryOfLabel,
@@ -33,6 +34,7 @@ export function buildExtraRows({ groupReadings, materials, contents, profile, t,
         return {
           slug: m.slug,
           label,
+          step: fmtDate(now, locale, { day: 'numeric', month: 'short' }),
           meta: done ? t('hoy.read') : entryOfLabel(t, m.slug, n, content.total, locale),
           done,
         }
@@ -47,6 +49,7 @@ export function buildExtraRows({ groupReadings, materials, contents, profile, t,
       return {
         slug: m.slug,
         label,
+        step: String(n),
         meta: entryOfLabel(t, m.slug, n, content.total),
         done,
       }

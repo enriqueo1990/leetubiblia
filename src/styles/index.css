@@ -507,6 +507,17 @@
 .vt-today .tabbar-slide { view-transition-name: today-tabs; }
 
 @layer components {
+  /* Hoy debajo de la tapa: título y filas con la voz de la lectura, sobre el papel.
+     La fila sale 12px a cada lado para que el resaltado del mouse no toque el texto. */
+  .day-title { display: flex; align-items: center; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+  .day-title:focus { outline: none; } /* recibe el foco al marcar; no es un control */
+  .day-list { margin-inline: -12px; }
+  .day-row { position: relative; display: flex; width: 100%; align-items: center; padding-inline: 12px; border-radius: 14px; }
+  .day-row + .day-row::before { content: ''; position: absolute; inset: 0 12px auto; height: 1px; background: var(--hairline); }
+  @media (hover: hover) and (pointer: fine) {
+    .app-main .day-list :is(a, button).day-row:hover { background: color-mix(in srgb, var(--accent-ink) 6%, transparent); }
+  }
+
   /* Tipografía protagonista: referencia del día, en la
      sans del sistema, bien firme (sin serif en la app desde 2026-12-25). */
   .text-display {
@@ -737,8 +748,8 @@
     .card[class~='bg-accent-tint']:hover {
       background-color: color-mix(in srgb, var(--accent) 24%, transparent);
     }
-    .app-main a:hover:not(.btn):not(.card):not(:active):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .on-cover *, :has(> .book-cover)),
-    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .on-cover *, :has(> .book-cover)) {
+    .app-main a:hover:not(.btn):not(.card):not(:active):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .day-row, .on-cover *, :has(> .book-cover)),
+    .app-main button:hover:not(:disabled):not(.btn):not(.card):not(:active):not([role='switch']):not([role='radio']):not([role='tab']):not(.card [class~='w-full']:is([class~='px-4'], [class~='pr-4']), .card[class~='divide-y'] > *, .card[class~='divide-y'] > li > *, .row-main, .day-row, .on-cover *, :has(> .book-cover)) {
       opacity: 0.75;
     }
     /* Una fila de tarjeta se ilumina entera, de borde a borde; atenuarla la haría

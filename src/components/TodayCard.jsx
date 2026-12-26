@@ -1,6 +1,6 @@
 import { CheckIcon, RowChevron } from './icons.jsx'
 
-// "Tu día": lo que sigue después de leer, en una sola tarjeta con filas. Cada
+// "Tu día": lo que sigue después de leer, en filas sobre el papel (como «También hoy»). Cada
 // fila es una invitación, no una obligación: sin marcas de "te faltó". Una fila
 // hecha lleva el círculo lleno; una pendiente, el círculo vacío y un chevron.
 // `rows`: [{ key, done, title, sub, quote, onClick, a11yLabel, describeTitle }].
@@ -11,7 +11,7 @@ import { CheckIcon, RowChevron } from './icons.jsx'
 // propia tarjeta, no acá.
 export default function TodayCard({ rows, footer = null, className = '' }) {
   return (
-    <div className={`card overflow-hidden ${className}`}>
+    <div className={`day-list ${className}`}>
       {rows.map((row) => {
         const inner = (
           <>
@@ -56,7 +56,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
             )}
           </>
         )
-        const cls = 'flex w-full items-center gap-3.5 px-4 py-3.5 text-left border-t border-hairline first:border-t-0'
+        const cls = 'day-row gap-3.5 py-3.5 text-left'
         return row.onClick ? (
           <button
             key={row.key}
@@ -74,9 +74,9 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
           </div>
         )
       })}
-      {/* Pie: el cierre del día, adentro de la tarjeta (no flota suelto). */}
+      {/* Pie: el cierre del día. */}
       {footer && (
-        <div className="border-t border-hairline px-4 py-3.5 text-body leading-snug bg-accent-tint">
+        <div className="mx-3 mt-2 rounded-inner bg-accent-tint px-4 py-3.5 text-body leading-snug">
           {footer}
         </div>
       )}
