@@ -808,6 +808,7 @@ export default function Hoy() {
               className={`today-cover ${doneShown ? 'marked' : ''}`}
               style={morphing ? { viewTransitionName: 'today-cover' } : undefined}
             >
+              <div className="today-top" />
               <div className="today-pages">
                 {(aheadLoading ? [] : ribbonPlaces(refsShown)).map((at, i) => (
                   <span key={i} className="today-ribbon" style={{ left: `calc(20px + (100% - 58px) * ${at})` }} />

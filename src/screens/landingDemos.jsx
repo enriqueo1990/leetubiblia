@@ -1,7 +1,6 @@
 import { DEMO_CSS } from './demoStyles.js'
 import { PS_CSS } from './phoneShotStyles.js'
 import { GearIcon } from '../components/icons.jsx'
-import { materialTheme } from '../lib/materialTheme.js'
 
 // Demos de pantalla para las landings: la app dibujada en HTML/CSS con datos de
 // EJEMPLO y SOLO referencias de capítulos (nunca texto bíblico: la Biblia es la de
@@ -153,31 +152,12 @@ function CoverReading({ plan, day, book, chapters, at }) {
   )
 }
 
-// Fila de un grupo en «También hoy»: su ícono, el nombre y, debajo, los pasajes y el
-// día del plan (TodayExtraRows).
-function GroupRow({ name, meta }) {
+// Fila de «También hoy» (TodayExtraRows): el nombre y lo que toca, en una pastilla.
+function DayRow({ name, step }) {
   return (
-    <div className="in-sc-row in-sc-mrow">
-      <span className="in-sc-gico" aria-hidden="true">
-        <IconPeople />
-      </span>
-      <span>
-        <b>{name}</b>
-        <small>{meta}</small>
-      </span>
-    </div>
-  )
-}
-
-// Fila de un material de la Biblioteca: su portada, el nombre y por dónde va.
-function MaterialRow({ name, meta, slug }) {
-  return (
-    <div className="in-sc-row in-sc-mrow">
-      <span className="in-sc-cover" aria-hidden="true" style={{ background: materialTheme(slug).c }} />
-      <span>
-        <b>{name}</b>
-        <small>{meta}</small>
-      </span>
+    <div className="in-sc-day">
+      <b>{name}</b>
+      <span>{step}</span>
     </div>
   )
 }
@@ -190,18 +170,18 @@ export function HoyConGruposDemo({ width }) {
       tab={0}
       cover
       caption="Hoy: tu lectura y, debajo, la de cada grupo."
-      alt="Pantalla Hoy: arriba, sobre una tapa azul, tu lectura personal, los capítulos 8 a 11 de Génesis, con el botón Marcar como leído; debajo, en «También hoy», la lectura de dos grupos con el día de su plan y un material de la Biblioteca."
+      alt="Pantalla Hoy: arriba, sobre una tapa azul, tu lectura personal, los capítulos 8 a 11 de Génesis, con el botón Marcar como leído; debajo, en «También hoy», la lectura de dos grupos y un material de la Biblioteca."
     >
       <div className="in-sc-body in-fade">
         <CoverReading plan="Cronológico" day={14} book="Génesis" chapters={[8, 9, 10, 11]} at={0.01} />
         <div className="in-sc-sec in-sc-also">
-          <p className="in-sc-sl">También hoy</p>
+          <p className="in-sc-dayt">También hoy</p>
           <span className="in-sc-act">Biblioteca ›</span>
         </div>
-        <div className="in-sc-rows">
-          <GroupRow name="Grupo de los martes" meta="Proverbios 3 · Día 3" />
-          <GroupRow name="Jóvenes" meta="Marcos 4 · Día 4" />
-          <MaterialRow slug="heidelberg" name="Catecismo de Heidelberg" meta="Pregunta 28 de 129" />
+        <div className="in-sc-days">
+          <DayRow name="Grupo de los martes" step="Proverbios 3" />
+          <DayRow name="Jóvenes" step="Marcos 4" />
+          <DayRow name="Catecismo de Heidelberg" step="28" />
         </div>
       </div>
     </DemoFrame>

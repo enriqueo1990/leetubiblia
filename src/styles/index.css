@@ -448,6 +448,10 @@
   z-index: -1;
   background: var(--cover);
 }
+/* Safari (iOS 26+) pinta la zona de la hora con el color de lo que esté pegado al
+   borde de arriba, y si no hay nada, con el papel: quedaba una franja clara sobre la
+   tapa. Esta tira, del mismo color, se pega al borde mientras la tapa está a la vista. */
+.today-top { position: sticky; top: 0; height: 6px; background-color: var(--cover); }
 /* El canto de las hojas, y la cinta que asoma: al marcar, baja. */
 .today-pages {
   position: absolute;
@@ -470,6 +474,7 @@
 }
 @media (min-width: 1024px) {
   .today-cover { inset: 0; border-radius: 10px 22px 22px 10px; }
+  .today-top { display: none; }
   .today-pages { inset: auto 0 0 14px; border-bottom-right-radius: 22px; }
 }
 

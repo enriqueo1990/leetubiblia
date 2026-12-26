@@ -76,7 +76,6 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-hojas{position:absolute; inset:auto 0 0; height:calc(14*var(--u)); background:repeating-linear-gradient(to bottom, rgba(60,40,10,.2) 0 1px, transparent 1px 3px) var(--page-edge)}
 .in-sc-hojas i{position:absolute; top:0; width:calc(18*var(--u)); height:calc(46*var(--u)); background:var(--ribbon); clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)}
 .in-sc-also{position:relative; margin-top:calc(42*var(--u)) !important}
-.in-sc-rows{background:var(--p-surface); border-radius:calc(16*var(--u)); box-shadow:var(--p-shadow); overflow:hidden}
 .in-sc-row{display:flex; align-items:center; gap:calc(12*var(--u)); padding:calc(11*var(--u)) calc(14*var(--u)); min-height:calc(50*var(--u)); border-top:1px solid var(--p-hair); font-size:calc(15*var(--u)); line-height:1.25}
 .in-sc-row:first-child{border-top:0}
 .in-sc-row b{display:block; font-weight:600}
@@ -91,12 +90,12 @@ export const DEMO_CSS = FRAME_CSS + `
 /* Pantalla de Hoy: pasajes en la sans del sistema (la sala del grupo) */
 .in-sc-pass{margin-top:calc(12*var(--u))}
 .in-sc-pass p{font:700 calc(28*var(--u))/1.2 var(--in-sans); letter-spacing:-.01em; padding:calc(2*var(--u)) 0}
-.in-sc-gico{flex:none; width:calc(28*var(--u)); display:grid; place-items:center; color:var(--p-soft)}
-.in-sc-gico svg{width:calc(20*var(--u)); height:calc(20*var(--u)); fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
-.in-sc-mrow{padding:calc(8*var(--u)) calc(14*var(--u)); align-items:center}
-.in-sc-mrow > span:nth-child(2){flex:1; min-width:0}
-.in-sc-mrow b{font-weight:500; font-size:calc(15*var(--u)); line-height:1.3}
-.in-sc-cover{flex:none; width:calc(28*var(--u)); height:calc(37*var(--u)); border-radius:calc(2*var(--u)) calc(4*var(--u)) calc(4*var(--u)) calc(2*var(--u)); background:#3B6A93; box-shadow:inset calc(3*var(--u)) 0 0 rgba(255,255,255,.18), 0 1px 3px rgba(28,28,30,.18)}
+.in-sc-dayt{font-size:calc(20*var(--u)); font-weight:700; letter-spacing:-.02em; color:var(--p-ink)}
+.in-sc-days{padding:0 calc(5*var(--u))}
+.in-sc-day{display:flex; align-items:center; justify-content:space-between; gap:calc(12*var(--u)); min-height:calc(50*var(--u)); border-top:1px solid var(--p-hair)}
+.in-sc-day:first-child{border-top:0}
+.in-sc-day b{font-size:calc(16.5*var(--u)); font-weight:700; letter-spacing:-.01em; line-height:1.25; color:var(--p-ink)}
+.in-sc-day span{flex:none; padding:calc(7*var(--u)) calc(11*var(--u)); border-radius:99px; background:color-mix(in srgb, var(--p-accent) 15%, transparent); color:var(--p-ink-accent); font-size:calc(14.5*var(--u)); font-weight:600; line-height:1.2}
 
 /* Detalle de grupo: cabecera, «Hoy» del grupo, plan y pedidos */
 .in-sc-back{display:flex; align-items:center; height:calc(34*var(--u)); font-size:calc(14*var(--u)); font-weight:500; color:var(--p-ink-accent)}
