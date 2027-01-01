@@ -9,8 +9,7 @@ import { CheckIcon } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { createPrayer, deletePrayer, getGroupActivePrayers, getGroupReadingWeek, getGroupTestimonies } from '../lib/db.js'
-import { lastReadAgo } from '../lib/accompany.js'
+import { createPrayer, deletePrayer, getGroupActivePrayers, getGroupLastRead, getGroupTestimonies } from '../lib/db.js'
 import { groupTone } from '../lib/groupTone.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
@@ -27,7 +26,7 @@ export default function GroupPerson() {
   const { data, isOwner, error, reload } = useGroupDetail(id)
   const [shared, setShared] = useState(null) // { prayers, answers } | null = cargando
   const [failed, setFailed] = useState(false)
-  const [week, setWeek] = useState(null)
+  const [ago, setAgo] = useState(null) // hace cuántos días leyó; null: no se sabe, y no se dice
   const [mine, setMine] = useState(null) // mi pedido recién creado por esta persona
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState(false)
@@ -41,8 +40,8 @@ export default function GroupPerson() {
     Promise.all([getGroupActivePrayers(Number(id)), getGroupTestimonies(Number(id), user.id)])
       .then(([prayers, answers]) => on && setShared({ prayers: by(prayers), answers: by(answers) }))
       .catch(() => on && setFailed(true))
-    getGroupReadingWeek(Number(id))
-      .then((rows) => on && setWeek(rows.find((r) => r.user_id === userId)?.week ?? null))
+    getGroupLastRead(Number(id))
+      .then((days) => on && setAgo(days[userId] ?? null))
       .catch(() => {})
     return () => {
       on = false
@@ -57,7 +56,6 @@ export default function GroupPerson() {
   if (data && (!isOwner || !person || userId === user?.id)) return <Navigate to={`/grupos/${id}/personas`} replace />
 
   const name = person?.display_name ?? t('common.someone')
-  const ago = lastReadAgo(week)
   const lastRead =
     ago === null
       ? null

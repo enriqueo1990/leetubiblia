@@ -35,9 +35,7 @@
   "ajustes.elegir": "Elegir",
   "ajustes.section.queDia": "¿En qué día vas?",
   "ajustes.dayMarkError": "Guardamos el día, pero no pudimos actualizar tus marcas de lectura. Probá de nuevo.",
-  "ajustes.dayBackNoUndo": "No se puede deshacer.",
   "ajustes.dayBackConfirm": "Volver al día {day}",
-  "ajustes.dayChangeBack": "Hoy volverá al día {day}. Se quitan las marcas de leído del día {day} en adelante.",
   "ajustes.dayChangeForward": "Hoy pasará al día {day}. Los días anteriores quedan como leídos.",
   "ajustes.section.diario": "Tus notas",
   "ajustes.diarioHelp": "Una línea con lo que te quedó, solo para vos. Si lo apagás, tus notas se conservan.",
@@ -694,9 +692,9 @@
   "groupDetail.unfollowPlan": "Dejar de leerlo en Hoy",
   "groupDetail.followError": "No se pudo guardar. Probá de nuevo.",
   "groupDetail.planPickerHelp": "El plan arranca hoy como día 1. Cada persona decide sumarse — los que se suman leen lo mismo, el mismo día.",
-  "groupDetail.planPickerChangeNote": "Al cambiarlo, quienes seguían el plan anterior en Hoy tendrán que sumarse de nuevo.",
+  "groupDetail.planPickerChangeNote": "Al cambiarlo, quienes leen con el grupo pasan al plan nuevo desde hoy.",
   "groupDetail.changePlanTitle": "¿Cambiar el plan del grupo?",
-  "groupDetail.changePlanConfirm": "Quienes lo seguían en Hoy dejarán de verlo hasta que se sumen de nuevo. Quienes lo adoptaron como plan propio siguen con el anterior.",
+  "groupDetail.changePlanConfirm": "Quienes leen con el grupo van a ver el plan nuevo en Hoy. Quienes adoptaron el anterior como plan propio siguen con ese.",
   "groupDetail.planPickerSet": "Elegir este plan",
   "groupDetail.planError": "No se pudo guardar el plan del grupo. Probá de nuevo.",
   "groupDetail.clearPlan": "Quitar el plan del grupo",
@@ -1173,10 +1171,11 @@
   "hoy.back.continuePassage": "Seguir en {passage}",
   "hoy.back.todayPassage": "Leer lo de hoy, {passage}",
   "hoy.groupReads": "{group} lee hoy",
-  "planes.backDropsTotal": "También puede bajar tu total de días con la Biblia.",
   "prayerSheet.confirmShareUpdates": {
     "one": "También van a leer la novedad que escribiste:",
     "other": "También van a leer las {count} novedades que escribiste:"
   },
-  "prayerSheet.confirmShareUpdatesMaybe": "Si escribiste novedades, también las van a poder leer."
+  "prayerSheet.confirmShareUpdatesMaybe": "Si escribiste novedades, también las van a poder leer.",
+  "planes.backTo": "Hoy vuelve al día {day}. Los días que ya leíste siguen contando en Progreso.",
+  "planes.backKeepsDays": "Los días que ya leíste siguen contando en Progreso."
 }

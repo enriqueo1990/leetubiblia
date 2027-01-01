@@ -13,7 +13,7 @@ export default function GroupPlanPicker({ group, onSaved, onClose }) {
   const [closeRef, close, isClosing] = useSheetCloseRef()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
-  // Cambiar o quitar desengancha a quienes lo seguían: se confirma antes.
+  // Cambiar o quitar le cambia la lectura de hoy a quienes lo siguen: se confirma antes.
   const [confirm, setConfirm] = useState(null) // { planId } | null (planId null = quitar)
   const [confirmError, setConfirmError] = useState(null)
 

@@ -255,7 +255,7 @@ function embed(row, select) {
   }
   return out
 }
-function rest(method, table, params, body) {
+function rest(method, table, params, body, keepOld) {
   const rows = (db[table] ??= [])
   const hit = rows.filter((r) => matches(r, params))
   if (method === 'POST') {
@@ -263,7 +263,7 @@ function rest(method, table, params, body) {
     return [body].flat().map((item) => {
       if (table === 'plan_completions') item.completed_on ??= day(0)
       const old = conflict && rows.find((r) => conflict.every((k) => String(r[k]) === String(item[k])))
-      if (old) return Object.assign(old, item)
+      if (old) return keepOld ? old : Object.assign(old, item)
       const now = new Date().toISOString()
       const row = { id: Math.max(0, ...rows.map((r) => Number(r.id) || 0)) + 1, created_at: now, updated_at: now, ...item }
       if (table === 'prayer_requests') row.status ??= 'active'
@@ -313,12 +313,25 @@ const RPC = {
     db.group_members.find((m) => m.group_id === p_group_id && m.user_id === UID).follow_plan = p_follow
     return null
   },
-  group_reading_week: () => Object.entries(db.week).map(([user_id, w]) => ({ user_id, week: w.map(Boolean) })),
-  group_reading_today: ({ p_group_id }) =>
-    db.group_members.filter((m) => m.group_id === p_group_id).map((m, i) => ({
-      user_id: m.user_id,
-      has_read: m.user_id === UID ? [...db.reading_progress, ...db.reading_archive].some((r) => r.completed_on === day(0)) : i === 0,
-    })),
+  // Lo mismo que hace la migración 0050.
+  archive_days_from({ p_plan_id, p_from }) {
+    const gone = db.reading_progress.filter((r) => r.plan_id === p_plan_id && r.day_number >= p_from)
+    db.reading_archive.push(...gone.map((r, i) => ({ ...r, id: db.reading_archive.length + i + 1 })))
+    db.reading_progress = db.reading_progress.filter((r) => !gone.includes(r))
+    return null
+  },
+  group_last_read: () =>
+    Object.entries(db.week).filter(([, w]) => w.includes(1)).map(([user_id, w]) => ({ user_id, days_ago: w.length - 1 - w.lastIndexOf(1) })),
+  group_reading_counts: ({ p_group_ids }) =>
+    p_group_ids.flatMap((id) => {
+      const g = db.groups.find((x) => x.id === id)
+      const others = db.group_members.filter((m) => m.group_id === id && m.user_id !== UID)
+      return g?.plan_id && others.length >= 3 ? [{ group_id: id, others: others.filter((m) => db.week[m.user_id]?.[6]).length }] : []
+    }),
+  set_group_plan({ p_group_id, p_plan_id, p_start_date }) {
+    Object.assign(db.groups.find((g) => g.id === p_group_id), { plan_id: p_plan_id, plan_start_date: p_start_date })
+    return null
+  },
 }
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -373,9 +386,9 @@ async function handle(req, res, next) {
   const [, , service, a, b] = url.pathname.split('/')
   if (service === 'auth') return send(b === 'user' ? user : b === 'token' || b === 'verify' ? session : {})
   if (service !== 'rest') return send({})
-  if (b === 'rpc') return send(RPC[url.pathname.split('/')[5]]?.(body ?? {}) ?? (/restart|follow/.test(url.pathname) ? null : []))
+  if (b === 'rpc') return send(RPC[url.pathname.split('/')[5]]?.(body ?? {}) ?? (/restart|follow|archive|set_group_plan|delete/.test(url.pathname) ? null : []))
   void a
-  const rows = rest(req.method, b, url.searchParams, body)
+  const rows = rest(req.method, b, url.searchParams, body, req.headers.prefer?.includes('ignore-duplicates'))
   const from = Number(url.searchParams.get('offset') ?? 0)
   const limit = Number(url.searchParams.get('limit') ?? 1000)
   const page = req.method === 'GET' ? rows.slice(from, from + limit) : rows

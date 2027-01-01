@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { passageLine } from '../lib/passageLine.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, unmarkDaysFrom, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
+import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, rewindPlanTo, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
 import { firstUnreadDay } from '../lib/dateMath.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
@@ -186,7 +186,7 @@ export default function PlanDetail() {
   // en el plan activo, PlanDaySheet).
   async function fixDays({ planId: id, day, rewind }) {
     if (day > 1) await markDaysRead(user.id, id, day - 1)
-    if (rewind) await unmarkDaysFrom(user.id, id, day)
+    if (rewind) await rewindPlanTo(id, day)
   }
 
   // Cambiar, sumar o volver a empezar ya contesta la tarjeta de año nuevo de Hoy.
@@ -343,7 +343,6 @@ export default function PlanDetail() {
     if (!switching && !replacing && !start.rewind) return activate(start)
     // El texto se arma acá y no cambia mientras se guarda.
     const name = plan ? planName(t, plan) : ''
-    const dropsNote = `${t('planes.backDropsTotal')} ${t('ajustes.dayBackNoUndo')}`
     setConfirm({
       title: switching
         ? t('planes.changeTitle', { name })
@@ -351,10 +350,10 @@ export default function PlanDetail() {
           ? t('planes.replaceSecondTitle', { name })
           : t('planes.rewindTitle', { day: start.day }),
       message: replacing
-        ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg'), start.rewind && dropsNote].filter(Boolean).join(' ')
+        ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg'), start.rewind && t('planes.backKeepsDays')].filter(Boolean).join(' ')
         : isSecond
           ? t('planes.swapMsg')
-          : [confirmMessage(from, start, switching), start.rewind && dropsNote].filter(Boolean).join(' '),
+          : [confirmMessage(from, start, switching), start.rewind && t('planes.backKeepsDays')].filter(Boolean).join(' '),
       label: switching ? t('planes.change') : replacing ? t('planes.addConfirm') : t('planes.rewindConfirm'),
       run: () => activate(start),
     })

@@ -432,9 +432,13 @@ export default function Ajustes() {
     setDeleteError(false)
     setDeleting(true)
     try {
-      // La foto no queda huérfana en el almacenamiento.
-      if (profile?.avatar_url) await removeAvatarFile(user.id).catch(() => {})
       await deleteAccount()
+      // La foto, recién con la cuenta borrada: si eso falla, no se pierde nada. La sesión
+      // todavía vale para borrarla; se insiste, porque después ya no habría cómo.
+      if (profile?.avatar_url) {
+        const remove = () => removeAvatarFile(user.id)
+        await remove().catch(remove).catch(remove).catch(() => {})
+      }
       await signOut()
       // El Gate vuelve a Bienvenida al quedar sin sesión.
     } catch {

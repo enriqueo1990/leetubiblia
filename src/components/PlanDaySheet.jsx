@@ -4,12 +4,12 @@ import InlineError from './InlineError.jsx'
 import { inputStyle } from './formStyles.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { markDaysRead, startDateForDay, unmarkDaysFrom } from '../lib/db.js'
+import { markDaysRead, rewindPlanTo, startDateForDay } from '../lib/db.js'
 
 // «Voy en otro día»: hoy pasa a ser el día N de tu plan. Mueve el inicio del plan y
 // acomoda las marcas en los dos sentidos: los días de antes quedan leídos y del día N en
-// adelante, sin leer (si no, Hoy seguiría en el lugar viejo). Volver atrás suelta marcas
-// y no se deshace: lo dice antes y el botón lo repite.
+// adelante, sin leer (si no, Hoy seguiría en el lugar viejo). Lo ya leído pasa al archivo
+// y sigue contando en Progreso: lo dice antes de confirmar.
 //   day      el día donde vas hoy          onSaved  ya se guardó: releer el avance
 export default function PlanDaySheet({ plan, day, onSaved, onClose }) {
   const { user, updateProfile } = useAuth()
@@ -37,7 +37,7 @@ export default function PlanDaySheet({ plan, day, onSaved, onClose }) {
     }
     try {
       if (target > 1) await markDaysRead(user.id, plan.id, target - 1)
-      await unmarkDaysFrom(user.id, plan.id, target)
+      await rewindPlanTo(plan.id, target)
     } catch {
       // El día quedó puesto y las marcas no: se avisa, en vez de mostrar un atraso falso.
       setSaving(false)
@@ -73,7 +73,7 @@ export default function PlanDaySheet({ plan, day, onSaved, onClose }) {
         {target != null && target !== day && (
           <p role="status" className="mt-3 text-body leading-snug text-ink-soft">
             {back
-              ? `${t('ajustes.dayChangeBack', { day: target })} ${t('planes.backDropsTotal')} ${t('ajustes.dayBackNoUndo')}`
+              ? t('planes.backTo', { day: target })
               : t('ajustes.dayChangeForward', { day: target })}
           </p>
         )}

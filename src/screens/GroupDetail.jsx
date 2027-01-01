@@ -8,7 +8,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import {
   getGroupActivePrayers,
   getGroupReadingDay,
-  getGroupReadingToday,
+  getGroupReadingCounts,
   getGroupTestimonies,
   followGroupPlan,
   markRead,
@@ -56,7 +56,7 @@ export default function GroupDetail() {
   // La clave lleva la fecha: la lectura de ayer no se pinta hoy.
   const roomKey = `grupos:room:${user?.id}:${id}:${todayLocalISO()}`
   const [cached] = useState(() => readCache(roomKey))
-  const [reading, setReading] = useState(cached?.reading ?? []) // [{ user_id, has_read }]
+  const [others, setOthers] = useState(cached?.others ?? 0) // cuántas otras personas leyeron lo de hoy
   const [day, setDay] = useState(cached?.day ?? null) // la lectura de hoy del grupo
   const [prayers, setPrayers] = useState(cached?.prayers ?? null) // null = cargando
   const [testimonies, setTestimonies] = useState(cached?.testimonies ?? []) // los últimos
@@ -96,12 +96,12 @@ export default function GroupDetail() {
     const since = cacheEpoch()
     const [dayRes, readRes, prayRes, testRes] = await Promise.allSettled([
       getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }),
-      getGroupReadingToday(groupId),
+      getGroupReadingCounts([groupId]).then((counts) => counts[groupId] ?? 0),
       fetchPrayers(groupId),
       getGroupTestimonies(groupId, userId, { limit: 10 }),
     ])
     if (dayRes.status === 'fulfilled') setDay(dayRes.value)
-    if (readRes.status === 'fulfilled') setReading(readRes.value)
+    if (readRes.status === 'fulfilled') setOthers(readRes.value)
     if (testRes.status === 'fulfilled') setTestimonies(testRes.value)
     const all = [dayRes, readRes, prayRes, testRes]
     setFailed({
@@ -113,7 +113,7 @@ export default function GroupDetail() {
         roomKey,
         {
           day: dayRes.value,
-          reading: readRes.value,
+          others: readRes.value,
           prayers: prayRes.value,
           testimonies: testRes.value,
         },
@@ -139,8 +139,8 @@ export default function GroupDetail() {
   // Lo que cambia acá también queda en la caché, para no verlo volver atrás un instante
   // al regresar de Personas o de un pedido.
   useEffect(() => {
-    if (loadedKey.current === roomKey) writeCache(roomKey, { day, reading, prayers, testimonies })
-  }, [roomKey, day, reading, prayers, testimonies])
+    if (loadedKey.current === roomKey) writeCache(roomKey, { day, others, prayers, testimonies })
+  }, [roomKey, day, others, prayers, testimonies])
 
   async function loadPrayers() {
     try {
@@ -153,7 +153,7 @@ export default function GroupDetail() {
 
   async function loadReading() {
     try {
-      setReading(await getGroupReadingToday(Number(id)))
+      setOthers((await getGroupReadingCounts([Number(id)]))[Number(id)] ?? 0)
     } catch {
       setFailed((f) => ({ ...f, other: true }))
     }
@@ -190,7 +190,6 @@ export default function GroupDetail() {
 
   // El RPC solo devuelve filas si vos compartís (recíproco). Cuántas OTRAS personas
   // leyeron: cuántas, nunca quiénes.
-  const others = reading.filter((r) => r.has_read && r.user_id !== userId).length
 
   // Las pantallas hijas vuelven acá, y acá se conserva por dónde llegaste.
   const backHere = { to: `/grupos/${id}`, label: group.name, back: state?.from }

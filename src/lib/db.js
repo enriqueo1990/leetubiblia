@@ -262,18 +262,11 @@ async function sendUnmark(userId, planId, dayNumber) {
   dropCache('reading:')
 }
 
-// Desmarca de una sola vez los días `desde` (inclusive) en adelante. Es la mitad
-// que faltaba para "volver atrás" al fijar el día en Ajustes: si ahora vas en el
-// día N, los días N..fin dejan de estar leídos, así Hoy vuelve a ese día y no se
-// queda en el próximo día ya marcado. Sin red lanza (el llamador lo absorbe).
-export async function unmarkDaysFrom(userId, planId, desde) {
-  if (desde < 1) desde = 1
-  const { error } = await supabase
-    .from('reading_progress')
-    .delete()
-    .eq('user_id', userId)
-    .eq('plan_id', planId)
-    .gte('day_number', desde)
+// Volver atrás en un plan: los días `desde` (inclusive) en adelante dejan de estar
+// leídos en esta vuelta, así Hoy va a ese día. Pasan al archivo (RPC de la migración
+// 0050) y siguen contando como días con la Biblia. Sin red lanza (el llamador avisa).
+export async function rewindPlanTo(planId, desde) {
+  const { error } = await supabase.rpc('archive_days_from', { p_plan_id: planId, p_from: Math.max(1, desde) })
   if (error) throw dbError(error)
   dropCache('reading:')
 }
@@ -444,11 +437,11 @@ export async function getMyGroups(userId, { faces = false } = {}) {
 
 // Novedades de cada grupo para la lista: quiénes leyeron hoy (solo si vos también
 // compartís: el RPC es recíproco), pedidos de otros y testimonios de la última
-// semana. Devuelve { [groupId]: { iRead, othersRead, prayers, testimonies } }.
+// semana. Devuelve { [groupId]: { othersRead, prayers, testimonies } }.
 // Es un extra: lo que no carga queda en cero, no rompe la lista.
 export async function getGroupsNews(userId, groupIds, { withReading = false } = {}) {
   const news = Object.fromEntries(
-    groupIds.map((id) => [id, { iRead: false, othersRead: 0, prayers: 0, testimonies: 0 }])
+    groupIds.map((id) => [id, { othersRead: 0, prayers: 0, testimonies: 0 }])
   )
   if (!groupIds.length) return news
   const since = new Date(Date.now() - 7 * 86400000).toISOString()
@@ -459,21 +452,14 @@ export async function getGroupsNews(userId, groupIds, { withReading = false } = 
       .in('shared_group_id', groupIds)
       .eq('visibility', 'shared')
       .neq('user_id', userId)
-  const [prayers, testimonies, ...readings] = await Promise.all([
+  const [prayers, testimonies, counts] = await Promise.all([
     shared().eq('status', 'active').gte('created_at', since),
     shared().eq('status', 'answered').eq('testimony_shared', true).gte('answered_at', since),
-    ...(withReading ? groupIds.map((id) => getGroupReadingToday(id).catch(() => [])) : []),
+    withReading ? getGroupReadingCounts(groupIds).catch(() => ({})) : {},
   ])
   for (const p of prayers.data ?? []) news[p.shared_group_id].prayers++
   for (const p of testimonies.data ?? []) news[p.shared_group_id].testimonies++
-  readings.forEach((rows, i) => {
-    const n = news[groupIds[i]]
-    for (const row of rows) {
-      if (!row.has_read) continue
-      if (row.user_id === userId) n.iRead = true
-      else n.othersRead++
-    }
-  })
+  for (const id of groupIds) news[id].othersRead = counts[id] ?? 0
   return news
 }
 
@@ -1094,7 +1080,7 @@ export async function followGroupPlan(groupId, follow) {
 }
 
 // ¿Ya marqué ese día de ese plan? (en reading_progress, con el plan_id del
-// grupo — así el pulso "quién leyó hoy" del grupo cuenta la lectura secundaria).
+// grupo — así la cuenta del grupo incluye la lectura secundaria).
 async function hasReadDay(userId, planId, dayNumber) {
   const { data, error } = await supabase
     .from('reading_progress')
@@ -1384,22 +1370,21 @@ export async function getReflectionJournal(userId, { limit = 30, before = null }
 // Fase 3 — Presencia de lectura en el grupo ("de panel a sala"). Requiere 0017.
 // ============================================================================
 
-// Quiénes del grupo (opt-in) leyeron hoy. Recíproco: devuelve [] si vos no
-// compartís. Cada item: { user_id, has_read }. El nombre lo resuelve la pantalla
-// con la lista de miembros que ya tiene.
-export async function getGroupReadingToday(groupId) {
-  const { data, error } = await supabase.rpc('group_reading_today', { p_group_id: groupId })
+// Cuántas otras personas leyeron la lectura de hoy de cada grupo: { [groupId]: n }.
+// Un número, sin nombres (migración 0050). Recíproco: sin compartir la tuya no llega
+// nada, y tampoco en grupos donde comparten menos de cuatro.
+export async function getGroupReadingCounts(groupIds) {
+  const { data, error } = await supabase.rpc('group_reading_counts', { p_group_ids: groupIds })
   if (error) throw dbError(error)
-  return data ?? []
+  return Object.fromEntries((data ?? []).map((r) => [r.group_id, r.others]))
 }
 
-// Historial de la semana (solo owner, recíproco; requiere 0023): por cada
-// miembro que comparte, { user_id, week } con week[0]=hace 6 días … week[6]=hoy,
-// cada día en la zona horaria del miembro.
-export async function getGroupReadingWeek(groupId) {
-  const { data, error } = await supabase.rpc('group_reading_week', { p_group_id: groupId })
+// Para quien lidera: hace cuántos días leyó cada persona que comparte su lectura,
+// { [userId]: días }. Quien no leyó en la semana o no comparte no aparece.
+export async function getGroupLastRead(groupId) {
+  const { data, error } = await supabase.rpc('group_last_read', { p_group_id: groupId })
   if (error) throw dbError(error)
-  return data ?? []
+  return Object.fromEntries((data ?? []).map((r) => [r.user_id, r.days_ago]))
 }
 
 // Pedidos activos compartidos de UN grupo (la "sala", visible a todos los

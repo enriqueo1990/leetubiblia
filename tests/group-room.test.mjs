@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { pickTone, TONES } from '../src/lib/groupTone.js'
-import { accompany, lastReadAgo } from '../src/lib/accompany.js'
+import { accompany } from '../src/lib/accompany.js'
 import { tomorrowDay } from '../src/lib/dateMath.js'
 
 test('cada grupo nuevo toma el color menos usado y lo conserva', () => {
@@ -27,13 +27,6 @@ test('para acompañar: un motivo por persona, lo reciente primero, sin mí', () 
     now
   )
   assert.deepEqual(rows.map((r) => [r.member.user_id, r.kind]), [['a', 'answer'], ['b', 'prayer'], ['c', 'since']])
-})
-
-test('última lectura: hace cuántos días, o nada', () => {
-  assert.equal(lastReadAgo([false, false, false, false, false, false, true]), 0)
-  assert.equal(lastReadAgo([true, false, true, false, false, false, false]), 4)
-  assert.equal(lastReadAgo([false, false, false, false, false, false, false]), null)
-  assert.equal(lastReadAgo(undefined), null)
 })
 
 test('qué lectura espera mañana', () => {

@@ -187,8 +187,8 @@ export default function Privacidad() {
                   nunca aparece un “no leyó”.
                 </p>
                 <p>
-                  El líder ve el pulso de lectura de los últimos siete días,{' '}
-                  <b className="font-semibold text-accent-ink">solo de quienes eligen compartir su lectura</b>,
+                  Quien lidera ve cuándo fue la última lectura de la semana,{' '}
+                  <b className="font-semibold text-accent-ink">solo de quienes eligen compartirla</b>,
                   para acompañar y animar —no para vigilar—. Quien prefiere no
                   compartir, no aparece.
                 </p>

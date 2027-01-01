@@ -16,10 +16,3 @@ export function accompany(members, me, prayers = [], testimonies = [], now = Dat
     .map((member) => ({ member, ...(shared.find((x) => x.who === member.user_id) ?? { kind: 'since', at: member.joined_at }) }))
     .sort((a, b) => (a.kind === 'since') - (b.kind === 'since') || new Date(b.at) - new Date(a.at))
 }
-
-// De los últimos 7 días (el último es hoy), hace cuántos fue la última lectura. null: no
-// se sabe, y entonces no se dice nada.
-export function lastReadAgo(week) {
-  const i = (week ?? []).lastIndexOf(true)
-  return i < 0 ? null : week.length - 1 - i
-}
