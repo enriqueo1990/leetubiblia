@@ -24,8 +24,10 @@ const PrayerDetail = lazy(() => import('./screens/PrayerDetail.jsx'))
 const Grupos = lazy(importGrupos)
 const GroupDetail = lazy(() => import('./screens/GroupDetail.jsx'))
 const GroupPeople = lazy(() => import('./screens/GroupPeople.jsx'))
+const GroupPerson = lazy(() => import('./screens/GroupPerson.jsx'))
 const GroupManage = lazy(() => import('./screens/GroupManage.jsx'))
 const GroupTestimonies = lazy(() => import('./screens/GroupTestimonies.jsx'))
+const PlanReading = lazy(() => import('./screens/PlanReading.jsx'))
 const GroupReading = lazy(() => import('./screens/GroupReading.jsx'))
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Ajustes = lazy(() => import('./screens/Ajustes.jsx'))
@@ -68,12 +70,14 @@ export default function App() {
               <Route path="recorrido" element={<Navigate to="/progreso" replace />} />
               <Route path="planes" element={<Planes />} />
               <Route path="planes/:id" element={<PlanDetail />} />
+              <Route path="planes/:id/lectura" element={<PlanReading />} />
               <Route path="oracion" element={<Oracion />} />
               <Route path="orar" element={<OrarAhora />} />
               <Route path="oracion/:id" element={<PrayerDetail />} />
               <Route path="grupos" element={<Grupos />} />
               <Route path="grupos/:id" element={<GroupDetail />} />
               <Route path="grupos/:id/personas" element={<GroupPeople />} />
+              <Route path="grupos/:id/personas/:userId" element={<GroupPerson />} />
               <Route path="grupos/:id/administrar" element={<GroupManage />} />
               <Route path="grupos/:id/testimonios" element={<GroupTestimonies />} />
               <Route path="grupos/:id/lectura" element={<GroupReading />} />

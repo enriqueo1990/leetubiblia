@@ -14,8 +14,9 @@ export default function TodayExtraRows({ rows }) {
 
   return rows.map(({ key, type, item, pending }) => {
     const group = type === 'group'
-    const refs = group ? item.refs ?? [] : []
-    const step = !group
+    const plan = type === 'plan'
+    const refs = item.refs ?? []
+    const step = !group && !plan
       ? item.step
       : refs.length > 0
         ? bookLabel(refs[0], locale) + (refs.length > 1 ? ` +${refs.length - 1}` : '')
@@ -23,15 +24,15 @@ export default function TodayExtraRows({ rows }) {
     return (
       <Link
         key={key}
-        to={group ? `/grupos/${item.groupId}/lectura` : `/materiales/${item.slug}`}
+        to={group ? `/grupos/${item.groupId}/lectura` : plan ? `/planes/${item.planId}/lectura` : `/materiales/${item.slug}`}
         state={{ from }}
         className="day-row min-h-[56px] justify-between gap-4 py-2"
       >
         <span className={`min-w-0 text-[1.125rem] font-bold leading-snug tracking-[-0.01em] ${pending ? 'text-ink' : 'text-ink-soft'}`}>
-          <span className="sr-only">{t(group ? 'hoy.extrasTypeGroup' : 'hoy.extrasTypeMaterial')}: </span>
+          <span className="sr-only">{t(group ? 'hoy.extrasTypeGroup' : plan ? 'hoy.extrasTypePlan' : 'hoy.extrasTypeMaterial')}: </span>
           <span className="line-clamp-2">{group ? item.groupName : item.label}</span>
           <span className="sr-only">
-            . {group ? step : item.meta}
+            . {group || plan ? step : item.meta}
             {!pending && `. ${t('hoy.extrasReadDone')}`}
           </span>
         </span>

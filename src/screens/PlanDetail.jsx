@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { bookLabel } from '../i18n/books.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, unmarkDaysFrom, followGroupPlan } from '../lib/db.js'
+import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, unmarkDaysFrom, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
 import { firstUnreadDay } from '../lib/dateMath.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
@@ -16,6 +16,10 @@ import { inputStyle } from '../components/formStyles.js'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { nextCyclePatch } from '../lib/planCycle.js'
+import { hasSecondPlanSupport, secondPlanOf } from '../lib/secondPlan.js'
+import { saveNewYearAnswer } from '../lib/newYear.js'
+import { flushQueue } from '../lib/offline.js'
+import { RowChevron } from '../components/icons.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 const WINDOW_SIZE = 31
@@ -34,7 +38,7 @@ const hasReadFrom = (map, day) => Boolean(map && day && [...map.keys()].some((d)
 export default function PlanDetail() {
   const { id } = useParams()
   const planId = Number(id)
-  const { user, profile, updateProfile } = useAuth()
+  const { user, profile, updateProfile, refreshProfile } = useAuth()
   const { t, locale } = usePreferences()
   const r = useReading() // progreso del plan ACTIVO (para resaltar dónde vas leyendo)
   const navigate = useNavigate()
@@ -48,7 +52,7 @@ export default function PlanDetail() {
   const fromGroup = state?.group ?? null
   const [resumeDay, setResumeDay] = useState(fromGroup?.day > 1 ? fromGroup.day : null)
   const resumeOnArrival = fromGroup?.day > 1
-  const [confirm, setConfirm] = useState(null) // diálogo abierto: { start, switching, message }
+  const [confirm, setConfirm] = useState(null) // diálogo abierto: { title, message, label, run }
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false) // mirando si el plan ya tiene avance
   // Avance guardado de ESTE plan cuando no es el activo: { planId, map }.
@@ -106,6 +110,10 @@ export default function PlanDetail() {
   }
 
   const isActive = profile?.active_plan_id === planId
+  // El segundo plan (migración 0049) y volver a empezar: solo si la cuenta los soporta.
+  const canPair = hasSecondPlanSupport(profile)
+  const secondId = secondPlanOf(profile)
+  const isSecond = secondId === planId
   // Día en el que el usuario va leyendo: el mismo ancla que "Hoy" (primer día sin
   // leer, o el de calendario si va atrasado). Solo para su plan activo.
   const currentDay = isActive ? r.displayDay : null
@@ -160,17 +168,27 @@ export default function PlanDetail() {
     if (rewind) await unmarkDaysFrom(user.id, id, day)
   }
 
-  async function activate({ day, rewind }) {
+  // Cambiar, sumar o volver a empezar ya contesta la tarjeta de año nuevo de Hoy.
+  const answerNewYear = () => user && saveNewYearAnswer(user.id, todayLocalISO().slice(0, 4))
+
+  // `second`: sumarlo como segundo plan, sin tocar el principal.
+  async function activate({ day, rewind, second = false }) {
     setSaving(true)
     setSaveFailed(false)
     setPreviousFailed(null)
     const planStart = resumeDay ? startDateForDay(resumeDay) : todayLocalISO()
     // Activar un plan abre un ciclo nuevo para las notas del diario (migración 0033).
-    const { error } = await updateProfile({
-      active_plan_id: planId,
-      plan_start_date: planStart,
-      ...nextCyclePatch(profile),
-    })
+    // Si era el segundo, se intercambian: el principal de antes queda de segundo.
+    const { error } = await updateProfile(
+      second
+        ? { second_plan_id: planId }
+        : {
+            active_plan_id: planId,
+            plan_start_date: planStart,
+            ...(isSecond ? { second_plan_id: profile.active_plan_id } : {}),
+            ...nextCyclePatch(profile),
+          }
+    )
     // Si no se guardó, nos quedamos acá (con el diálogo abierto, si lo hay) y se
     // avisa: nunca navegar a Hoy como si el plan hubiera cambiado.
     if (error) {
@@ -178,9 +196,10 @@ export default function PlanDetail() {
       setSaveFailed(true)
       return
     }
+    answerNewYear()
     // Ya es tu plan principal: seguirlo además como lectura del grupo lo
     // duplicaría en Hoy.
-    if (fromGroup?.following && (resumeDay ?? 1) === fromGroup.day) {
+    if (!second && fromGroup?.following && (resumeDay ?? 1) === fromGroup.day) {
       followGroupPlan(fromGroup.id, false).catch(() => {})
     }
     // Engancharse a mitad de plan: dar por leídos los días anteriores (1..N−1).
@@ -242,7 +261,47 @@ export default function PlanDetail() {
     }, 0)
   }
 
-  async function onActivateClick() {
+  // Volver a empezar desde el día 1, hoy. Lo leído pasa al archivo (sigue contando).
+  async function restart() {
+    setSaving(true)
+    setSaveFailed(false)
+    try {
+      // Una marca que esperaba conexión subiría después, sobre la vuelta nueva.
+      await flushQueue(user.id)
+      await restartPlan(planId, { second: isSecond })
+      await refreshProfile()
+      answerNewYear()
+    } catch {
+      setSaving(false)
+      setSaveFailed(true)
+      return
+    }
+    if (!alive.current) return
+    setSaving(false)
+    setConfirm(null)
+    navigate('/')
+  }
+
+  function askRestart() {
+    setSaveFailed(false)
+    const switching = !isActive && !isSecond && Boolean(profile?.active_plan_id)
+    setConfirm({
+      title: t('planes.restartTitle', { name: plan ? planName(t, plan) : '' }),
+      message: t(switching ? 'planes.restartMsgSwitch' : 'planes.restartMsg'),
+      label: t('planes.rewindConfirm'),
+      run: restart,
+    })
+  }
+
+  async function dropSecond() {
+    setSaving(true)
+    setSaveFailed(false)
+    const { error } = await updateProfile({ second_plan_id: null })
+    setSaving(false)
+    if (error) setSaveFailed(true)
+  }
+
+  async function onActivateClick(second = false) {
     if (isActive) return navigate('/')
     let map = savedMap
     if (!map && user) {
@@ -255,11 +314,28 @@ export default function PlanDetail() {
     // Elegir un día anterior a lo ya leído suelta marcas: se confirma siempre. Cambiar
     // de plan, también. Sin plan activo y sin nada que perder, va directo.
     const place = placeFrom(map)
-    const start = { day: place.pickedDay, rewind: dayChosen && hasReadFrom(map, place.pickedDay) }
-    const switching = Boolean(profile?.active_plan_id)
-    if (!switching && !start.rewind) return activate(start)
+    const start = { day: place.pickedDay, rewind: dayChosen && hasReadFrom(map, place.pickedDay), second }
+    // Sumar un segundo no cambia nada del principal: se pregunta solo si reemplaza a
+    // otro segundo o si suelta marcas.
+    const replacing = second && secondId != null
+    const switching = !second && Boolean(profile?.active_plan_id)
+    if (!switching && !replacing && !start.rewind) return activate(start)
     // El texto se arma acá y no cambia mientras se guarda.
-    setConfirm({ start, switching, message: confirmMessage(place, start, switching) })
+    const name = plan ? planName(t, plan) : ''
+    setConfirm({
+      title: switching
+        ? t('planes.changeTitle', { name })
+        : replacing
+          ? t('planes.replaceSecondTitle', { name })
+          : t('planes.rewindTitle', { day: start.day }),
+      message: replacing
+        ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg')].filter(Boolean).join(' ')
+        : isSecond
+          ? t('planes.swapMsg')
+          : confirmMessage(place, start, switching),
+      label: switching ? t('planes.change') : replacing ? t('planes.addConfirm') : t('planes.rewindConfirm'),
+      run: () => activate(start),
+    })
   }
 
   // Lo que va a pasar, dicho antes de confirmar.
@@ -269,6 +345,22 @@ export default function PlanDetail() {
     if (finished) return t('planes.changeMsgFinished')
     return nextDay ? t('planes.changeMsgReturn', { day: nextDay }) : t('planes.changeMsgNew')
   }
+
+  // ¿Hay algo que volver a empezar? Con un plan terminado lo ofrece Hoy, con su festejo.
+  const started = isActive
+    ? !r.planFinished && (r.completedCount > 0 || dayNumberFor(profile.plan_start_date) > 1)
+    : readCount > 0 && !finished
+  const canRestart = canPair && Boolean(user) && !fromGroup && started
+
+  // Desde la tarjeta de año nuevo de Hoy: la pregunta se abre sola, una vez.
+  const asked = useRef(false)
+  useEffect(() => {
+    if (!state?.restart || asked.current || !plan || r.loading || !canRestart) return
+    asked.current = true
+    askRestart()
+  })
+
+  const optionRow = 'flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-callout text-ink'
 
   return (
     <div className="pt-2">
@@ -291,7 +383,7 @@ export default function PlanDetail() {
 
       {/* Engancharse a un plan ya empezado es la excepción: un enlace debajo del
           botón, que abre el día (abierto de entrada si se llega desde un grupo). */}
-      {!isActive && plan && pickedDay != null && (
+      {!isActive && !isSecond && plan && pickedDay != null && (
         <div className="mt-5">
           <ResumeFromDay
             durationDays={plan.duration_days}
@@ -308,18 +400,29 @@ export default function PlanDetail() {
       {/* Acción */}
       <button
         type="button"
-        onClick={onActivateClick}
+        onClick={() => (isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
         disabled={saving || checking}
         aria-busy={saving || checking}
         className={`btn btn-start mt-5 ${isActive ? 'btn-secondary' : 'btn-primary'}`}
       >
-        {isActive ? t('planes.goToday') : saving
+        {isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
           ? t('planes.activating')
           : nextDay && pickedDay == null
             ? t('planes.resumeAt', { day: nextDay })
-            : t('planes.useThisPlan')}
+            : t(canPair && profile?.active_plan_id && !fromGroup && !finished ? 'planes.makeMain' : 'planes.useThisPlan')}
       </button>
-      {!isActive && plan && pickedDay == null && (
+      {/* Dos planes a la vez: se ofrece a quien ya tiene uno. */}
+      {canPair && plan && profile?.active_plan_id && !isActive && !isSecond && !fromGroup && !finished && (
+        <button
+          type="button"
+          onClick={() => onActivateClick(true)}
+          disabled={saving || checking}
+          className="btn btn-start btn-secondary mt-3"
+        >
+          {t('planes.addSecond')}
+        </button>
+      )}
+      {!isActive && !isSecond && plan && pickedDay == null && (
         <button
           type="button"
           onClick={() => {
@@ -329,6 +432,11 @@ export default function PlanDetail() {
           className="text-action mt-1 text-ink-soft"
         >
           {readCount > 0 ? t('planes.pickAnotherDay') : t('resume.alreadyReadingQ')}
+        </button>
+      )}
+      {canRestart && !isSecond && (
+        <button type="button" onClick={askRestart} disabled={saving} className="text-action mt-1 text-ink-soft">
+          {t('planes.restart')}
         </button>
       )}
       {saveFailed && !confirm && <InlineError message={t('common.saveError')} className="mt-2 text-center" />}
@@ -350,6 +458,28 @@ export default function PlanDetail() {
         <p className="mt-2 text-center text-label text-accent-ink">
           {t('planes.isYourActive')}
         </p>
+      )}
+
+      {isSecond && (
+        <section className="mt-7">
+          <SectionLabel>{t('planes.yourSecond')}</SectionLabel>
+          <div className="card divide-y divide-hairline">
+            <button type="button" onClick={() => onActivateClick()} disabled={saving || checking} className={optionRow}>
+              {t('planes.makeMain')}
+              <RowChevron />
+            </button>
+            {canRestart && (
+              <button type="button" onClick={askRestart} disabled={saving} className={optionRow}>
+                {t('planes.restart')}
+                <RowChevron />
+              </button>
+            )}
+            <button type="button" onClick={dropSecond} disabled={saving} className={optionRow}>
+              {t('planes.dropSecond')}
+            </button>
+          </div>
+          <p className="mt-2 text-label text-ink-soft">{t('planes.secondHelp')}</p>
+        </section>
       )}
 
       {/* Listado día-por-día */}
@@ -445,16 +575,12 @@ export default function PlanDetail() {
 
       {confirm && (
         <ConfirmDialog
-          title={
-            confirm.switching
-              ? t('planes.changeTitle', { name: plan ? planName(t, plan) : '' })
-              : t('planes.rewindTitle', { day: confirm.start.day })
-          }
+          title={confirm.title}
           message={confirm.message}
-          confirmLabel={saving ? '…' : confirm.switching ? t('planes.change') : t('planes.rewindConfirm')}
+          confirmLabel={saving ? '…' : confirm.label}
           busy={saving}
           error={saveFailed ? t('common.saveError') : null}
-          onConfirm={() => activate(confirm.start)}
+          onConfirm={confirm.run}
           onCancel={() => {
             setConfirm(null)
             setSaveFailed(false)

@@ -1,18 +1,16 @@
 import { Link } from 'react-router-dom'
-import { BookIcon, CheckIcon, RowChevron } from '../../components/icons.jsx'
+import { CheckIcon, RowChevron } from '../../components/icons.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import { planName } from '../../lib/planLabels.js'
-import Avatars from '../../components/Avatars.jsx'
+import { passageSummary } from '../../lib/passageGroups.js'
 import InlineError from '../../components/InlineError.jsx'
 import PassageList from '../../components/PassageList.jsx'
 import RetryError from '../../components/RetryError.jsx'
-import SectionLabel from '../../components/SectionLabel.jsx'
-import { ROOM_LABEL } from './roomLabel.js'
 
-// LEEMOS HOY — el pasaje que le toca al grupo, quiénes ya leyeron y marcar la lectura, sin
-// salir de la sala. Quien todavía no lee con el grupo ve un único botón que suma
-// la lectura a Hoy sin tocar su plan; hacerlo su plan principal vive en el
-// detalle del plan (el enlace con su nombre).
+// LEEMOS HOY — el pasaje del grupo, cuántas personas ya leyeron y marcar la lectura, sin
+// salir de la sala. Cuántas, nunca quiénes: en un grupo chico, nombrar a quien leyó
+// señala a quien falta. Quien todavía no lee con el grupo ve un único botón que suma la
+// lectura a Hoy sin tocar su plan; hacerlo su plan principal vive en el detalle del plan.
 //
 // `day`: lo que devuelve getGroupReadingDay; null si el grupo no tiene lectura.
 export default function GroupToday({
@@ -21,10 +19,12 @@ export default function GroupToday({
   failed,
   onRetry,
   isOwner,
+  ownerName, // quién puede elegir el plan, para decirlo cuando no hay
   joined, // sigo la lectura del grupo o es mi plan principal, en el mismo día
-  following,
   sharesDay, // marcar acá también marca un día de mi plan, en otra fecha
-  readers,
+  others, // cuántas OTRAS personas leyeron hoy
+  justRead,
+  tomorrow,
   iShare,
   alone,
   saveError,
@@ -35,160 +35,132 @@ export default function GroupToday({
   planLinkState,
 }) {
   const { t, locale, bibleProvider } = usePreferences()
+  const heading = <h2 className="day-title">{t('groupDetail.weRead')}</h2>
 
   if (failed && !day) {
     return (
-      <>
-        <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
+      <section>
+        {heading}
         <RetryError message={t('groupDetail.planLoadError')} onRetry={onRetry} />
-      </>
+      </section>
     )
   }
 
   if (!day) {
-    // Sin plan: los miembros no ven nada; quien lidera, la puerta para elegirlo.
-    if (hasPlan || !isOwner) return null
+    if (hasPlan) return null // empieza otro día
+    if (!isOwner) {
+      return (
+        <section>
+          {heading}
+          <p className="mt-1 text-row leading-snug text-ink-soft">
+            {ownerName ? t('groupDetail.noPlanMemberName', { name: ownerName }) : t('groupDetail.noPlanMember')}
+          </p>
+        </section>
+      )
+    }
     return (
-      <>
-        <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
-        <button type="button" onClick={onPickPlan} className="card flex w-full items-center gap-3 p-4 text-left">
-          <span
-            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
-            aria-hidden="true"
-          >
-            <BookIcon size={20} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-body text-ink">{t('groupDetail.noPlanYet')}</span>
-            <span className="mt-0.5 block text-label font-semibold text-accent-ink">
-              {t('groupDetail.choosePlanCta')} ›
-            </span>
-          </span>
+      <section>
+        <h2 className="day-title">{t('groupDetail.whatTogether')}</h2>
+        <p className="mt-1 text-row leading-snug text-ink-soft">{t('groupDetail.whatTogetherText')}</p>
+        <button type="button" onClick={onPickPlan} className="btn btn-primary btn-start mt-4">
+          {t('groupDetail.pickPlan')}
         </button>
-      </>
+      </section>
     )
   }
 
   const name = planName(t, { name: day.planName, slug: day.planSlug })
-  const others = readers.length
 
   if (day.finished) {
-    const text = (
-      <span className="min-w-0 flex-1">
-        <span className="block text-row font-semibold leading-snug text-ink">{name}</span>
-        <span className="mt-0.5 block text-meta leading-snug text-ink-soft">{t('groupDetail.planFinished')}</span>
-        {isOwner ? (
-          <span className="mt-1 block text-meta font-semibold text-accent-ink">{t('groupDetail.pickNextPlan')}</span>
-        ) : (
-          <span className="mt-0.5 block text-meta leading-snug text-ink-soft">{t('groupDetail.nextPlanSoon')}</span>
-        )}
-      </span>
-    )
     return (
-      <>
-        <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
-        {isOwner ? (
-          <button type="button" onClick={onPickPlan} className="card flex w-full items-center gap-3 px-4 py-3.5 text-left">
-            {text}
-            <RowChevron />
+      <section>
+        {heading}
+        <p className="mt-1 text-row font-semibold text-ink">{name}</p>
+        <p className="mt-0.5 text-callout leading-snug text-ink-soft">
+          {t('groupDetail.planFinished')}
+          {!isOwner && ` ${t('groupDetail.nextPlanSoon')}`}
+        </p>
+        {isOwner && (
+          <button type="button" onClick={onPickPlan} className="btn btn-primary btn-start mt-4">
+            {t('groupDetail.pickNextPlan')}
           </button>
-        ) : (
-          <div className="card px-4 py-3.5">{text}</div>
         )}
-      </>
+      </section>
+    )
+  }
+
+  const askShare = !iShare && !alone && (
+    <button
+      type="button"
+      onClick={onAskShare}
+      className="flex min-h-11 items-center text-left text-body font-semibold text-accent-ink"
+    >
+      {t('groupDetail.shareToSee')}
+    </button>
+  )
+
+  if (joined && day.read) {
+    return (
+      <section className={justRead ? 'check-draw-now' : ''}>
+        <div className="flex items-start gap-3" role="status">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent" aria-hidden="true">
+            <CheckIcon size={19} strokeWidth={2.6} draw={justRead} />
+          </span>
+          <h2 className="pt-0.5 text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">
+            {t('hoy.close.today')} {passageSummary(day.refs, locale)}
+          </h2>
+        </div>
+        {iShare && others > 0 && (
+          <p className="mt-2 text-row text-ink">{t('groupDetail.withOthers', { count: others })}</p>
+        )}
+        {askShare}
+        <div className="mt-1 flex items-center justify-between gap-4">
+          <p className="text-row text-ink-soft">{tomorrow && t('hoy.close.tomorrow', { passage: tomorrow })}</p>
+          <button type="button" onClick={onToggleRead} className="min-h-11 shrink-0 text-body font-semibold text-accent-ink">
+            {t('common.undo')}
+          </button>
+        </div>
+        <InlineError message={saveError} className="mt-2" />
+      </section>
     )
   }
 
   return (
-    <>
-      <SectionLabel className={ROOM_LABEL}>{t('groupDetail.weRead')}</SectionLabel>
-      <div className="card px-4 pb-4 pt-2">
-        <Link
-          to={`/planes/${day.planId}`}
-          state={planLinkState}
-          className="flex min-h-11 items-center text-label leading-snug text-ink-soft"
+    <section>
+      {heading}
+      <PassageList refs={day.refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+      <Link
+        to={`/planes/${day.planId}`}
+        state={planLinkState}
+        className="inline-flex min-h-11 items-center gap-1 text-callout leading-snug text-ink-soft"
+      >
+        <span>{t('groupDetail.planDay', { plan: name, day: day.day, total: day.totalDays })}</span>
+        <RowChevron />
+      </Link>
+      {/* Solo lo positivo: si nadie más leyó, no se dice nada. */}
+      {iShare && others > 0 && <p className="text-row text-ink">{t('groupDetail.othersRead', { count: others })}</p>}
+      {askShare}
+      {joined ? (
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(12)
+            onToggleRead()
+          }}
+          className="btn btn-primary btn-start mt-3"
         >
-          <span>
-            {name} · {t('planes.dayN', { n: day.day })} ›
-          </span>
-        </Link>
-        <PassageList
-          refs={day.refs}
-          locale={locale}
-          provider={bibleProvider}
-          externalHint={t('hoy.externalBibleHint')}
-        />
-
-        {/* Solo lo positivo: si nadie más leyó, no se dice nada. */}
-        {iShare && others > 0 && (
-          <div className="mt-3 flex min-h-11 items-center gap-2.5">
-            <Avatars people={readers} size={28} />
-            <span className="text-body text-ink">
-              {day.read
-                ? t('groupDetail.youAndOthersRead', { count: others })
-                : `${others} ${t('groupDetail.readTodaySuffix', { count: others })}`}
-            </span>
-          </div>
-        )}
-        {!iShare && !alone && (
-          <button
-            type="button"
-            onClick={onAskShare}
-            className="mt-2 flex min-h-11 items-center text-left text-label font-medium text-accent-ink"
-          >
-            {t('groupDetail.shareToSee')} ›
+          {t('hoy.markRead')}
+        </button>
+      ) : (
+        <>
+          <button type="button" onClick={() => onFollow(true)} className="btn btn-primary btn-start mt-3">
+            {t('groupDetail.readWithGroup')}
           </button>
-        )}
-
-        {!joined ? (
-          <>
-            <button type="button" onClick={() => onFollow(true)} className="btn btn-primary mt-4">
-              {t('groupDetail.readWithGroup')}
-            </button>
-            <p className="mt-2 text-center text-label leading-snug text-ink-soft">
-              {t('groupDetail.readWithGroupHint')}
-            </p>
-          </>
-        ) : day.read ? (
-          <div className="mt-4 flex min-h-[52px] items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-body font-semibold text-accent-ink" role="status">
-              <CheckIcon size={18} strokeWidth={2.2} draw /> {t('hoy.read')}
-            </p>
-            <button
-              type="button"
-              onClick={onToggleRead}
-              className="-mr-1 min-h-11 px-1 text-label font-medium text-ink-soft"
-            >
-              {t('hoy.unmark')}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              navigator.vibrate?.(12)
-              onToggleRead()
-            }}
-            className="btn btn-primary mt-4"
-          >
-            {t('hoy.markRead')}
-          </button>
-        )}
-        {joined && sharesDay && (
-          <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupReading.samePlanNote')}</p>
-        )}
-        {/* Callado, y solo mientras falta leer: ya leído, no hace falta otra salida. */}
-        {following && !day.read && (
-          <button
-            type="button"
-            onClick={() => onFollow(false)}
-            className="text-action mt-1 text-ink-soft"
-          >
-            {t('groupDetail.unfollowPlan')}
-          </button>
-        )}
-        <InlineError message={saveError} className="mt-2" />
-      </div>
-    </>
+          <p className="mt-2 text-body leading-snug text-ink-soft">{t('groupDetail.readWithGroupHint')}</p>
+        </>
+      )}
+      {joined && sharesDay && <p className="mt-2 text-body leading-snug text-ink-soft">{t('groupReading.samePlanNote')}</p>}
+      <InlineError message={saveError} className="mt-2" />
+    </section>
   )
 }

@@ -50,6 +50,12 @@
      (Dort, Westminster, Heidelberg) de la tarjeta. */
   --cover-ring: 0 0 0 0 transparent;
 
+  /* Un color por grupo (tone-*, index.css) y dorado para las respuestas de oración. */
+  --green-bg: #D6EDE2; --green-ink: #0C4A39;
+  --plum-bg: #EADFF4; --plum-ink: #4B2A70;
+  --coral-bg: #FBE1DA; --coral-ink: #77281A;
+  --gold-bg: #FCEFC9; --gold-ink: #654500;
+
   --on-accent-light: #FFFFFF;
   --on-accent-dark: #FFFFFF;
   --on-accent: var(--on-accent-light);
@@ -125,6 +131,11 @@
     --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 40px rgba(0, 0, 0, 0.8);
     --cover-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
+    --green-bg: #17372C; --green-ink: #A9E3CB;
+    --plum-bg: #33244A; --plum-ink: #D9C2F2;
+    --coral-bg: #47211A; --coral-ink: #FFC0B0;
+    --gold-bg: #3A2E12; --gold-ink: #F6D88B;
+
     --on-accent: var(--on-accent-dark);
     --accent-action: var(--accent-action-dark);
     --accent-tint: var(--accent-tint-dark);
@@ -155,6 +166,11 @@
   --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 40px rgba(0, 0, 0, 0.8);
   --cover-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  --green-bg: #17372C; --green-ink: #A9E3CB;
+  --plum-bg: #33244A; --plum-ink: #D9C2F2;
+  --coral-bg: #47211A; --coral-ink: #FFC0B0;
+  --gold-bg: #3A2E12; --gold-ink: #F6D88B;
 
   --on-accent: var(--on-accent-dark);
   --accent-action: var(--accent-action-dark);

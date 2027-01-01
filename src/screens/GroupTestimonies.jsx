@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
-import { CheckIcon } from '../components/icons.jsx'
+import { SunIcon } from '../components/icons.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { getGroup, getGroupTestimonies } from '../lib/db.js'
 import RetryError from '../components/RetryError.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
+import { groupTone } from '../lib/groupTone.js'
 import { mergePage, nextPage } from '../lib/loadMore.js'
 import { useAuth } from '../lib/auth.jsx'
 import TestimonyReactions from '../components/TestimonyReactions.jsx'
@@ -26,7 +27,7 @@ export default function GroupTestimonies() {
   const fmtD = (iso) => {
     if (!iso) return ''
     const otherYear = new Date(iso).getFullYear() !== new Date().getFullYear()
-    return fmtDate(iso, locale, { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}) })
+    return fmtDate(iso, locale, { day: 'numeric', month: 'long', ...(otherYear ? { year: 'numeric' } : {}) })
   }
   const [group, setGroup] = useState(null)
   const [items, setItems] = useState(null)
@@ -80,7 +81,7 @@ export default function GroupTestimonies() {
   }
 
   return (
-    <div className="pt-2">
+    <div className={`pt-2 ${groupTone(id)}`}>
       <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
 
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('groupDetail.testimonies')}</h1>
@@ -90,23 +91,19 @@ export default function GroupTestimonies() {
       {!error && items === null && <div className="mt-5"><SkeletonCards count={3} /></div>}
       {items?.length === 0 && (
         <EmptyState
-          icon={<CheckIcon size={30} strokeWidth={2.2} />}
+          icon={<SunIcon size={30} />}
           text={t('groupTestimonies.empty')}
         />
       )}
 
-      <ul className="mt-5 space-y-3">
+      <ul className="mt-5 space-y-4">
         {items?.map((item) => (
-          <li key={item.id} className="card p-[18px]">
-            <div className="flex items-center gap-1.5 eyebrow text-accent-ink">
-              <CheckIcon size={13} strokeWidth={2.4} />
-              {t('oracion.answeredOn', { date: fmtD(item.answered_at) })}
-            </div>
-            <p className="mt-2.5 text-row font-semibold tracking-tight text-ink">{item.title}</p>
-            {item.testimony && (
-              <p className="mt-2.5 text-body leading-relaxed text-ink">«{item.testimony}»</p>
-            )}
-            <p className="mt-3 text-label font-medium text-ink-soft">{item.author_name ?? t('common.someone')}</p>
+          <li key={item.id} className="tone-gold rounded-[24px] bg-accent-tint px-5 pb-3 pt-5 text-accent-ink">
+            <p className="text-body">
+              {item.author_name ?? t('common.someone')}, {fmtD(item.answered_at)}
+            </p>
+            <h2 className="mt-1 break-words text-[1.5rem] font-bold leading-[1.15] tracking-[-0.02em]">{item.title}</h2>
+            {item.testimony && <p className="mt-2 whitespace-pre-line text-row leading-snug">{item.testimony}</p>}
             <TestimonyReactions prayerId={item.id} initial={item.reactions} isAuthor={item.user_id === user?.id} />
           </li>
         ))}

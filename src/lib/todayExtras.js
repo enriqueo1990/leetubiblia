@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from './auth.jsx'
 import { usePreferences } from './preferences.jsx'
-import { getFollowedGroupReadings } from './db.js'
+import { getFollowedGroupReadings, getSecondReading } from './db.js'
+import { planName } from './planLabels.js'
+import { secondPlanOf } from './secondPlan.js'
 import { activeMaterials, loadMaterialContent } from './materials.js'
 import { buildExtraRows } from './todayExtrasRows.js'
 
@@ -40,6 +42,30 @@ export function useTodayExtras() {
     }
   }, [uid, attempt])
 
+  // Segundo plan: undefined = cargando · null = no tiene (o no se pudo traer).
+  const secondId = secondPlanOf(profile)
+  const [second, setSecond] = useState(secondId ? undefined : null)
+  const [secondFailed, setSecondFailed] = useState(false)
+  useEffect(() => {
+    setSecondFailed(false)
+    if (!uid || !secondId) {
+      setSecond(null)
+      return
+    }
+    let on = true
+    setSecond(undefined)
+    getSecondReading(uid, secondId)
+      .then((reading) => on && setSecond(reading))
+      .catch(() => {
+        if (!on) return
+        setSecond(null)
+        setSecondFailed(true)
+      })
+    return () => {
+      on = false
+    }
+  }, [uid, secondId, attempt])
+
   const activeKey = materials.map((m) => m.slug).join(',')
   useEffect(() => {
     let on = true
@@ -72,17 +98,27 @@ export function useTodayExtras() {
   }, [activeKey, attempt])
 
   const rows = useMemo(
-    () => buildExtraRows({ groupReadings, materials, contents, profile, t, locale }),
+    () =>
+      buildExtraRows({
+        groupReadings,
+        materials,
+        contents,
+        profile,
+        t,
+        locale,
+        second: second ? { ...second, label: planName(t, second.plan) } : null,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [groupReadings, contents, profile, t, locale]
+    [groupReadings, second, contents, profile, t, locale]
   )
 
   return {
-    loading: groupReadings === null || !materialsReady,
+    loading: groupReadings === null || second === undefined || !materialsReady,
     profile,
     rows,
     pendingCount: rows.filter((r) => r.pending).length,
-    error: groupsFailed || materialsFailed,
+    error: groupsFailed || materialsFailed || secondFailed,
+    groupsFailed,
     retry: () => setAttempt((n) => n + 1),
   }
 }

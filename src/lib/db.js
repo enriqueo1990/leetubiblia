@@ -1,3 +1,4 @@
+import { createWriteOrder } from './writeOrder.js'
 import { supabase } from './supabase.js'
 import { todayLocalISO, addDaysISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
 import { totalDaysRead } from './stats.js'
@@ -5,6 +6,7 @@ import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck } from './prayerE
 import { PLAN_ORDER } from './planCatalog.js'
 import { dropCache } from './memCache.js'
 import { beginTap } from './prayerTaps.js'
+import { secondPlanDay } from './secondPlan.js'
 
 // Copias en memoria donde se ve un pedido: Oración, el mazo de «Orar ahora» y la
 // sala del grupo.
@@ -148,14 +150,36 @@ async function fetchAllProgress(userId, cols) {
   }
 }
 
+// Lo leído en vueltas anteriores de un plan que se volvió a empezar
+// (reading_archive, migración 0049). Sin la tabla todavía, ninguna.
+async function getArchivedRows(userId) {
+  const rows = []
+  for (let from = 0; ; from += PROGRESS_PAGE) {
+    const { data, error } = await supabase
+      .from('reading_archive')
+      .select('plan_id, completed_on')
+      .eq('user_id', userId)
+      .order('id')
+      .range(from, from + PROGRESS_PAGE - 1)
+    if (error?.code === 'PGRST205' || error?.code === '42P01') return rows
+    if (error) throw dbError(error)
+    rows.push(...data)
+    if (data.length < PROGRESS_PAGE) return rows
+  }
+}
+
 export async function getReadingProgress(userId, activePlanId) {
-  let { data, error } = await fetchAllProgress(userId, 'plan_id, day_number, completed_on')
+  const [first, archived] = await Promise.all([
+    fetchAllProgress(userId, 'plan_id, day_number, completed_on'),
+    getArchivedRows(userId),
+  ])
+  let { data, error } = first
   if (missingCompletedOn(error)) {
     ;({ data, error } = await fetchAllProgress(userId, 'plan_id, day_number, completed_at'))
   }
   if (error) throw dbError(error)
   const completions = new Map()
-  const otherDates = new Set()
+  const otherDates = new Set(archived.map((r) => r.completed_on))
   for (const r of data) {
     const date = r.completed_on ?? (r.completed_at ? localDateISO(r.completed_at) : null)
     if (r.plan_id === activePlanId) completions.set(r.day_number, date)
@@ -165,7 +189,15 @@ export async function getReadingProgress(userId, activePlanId) {
 }
 
 // Marca un día como leído. Idempotente (UNIQUE user+plan+day; ignora duplicados).
-export async function markRead(userId, planId, dayNumber, completedOn = todayLocalISO()) {
+// Las escrituras de un mismo día van en fila (ver writeOrder.js).
+const inOrder = createWriteOrder()
+const dayKey = (userId, planId, dayNumber) => `${userId}:${planId}:${dayNumber}`
+export const markRead = (userId, planId, dayNumber, completedOn = todayLocalISO()) =>
+  inOrder(dayKey(userId, planId, dayNumber), () => sendMark(userId, planId, dayNumber, completedOn))
+export const unmarkRead = (userId, planId, dayNumber) =>
+  inOrder(dayKey(userId, planId, dayNumber), () => sendUnmark(userId, planId, dayNumber))
+
+async function sendMark(userId, planId, dayNumber, completedOn) {
   let { error } = await supabase
     .from('reading_progress')
     .upsert(
@@ -219,7 +251,7 @@ export async function markDaysRead(userId, planId, hasta) {
 }
 
 // Desmarca un día (para el heatmap interactivo de Progreso).
-export async function unmarkRead(userId, planId, dayNumber) {
+async function sendUnmark(userId, planId, dayNumber) {
   const { error } = await supabase
     .from('reading_progress')
     .delete()
@@ -274,6 +306,30 @@ export async function clearPlanProgress(userId, planId) {
   dropCache('reading:')
 }
 
+// Volver a empezar un plan desde el día 1, hoy (RPC de la migración 0049): lo leído
+// pasa al archivo y sigue contando. Lo deja como plan principal, salvo `second`.
+// Después hay que refrescar el perfil.
+export async function restartPlan(planId, { second = false } = {}) {
+  const { error } = await supabase.rpc('restart_plan', {
+    p_plan_id: planId,
+    p_start: todayLocalISO(),
+    p_second: second,
+  })
+  if (error) throw dbError(error)
+  dropCache('reading:')
+}
+
+// La lectura de hoy del segundo plan. `atDay`: ver un día puntual (leer el siguiente).
+// `day` null: terminado.
+export async function getSecondReading(userId, planId, atDay = null) {
+  const [plan, map] = await Promise.all([getPlan(planId), getCompletionMap(userId, planId)])
+  const { day, read } = atDay
+    ? { day: atDay, read: map.has(atDay) }
+    : secondPlanDay(map, plan.duration_days, todayLocalISO())
+  const refs = day == null ? [] : (await getPlanDay(planId, day))?.refs ?? []
+  return { planId, plan, map, day, read, refs, totalDays: plan.duration_days }
+}
+
 // Planes terminados (logros), más recientes primero. Cada registro es una vez que
 // se completó un plan; incluye el nombre del plan.
 export async function getCompletedPlans(userId) {
@@ -291,7 +347,7 @@ export async function getCompletedPlans(userId) {
 // progreso, pero el logro conserva sus días: el acumulado nunca baja). Racha más
 // larga = máx entre la actual y la guardada en logros.
 export async function getYearStats(userId) {
-  let [prog, comps, answered] = await Promise.all([
+  let [prog, comps, answered, archived] = await Promise.all([
     fetchAllProgress(userId, 'plan_id, completed_on'),
     supabase.from('plan_completions').select('plan_id, days_read, longest_streak, completed_on').eq('user_id', userId),
     supabase
@@ -299,6 +355,7 @@ export async function getYearStats(userId) {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('status', 'answered'),
+    getArchivedRows(userId),
   ])
   if (missingCompletedOn(prog.error)) {
     prog = await fetchAllProgress(userId, 'plan_id, completed_at')
@@ -310,9 +367,13 @@ export async function getYearStats(userId) {
   const rows = (prog.data ?? [])
     .map((r) => ({ ...r, completed_on: r.completed_on ?? (r.completed_at ? localDateISO(r.completed_at) : null) }))
     .filter((r) => r.completed_on)
-  const dates = new Set(rows.map((r) => r.completed_on))
+  const dates = new Set([...rows.map((r) => r.completed_on), ...archived.map((r) => r.completed_on)])
   const curStreak = longestStreak([...dates])
-  const total = totalDaysRead({ liveDates: dates, progressRows: rows, completions: comps.data ?? [] })
+  const total = totalDaysRead({
+    liveDates: dates,
+    progressRows: [...rows, ...archived],
+    completions: comps.data ?? [],
+  })
   const compStreak = Math.max(0, ...(comps.data ?? []).map((c) => c.longest_streak ?? 0))
   return {
     totalDaysRead: total,
@@ -340,10 +401,11 @@ export async function getClosedDays(userId) {
 
 // Mis grupos, con conteo de miembros. Sirve para el selector de Oración (usa
 // id/name) y para la lista de Grupos (usa member_count/role).
-export async function getMyGroups(userId) {
+// `faces`: trae además quiénes son (los primeros de cada grupo), para la lista.
+export async function getMyGroups(userId, { faces = false } = {}) {
   const { data, error } = await supabase
     .from('group_members')
-    .select('role, group:groups(id, name)')
+    .select('role, group:groups(id, name, plan_id, plan_start_date)')
     .eq('user_id', userId)
   if (error) throw dbError(error)
   const groups = data.filter((r) => r.group).map((r) => ({ ...r.group, role: r.role }))
@@ -353,12 +415,19 @@ export async function getMyGroups(userId) {
     const ids = groups.map((g) => g.id)
     const { data: mem, error: me } = await supabase
       .from('group_members')
-      .select('group_id')
+      .select('group_id, user_id')
       .in('group_id', ids)
+      .order('joined_at', { ascending: true })
     if (me) throw me
-    const counts = {}
-    for (const m of mem) counts[m.group_id] = (counts[m.group_id] || 0) + 1
-    return groups.map((g) => ({ ...g, member_count: counts[g.id] || 0 }))
+    const of = (g) => mem.filter((m) => m.group_id === g.id).map((m) => m.user_id)
+    const names = faces ? await namesFor(groups.flatMap((g) => of(g).slice(0, 4))) : {}
+    return groups.map((g) => ({
+      ...g,
+      member_count: of(g).length,
+      ...(faces && {
+        faces: of(g).slice(0, 4).map((id) => ({ user_id: id, display_name: names[id] ?? null, avatar_url: avatarOf(id) })),
+      }),
+    }))
   }
   return groups
 }
@@ -953,19 +1022,6 @@ export async function getGroupTestimonies(groupId, userId, { limit = 50, before 
   return data.map((p) => ({ ...p, author_name: names[p.user_id] || null, reactions: rx ? rx.get(p.id) : null }))
 }
 
-// Cuántos testimonios tiene el grupo (mismos filtros que la lista), sin traerlos.
-export async function countGroupTestimonies(groupId) {
-  const { count, error } = await supabase
-    .from('prayer_requests')
-    .select('id', { count: 'exact', head: true })
-    .eq('shared_group_id', groupId)
-    .eq('visibility', 'shared')
-    .eq('status', 'answered')
-    .eq('testimony_shared', true)
-  if (error) throw dbError(error)
-  return count ?? 0
-}
-
 // Datos mínimos de un grupo (para encabezados; RLS permite ver mis grupos).
 export async function getGroup(groupId) {
   const { data, error } = await supabase
@@ -1171,18 +1227,6 @@ export async function getGroupPrayersWithIntercessors(groupId, { limit = 200 } =
   }))
 }
 
-// Resumen pastoral del grupo (solo owner; el RPC valida la propiedad adentro).
-export async function getGroupStats(groupId) {
-  const { data, error } = await supabase.rpc('group_prayer_stats', { p_group_id: groupId })
-  if (error) throw dbError(error)
-  const row = Array.isArray(data) ? data[0] : data
-  return {
-    active: row?.active ?? 0,
-    answered: row?.answered ?? 0,
-    praying_week: row?.praying_week ?? 0,
-  }
-}
-
 // ============================================================================
 // Fase 3 — Reflexión de una línea ("Mi camino"). Requiere la migración 0015.
 // La nota es el "fruto" de la lectura en palabras del usuario, NO la Escritura.
@@ -1231,13 +1275,15 @@ export async function getReflection(userId, planId, dayNumber, cycle = 0) {
 }
 
 // Crea o actualiza la reflexión del día (una por usuario+plan+día+ciclo).
-export async function upsertReflection(userId, planId, dayNumber, body, cycle = 0) {
+// `createdAt`: cuándo se escribió, si se sube más tarde (offline.js).
+export async function upsertReflection(userId, planId, dayNumber, body, cycle = 0, createdAt) {
   const row = {
     user_id: userId,
     plan_id: planId,
     day_number: dayNumber,
     body: body.trim(),
     updated_at: new Date().toISOString(),
+    ...(createdAt ? { created_at: createdAt } : {}),
   }
   let { data, error } = await supabase
     .from('reading_reflections')

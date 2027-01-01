@@ -4,21 +4,19 @@ import BackLink from '../components/BackLink.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import RetryError from '../components/RetryError.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
-import { LockIcon, RowChevron } from '../components/icons.jsx'
+import { RowChevron } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
-import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { deleteGroup, getGroupReadingWeek, getGroupStats, getPlan, regenerateInviteCode } from '../lib/db.js'
+import { deleteGroup, getPlan, regenerateInviteCode } from '../lib/db.js'
 import { meetingFromGroup, meetingPhrase } from '../lib/meeting.js'
+import { groupTone } from '../lib/groupTone.js'
 import { planName } from '../lib/planLabels.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
-import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
+import GroupInviteSheet from './groupDetail/GroupInviteSheet.jsx'
 import GroupNameSheet from './groupDetail/GroupNameSheet.jsx'
 import GroupPlanPicker from './groupDetail/GroupPlanPicker.jsx'
-import GroupPrivateStats from './groupDetail/GroupPrivateStats.jsx'
 import MeetingSheet from './groupDetail/MeetingSheet.jsx'
 import PartialLoadNotice from './groupDetail/PartialLoadNotice.jsx'
-import { useShareReading } from './groupDetail/useShareReading.jsx'
 
 function ManageRow({ label, value, onClick }) {
   return (
@@ -36,17 +34,13 @@ function ManageRow({ label, value, onClick }) {
   )
 }
 
-// Administrar el grupo — solo quien lidera: los datos del grupo, lo que le sirve
-// para acompañar (privado) y eliminarlo. La sala queda igual para todos.
+// Administrar el grupo — solo quien lidera: los datos del grupo, sus personas y
+// eliminarlo. A quién acompañar está en la sala, a la vista.
 export default function GroupManage() {
   const { id } = useParams()
-  useScrollTopOnEnter()
   const navigate = useNavigate()
-  const { profile } = useAuth()
   const { t } = usePreferences()
   const { data, isOwner, error, stale, reload, patchGroup } = useGroupDetail(id)
-  const [stats, setStats] = useState(null)
-  const [weekly, setWeekly] = useState([]) // [{ user_id, week: boolean[7] }]
   const [plan, setPlan] = useState(null)
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(null) // 'name' | 'meeting' | 'plan'
@@ -55,23 +49,18 @@ export default function GroupManage() {
   const [confirmError, setConfirmError] = useState(null)
 
   const planId = data?.group.plan_id ?? null
-  const loadExtras = useCallback(async () => {
+  const loadPlan = useCallback(async () => {
     if (!isOwner) return
-    const [s, w, p] = await Promise.allSettled([
-      getGroupStats(Number(id)),
-      getGroupReadingWeek(Number(id)),
-      planId ? getPlan(planId) : Promise.resolve(null),
-    ])
-    if (s.status === 'fulfilled') setStats(s.value)
-    if (w.status === 'fulfilled') setWeekly(w.value)
-    setPlan(p.status === 'fulfilled' ? p.value : null)
-    setFailed([s, w, p].some((r) => r.status === 'rejected'))
-  }, [id, isOwner, planId])
+    setFailed(false)
+    try {
+      setPlan(planId ? await getPlan(planId) : null)
+    } catch {
+      setFailed(true)
+    }
+  }, [isOwner, planId])
   useEffect(() => {
-    loadExtras()
-  }, [loadExtras])
-
-  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadExtras })
+    loadPlan()
+  }, [loadPlan])
 
   async function runConfirm() {
     setBusy(true)
@@ -98,19 +87,14 @@ export default function GroupManage() {
   if (data && !isOwner) return <Navigate to={`/grupos/${id}`} replace />
 
   const group = data?.group
-  const weekMap = new Map(weekly.map((r) => [r.user_id, r.week ?? []]))
-  const weekRows = (data?.members ?? [])
-    .filter((m) => weekMap.has(m.user_id))
-    .map((m) => ({ ...m, week: weekMap.get(m.user_id) }))
-
   return (
-    <div className="pt-2">
+    <div className={`pt-2 ${groupTone(id)}`}>
       <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
       {(stale || failed) && (
         <PartialLoadNotice
           onRetry={() => {
             reload()
-            loadExtras()
+            loadPlan()
           }}
         />
       )}
@@ -153,26 +137,15 @@ export default function GroupManage() {
             </div>
           </div>
 
-          {(stats || weekRows.length > 0 || !profile?.share_reading) && (
-            <>
-              <SectionLabel className="mt-7 mb-0">
-                <span className="inline-flex items-center gap-1.5">
-                  <LockIcon size={13} aria-hidden="true" /> {t('groupDetail.toAccompany')}
-                </span>
-              </SectionLabel>
-              <p className="mb-2 text-label text-ink-soft">{t('groupDetail.onlyYouSee')}</p>
-              {!profile?.share_reading && (
-                <button
-                  type="button"
-                  onClick={askShare}
-                  className="flex min-h-11 w-full items-center text-left text-label font-medium text-accent-ink"
-                >
-                  {t('groupDetail.shareToSee')} ›
-                </button>
-              )}
-              <GroupPrivateStats stats={stats} weekRows={weekRows} />
-            </>
-          )}
+          <SectionLabel className="mt-7">{t('groupDetail.people')}</SectionLabel>
+          <div className="card divide-y divide-hairline">
+            <ManageRow
+              label={t('groupDetail.seePeople')}
+              value={data.members.length}
+              onClick={() => navigate(`/grupos/${id}/personas`, { state: { from: { to: `/grupos/${id}/administrar`, label: t('groupDetail.manage') } } })}
+            />
+            <ManageRow label={t('groupDetail.inviteSomeone')} value="" onClick={() => setOpen('invite')} />
+          </div>
 
           <button
             type="button"
@@ -204,8 +177,8 @@ export default function GroupManage() {
           }}
         />
       )}
+      {open === 'invite' && <GroupInviteSheet group={group} onClose={() => setOpen(null)} />}
       {open === 'plan' && <GroupPlanPicker group={group} onSaved={reload} onClose={() => setOpen(null)} />}
-      {shareSheet}
       {confirm && (
         <ConfirmDialog
           title={

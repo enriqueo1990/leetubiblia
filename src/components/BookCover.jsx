@@ -44,7 +44,7 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
           {th.kind && (
             <span
               className="font-semibold uppercase"
-              style={{ color: th.acc, fontSize: lg ? 'max(7px, 5.4cqi)' : 'max(6.5px, 7cqi)', letterSpacing: '0.16em', lineHeight: 1.2 }}
+              style={{ color: th.acc, lineHeight: 1.2, ...kindFit(t(`library.kind.${th.kind}`), lg ? 'max(7px, 5.4cqi)' : 'max(6.5px, 7cqi)') }}
             >
               {t(`library.kind.${th.kind}`)}
             </span>
@@ -82,6 +82,17 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
 function titleCqi(title, base) {
   const longest = Math.max(...String(title).split(/\s+/).map((w) => w.length))
   return Math.min(base, 126 / longest)
+}
+
+// El tipo ("Devocional") tiene un mínimo en px para leerse, y en una tapa angosta no
+// entraba con su espaciado: primero ceden los espacios entre letras y, si no alcanza,
+// la letra. Cada mayúscula ocupa ≈ 0,7em; el ancho útil es ≈ 66 % de la tapa.
+function kindFit(kind, base) {
+  const perLetter = 66 / Math.max(...kind.split(/\s+/).map((w) => w.length))
+  return {
+    fontSize: `min(${base}, ${(perLetter / 0.72).toFixed(2)}cqi)`,
+    letterSpacing: `clamp(0.02em, calc(${perLetter.toFixed(2)}cqi - 0.7em), 0.16em)`,
+  }
 }
 
 // La tapa grande del lector: la misma identidad que en el estante, con el

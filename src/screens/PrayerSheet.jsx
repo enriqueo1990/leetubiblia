@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
-import Segmented from '../components/Segmented.jsx'
 import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -63,7 +62,6 @@ export default function PrayerSheet({
   prayer,
   groups,
   presetGroupId,
-  presetShared = false, // empieza en «Un grupo», pero se confirma con quién igual
   presetCategoryId = null,
   onClose,
   onSaved,
@@ -72,10 +70,12 @@ export default function PrayerSheet({
   const { user } = useAuth()
   const { t } = usePreferences()
   const editing = mode === 'edit'
-  const VIS = [
-    { key: 'private', label: t('prayerSheet.vis.private') },
-    { key: 'shared', label: t('prayerSheet.vis.shared') },
-  ]
+  // «Solo yo» y cada grupo, en una sola lista. Si el pedido está en un grupo del que ya no
+  // soy parte, ese grupo sigue a la vista: es quien lo ve hoy.
+  const audience = [{ id: null, name: t('prayerSheet.vis.private') }, ...(groups ?? [])]
+  if (prayer?.visibility === 'shared' && prayer.shared_group_id && !audience.some((g) => g.id === prayer.shared_group_id)) {
+    audience.push({ id: prayer.shared_group_id, name: prayer.group?.name ?? t('common.grupo') })
+  }
   const DURATION = [
     { key: 'day', label: t('prayerSheet.duration.day') },
     { key: 'week', label: t('prayerSheet.duration.week') },
@@ -85,14 +85,11 @@ export default function PrayerSheet({
 
   const [title, setTitle] = useState(prayer?.title ?? '')
   const [description, setDescription] = useState(prayer?.description ?? '')
-  const initialVisibility = prayer?.visibility ?? (presetGroupId || presetShared ? 'shared' : 'private')
+  const initialVisibility = prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')
   const [visibility, setVisibility] = useState(
     initialVisibility
   )
-  // Con varios grupos NO se preselecciona ninguno al crear: un ✓ ya puesto hace
-  // fácil publicar al grupo equivocado. Con uno solo (o desde el grupo mismo) sí.
-  const initialGroupId =
-    prayer?.shared_group_id ?? presetGroupId ?? (groups?.length === 1 ? groups[0].id : null)
+  const initialGroupId = prayer?.shared_group_id ?? presetGroupId ?? null
   const [groupId, setGroupId] = useState(initialGroupId)
   // El estado y la respuesta («¿Cómo respondió Dios?») ya no se editan acá: viven
   // en el detalle, en un solo lugar (revisión 2026-12-07, etapa 2).
@@ -213,7 +210,7 @@ export default function PrayerSheet({
     title !== (prayer?.title ?? '') ||
     description !== (prayer?.description ?? '') ||
     visibility !== initialVisibility ||
-    groupId !== initialGroupId ||
+    (visibility === 'shared' && groupId !== initialGroupId) ||
     categoryId !== initialCategoryId ||
     duration !== (prayer?.duration_type ?? 'forever') ||
     Boolean(newCat?.name.trim()) // una categoría a medio escribir
@@ -380,42 +377,39 @@ export default function PrayerSheet({
       />
 
       <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
-      <Segmented label={t('prayerSheet.fieldVisibility')} options={VIS} value={visibility} onChange={setVisibility} />
-      <p className="mt-2 text-label leading-snug text-ink-soft" role="status" aria-live="polite">
-        {visibility === 'private'
-          ? t('prayerSheet.visibilityPrivateHelp')
-          : groupId
-            ? t('prayerSheet.visibilitySharedHelp', { group: groupName })
-            : groups?.length
-              ? t('prayerSheet.visibilityPickGroup')
-              : t('prayerSheet.visibilitySharedNoGroup')}
-      </p>
-
-      {needsGroup && (
-        <div className="card mt-3 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldGroup')}>
-          {groups?.length ? (
-            groups.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                role="radio"
-                aria-checked={g.id === groupId}
-                onClick={() => setGroupId(g.id)}
-                className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
+      <div className="divide-y divide-hairline border-y border-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldVisibility')}>
+        {audience.map((g) => {
+          const on = g.id == null ? visibility === 'private' : visibility === 'shared' && g.id === groupId
+          return (
+            <button
+              key={g.id ?? 'me'}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => {
+                setVisibility(g.id == null ? 'private' : 'shared')
+                if (g.id != null) setGroupId(g.id)
+              }}
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2.5 text-left"
+            >
+              <span className={`min-w-0 break-words text-row leading-snug text-ink ${on ? 'font-semibold' : ''}`}>{g.name}</span>
+              <span
+                aria-hidden="true"
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent-action' : 'border-control-border'}`}
               >
-                <span className="text-callout text-ink">{g.name}</span>
-                {g.id === groupId && (
-                  <span className="text-accent-ink">✓</span>
-                )}
-              </button>
-            ))
-          ) : (
-            <p className="px-4 py-3 text-body text-ink-soft">
-              {t('prayerSheet.noGroups')}
-            </p>
-          )}
-        </div>
-      )}
+                {on && <span className="h-3 w-3 rounded-full bg-accent-action" />}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-2 text-label leading-snug text-ink-soft" role="status" aria-live="polite">
+        {visibility === 'shared'
+          ? t('prayerSheet.visibilitySharedHelp', { group: groupName })
+          : audience.length > 1
+            ? t('prayerSheet.visibilityPrivateHelp')
+            : t('prayerSheet.visibilityNoGroups')}
+      </p>
 
       <button
         type="button"

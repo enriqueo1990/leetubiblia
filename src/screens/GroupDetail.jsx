@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
@@ -9,9 +9,7 @@ import {
   getGroupActivePrayers,
   getGroupReadingDay,
   getGroupReadingToday,
-  countGroupTestimonies,
-  addIntercession,
-  removeIntercession,
+  getGroupTestimonies,
   followGroupPlan,
   markRead,
   unmarkRead,
@@ -19,13 +17,15 @@ import {
 } from '../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 import { wasShareReadingAskDismissed } from '../lib/shareReadingAsk.js'
-import { keepMyTaps, tapBlocked, tapClock, withMyPrayer } from '../lib/prayerTaps.js'
+import { groupTone } from '../lib/groupTone.js'
+import { passageSummary } from '../lib/passageGroups.js'
+import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { useContentIn } from '../lib/motion.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
 import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
-import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import PrayerSheet from './PrayerSheet.jsx'
+import GroupAccompany from './groupDetail/GroupAccompany.jsx'
 import GroupHeader from './groupDetail/GroupHeader.jsx'
 import GroupInviteCard from './groupDetail/GroupInviteCard.jsx'
 import GroupInviteSheet from './groupDetail/GroupInviteSheet.jsx'
@@ -36,13 +36,15 @@ import GroupToday from './groupDetail/GroupToday.jsx'
 import PartialLoadNotice from './groupDetail/PartialLoadNotice.jsx'
 import { useShareReading } from './groupDetail/useShareReading.jsx'
 
-// La sala del grupo responde dos preguntas: qué leemos hoy y por quién oramos.
-// Las personas viven en /personas y lo de quien lidera en /administrar.
+// La sala del grupo responde dos preguntas: qué leemos hoy y por quién oramos. Quien
+// lidera ve además, acá mismo, a quién acompañar. Las personas viven en /personas y los
+// datos del grupo en /administrar.
 export default function GroupDetail() {
   const { id } = useParams()
   const { state } = useLocation()
   const { user, profile } = useAuth()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
+  const navigate = useNavigate()
   const online = useOnlineStatus()
   const iShare = !!profile?.share_reading
   const { data, me, isOwner, error, stale, reload } = useGroupDetail(id)
@@ -50,66 +52,56 @@ export default function GroupDetail() {
   const contentIn = useContentIn(!!data)
 
   const userId = user?.id
-  const myName = t('common.you')
-  const asMe = useMemo(() => ({ user_id: userId, display_name: myName }), [userId, myName])
 
   // La clave lleva la fecha: la lectura de ayer no se pinta hoy.
   const roomKey = `grupos:room:${user?.id}:${id}:${todayLocalISO()}`
   const [cached] = useState(() => readCache(roomKey))
   const [reading, setReading] = useState(cached?.reading ?? []) // [{ user_id, has_read }]
   const [day, setDay] = useState(cached?.day ?? null) // la lectura de hoy del grupo
-  // null = cargando. La copia puede ser de antes de orar en el detalle: se le suma.
-  const [prayers, setPrayers] = useState(() =>
-    cached?.prayers ? keepMyTaps(cached.prayers, asMe, cached.prayersAt ?? 0) : null
-  )
-  const [testimonies, setTestimonies] = useState(cached?.testimonies ?? 0)
+  const [prayers, setPrayers] = useState(cached?.prayers ?? null) // null = cargando
+  const [testimonies, setTestimonies] = useState(cached?.testimonies ?? []) // los últimos
   const [failed, setFailed] = useState({ day: false, other: false })
   const [settled, setSettled] = useState(!!cached) // llegó todo lo del grupo
 
   const [following, setFollowing] = useState(!!me?.follow_plan)
   const [readingError, setReadingError] = useState(null)
+  const [justRead, setJustRead] = useState(false) // recién marcado: el ✓ se dibuja
   const savingRead = useRef(false)
   const [prayerSheetOpen, setPrayerSheetOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
   const [newPrayerId, setNewPrayerId] = useState(null) // el pedido recién compartido entra con un fade
-  const [prayerErrors, setPrayerErrors] = useState({}) // { [id]: true }: no se guardó mi toque
   // Volver de un pedido al mismo lugar, con «ver el resto» como estaba.
   const [resume, rememberPlace] = useResumePlace(`grupo.${id}`)
-  useScrollTopOnEnter(!resume)
   useResumeScroll(resume?.y, settled && !!data)
 
   const group = data?.group
   const groupId = group?.id
   const planId = group?.plan_id
   const planStart = group?.plan_start_date
-  // Una lista de pedidos recién llegada: conserva lo que toqué después de pedirla, y
-  // no pisa a otra pedida más tarde (p. ej. la que trae el pedido recién creado).
-  const prayersAt = useRef(0)
-  const showPrayers = useCallback(
-    (list, since) => {
-      if (since < prayersAt.current) return
-      prayersAt.current = since
-      setPrayers(keepMyTaps(list, asMe, since))
-    },
-    [asMe]
-  )
+  // Una lista de pedidos no pisa a otra pedida más tarde (p. ej. la que trae el pedido
+  // recién creado).
+  const prayersRun = useRef(0)
+  const fetchPrayers = useCallback(async (gid) => {
+    const run = ++prayersRun.current
+    const list = await getGroupActivePrayers(gid)
+    if (run === prayersRun.current) setPrayers(list)
+    return list
+  }, [])
   // La clave con la que ya se cargó todo: recién ahí lo que cambia acá va a la caché.
   const loadedKey = useRef(cached ? roomKey : null)
   // Depende de los valores y no del objeto: revalidar el grupo no repite todo.
   const loadRoom = useCallback(async () => {
     if (!groupId) return
     const since = cacheEpoch()
-    const tapsSince = tapClock()
     const [dayRes, readRes, prayRes, testRes] = await Promise.allSettled([
       getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }),
       getGroupReadingToday(groupId),
-      getGroupActivePrayers(groupId),
-      countGroupTestimonies(groupId),
+      fetchPrayers(groupId),
+      getGroupTestimonies(groupId, userId, { limit: 10 }),
     ])
     if (dayRes.status === 'fulfilled') setDay(dayRes.value)
     if (readRes.status === 'fulfilled') setReading(readRes.value)
-    if (prayRes.status === 'fulfilled') showPrayers(prayRes.value, tapsSince)
     if (testRes.status === 'fulfilled') setTestimonies(testRes.value)
     const all = [dayRes, readRes, prayRes, testRes]
     setFailed({
@@ -122,38 +114,37 @@ export default function GroupDetail() {
         {
           day: dayRes.value,
           reading: readRes.value,
-          prayers: keepMyTaps(prayRes.value, asMe, tapsSince),
+          prayers: prayRes.value,
           testimonies: testRes.value,
-          prayersAt: tapClock(),
         },
         since
       )
       loadedKey.current = roomKey
     }
     setSettled(true)
-  }, [groupId, planId, planStart, userId, roomKey, asMe, showPrayers])
+  }, [groupId, planId, planStart, userId, roomKey, fetchPrayers])
 
   useEffect(() => {
     loadRoom()
   }, [loadRoom])
 
+  // Lo que espera mañana, para decirlo al marcar.
+  const nextDay = day && !day.finished && day.day < day.totalDays ? day.day + 1 : null
+  const tomorrowRefs = usePlanDayRefs(userId, planId, nextDay, `group${id}`)
+
   useEffect(() => {
     if (me) setFollowing(!!me.follow_plan)
   }, [me])
 
-  // Lo que cambia acá (orar, marcar leído) también queda en la caché, para no
-  // verlo volver atrás un instante al regresar de Personas o de un pedido.
-  // `prayersAt`: hasta qué toque llega la copia; al volver se le suman los de después.
+  // Lo que cambia acá también queda en la caché, para no verlo volver atrás un instante
+  // al regresar de Personas o de un pedido.
   useEffect(() => {
-    if (loadedKey.current === roomKey) writeCache(roomKey, { day, reading, prayers, testimonies, prayersAt: tapClock() })
+    if (loadedKey.current === roomKey) writeCache(roomKey, { day, reading, prayers, testimonies })
   }, [roomKey, day, reading, prayers, testimonies])
 
   async function loadPrayers() {
-    const since = tapClock()
     try {
-      const list = await getGroupActivePrayers(Number(id))
-      showPrayers(list, since)
-      return list
+      return await fetchPrayers(Number(id))
     } catch {
       setFailed((f) => ({ ...f, other: true }))
       return null
@@ -197,10 +188,9 @@ export default function GroupDetail() {
   const samePlan = !!group.plan_id && profile?.active_plan_id === group.plan_id
   const amOnGroupPlan = samePlan && profile?.plan_start_date === group.plan_start_date
 
-  // El RPC solo devuelve filas si vos compartís (recíproco). Quienes leyeron son
-  // OTRAS personas: si no, un líder solo creería que leyó un miembro.
-  const readIds = new Set(reading.filter((r) => r.has_read && r.user_id !== userId).map((r) => r.user_id))
-  const readers = members.filter((m) => readIds.has(m.user_id))
+  // El RPC solo devuelve filas si vos compartís (recíproco). Cuántas OTRAS personas
+  // leyeron: cuántas, nunca quiénes.
+  const others = reading.filter((r) => r.has_read && r.user_id !== userId).length
 
   // Las pantallas hijas vuelven acá, y acá se conserva por dónde llegaste.
   const backHere = { to: `/grupos/${id}`, label: group.name, back: state?.from }
@@ -212,6 +202,7 @@ export default function GroupDetail() {
     savingRead.current = true
     const next = !day.read
     setDay((d) => ({ ...d, read: next }))
+    setJustRead(next)
     setReadingError(null)
     try {
       if (next) await markRead(userId, day.planId, day.day)
@@ -238,26 +229,18 @@ export default function GroupDetail() {
     }
   }
 
-  // Orar por un pedido, o deshacerlo: optimista; si no se guarda, vuelve atrás y se
-  // avisa. La espera es de cada pedido (tapBlocked): orar por uno y enseguida por
-  // otro guarda los dos, y un doble toque no deshace lo que acaba de hacer.
-  async function togglePraying(p) {
-    if (!user || !online || tapBlocked(userId, p.id)) return
-    const praying = !p.intercessors.some((x) => x.user_id === userId)
-    const show = (on) => setPrayers((list) => list.map((x) => (x.id === p.id ? withMyPrayer(x, asMe, on) : x)))
-    show(praying)
-    setPrayerErrors((e) => ({ ...e, [p.id]: false }))
-    try {
-      await (praying ? addIntercession : removeIntercession)(p.id, userId)
-    } catch {
-      show(!praying)
-      setPrayerErrors((e) => ({ ...e, [p.id]: true }))
-    }
-  }
+  const pray = () =>
+    navigate('/orar', { state: { from: `/grupos/${id}`, scope: { kind: 'group', id: group.id, name: group.name } } })
 
   return (
-    <div className={`pt-2 ${contentIn}`}>
-      <BackLink to="/grupos" label={t('nav.grupos')} />
+    <div className={`${groupTone(id)} ${contentIn}`}>
+      <GroupHeader
+        group={group}
+        isOwner={isOwner}
+        members={members}
+        onInvite={() => setInviteOpen(true)}
+        linkState={{ from: backHere }}
+      />
       {(stale || failed.other) && (
         <PartialLoadNotice
           onRetry={() => {
@@ -267,27 +250,22 @@ export default function GroupDetail() {
         />
       )}
 
-      <GroupHeader group={group} isOwner={isOwner} membersCount={members.length} linkState={{ from: backHere }} />
-
-      {alone && <GroupInviteCard onInvite={() => setInviteOpen(true)} />}
-
-      {/* Sin lectura (miembro de un grupo sin plan), una sola columna. */}
-      <div
-        className={
-          group.plan_id || isOwner ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-6' : 'lg:max-w-content-wide'
-        }
-      >
-        <div>
+      {/* En escritorio, la lectura a la izquierda y las personas a la derecha. */}
+      <div className="mt-6 space-y-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:space-y-0">
+        <div className="space-y-9">
+          {alone && <GroupInviteCard onInvite={() => setInviteOpen(true)} />}
           <GroupToday
             day={day}
             hasPlan={!!group.plan_id}
             failed={failed.day}
             onRetry={loadRoom}
             isOwner={isOwner}
+            ownerName={members.find((m) => m.role === 'owner')?.display_name}
             joined={following || amOnGroupPlan}
-            following={following && !amOnGroupPlan}
             sharesDay={samePlan && !amOnGroupPlan}
-            readers={readers}
+            others={others}
+            justRead={justRead}
+            tomorrow={tomorrowRefs ? passageSummary(tomorrowRefs, locale) : null}
             iShare={iShare}
             alone={alone}
             saveError={readingError}
@@ -305,22 +283,37 @@ export default function GroupDetail() {
           />
         </div>
 
-        <div>
+        <div className="space-y-9">
           {prayers && (
             <GroupPrayers
               prayers={prayers}
-              groupId={id}
-              groupName={group.name}
+              backHere={backHere}
               onAddPrayer={() => setPrayerSheetOpen(true)}
-              onTogglePraying={togglePraying}
+              onPray={pray}
               newPrayerId={newPrayerId}
               defaultExpanded={!!resume?.expanded}
               onLeave={(expanded) => rememberPlace({ expanded })}
-              prayerErrors={prayerErrors}
               online={online}
             />
           )}
-          <GroupTestimony count={testimonies} groupId={id} />
+          <GroupTestimony last={testimonies[0]} groupId={id} backHere={backHere} />
+          {isOwner && settled && (
+            <GroupAccompany
+              members={members}
+              prayers={prayers ?? []}
+              testimonies={testimonies}
+              groupId={id}
+              backHere={backHere}
+            />
+          )}
+          {/* Callado, al final: seguir o dejar la lectura del grupo es de cada quien. */}
+          {following && !amOnGroupPlan && day && !day.finished && (
+            <div>
+              <button type="button" onClick={() => follow(false)} className="min-h-11 text-body font-semibold text-ink-soft">
+                {t('groupDetail.unfollowPlan')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

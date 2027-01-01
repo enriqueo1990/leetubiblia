@@ -1,42 +1,43 @@
 import { Link } from 'react-router-dom'
-import { GearIcon } from '../../components/icons.jsx'
+import Avatars from '../../components/Avatars.jsx'
+import BackLink from '../../components/BackLink.jsx'
+import { RowChevron } from '../../components/icons.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import { meetingFromGroup, meetingPhrase } from '../../lib/meeting.js'
 
-// El nombre del grupo y una sola línea: cuántos son y cada cuánto se juntan. La
-// línea abre Personas; el engranaje, Administrar (solo lo ve quien lidera).
-export default function GroupHeader({ group, isOwner, membersCount, linkState }) {
+const PILL = 'flex min-h-11 items-center rounded-full bg-[color-mix(in_srgb,var(--accent-ink)_12%,transparent)] px-4 text-body font-semibold text-accent-ink'
+
+// El encabezado del grupo, corto y en su color: cómo se llama, cada cuánto se juntan y
+// quiénes son. Arriba a la derecha, lo que puede hacer cada quien: administrar o invitar.
+export default function GroupHeader({ group, isOwner, members, onInvite, linkState }) {
   const { t } = usePreferences()
   const phrase = meetingPhrase(t, meetingFromGroup(group))
 
   return (
-    <>
-      <div className="mt-3 flex items-start justify-between gap-2">
-        <h1 className="line-clamp-2 min-w-0 break-words text-screen font-bold leading-tight tracking-tight text-ink">
-          {group.name}
-        </h1>
-        {isOwner && (
-          <Link
-            to={`/grupos/${group.id}/administrar`}
-            state={linkState}
-            aria-label={t('groupDetail.manageAria')}
-            className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft"
-          >
-            <GearIcon size={22} />
+    <header className="tone-top">
+      <div className="flex items-center justify-between gap-3">
+        <BackLink to="/grupos" label={t('nav.grupos')} />
+        {isOwner ? (
+          <Link to={`/grupos/${group.id}/administrar`} state={linkState} className={PILL}>
+            {t('groupDetail.manage')}
           </Link>
+        ) : (
+          <button type="button" onClick={onInvite} className={PILL}>
+            {t('groupDetail.invite')}
+          </button>
         )}
       </div>
+      <h1 className="mt-2 line-clamp-3 break-words text-[1.875rem] font-bold leading-[1.12] tracking-[-0.025em]">{group.name}</h1>
+      {phrase && <p className="mt-1 text-body">{t('groupDetail.meets', { phrase })}</p>}
       <Link
         to={`/grupos/${group.id}/personas`}
         state={linkState}
-        className="inline-flex min-h-11 items-center gap-1 text-body text-ink-soft"
+        className="mt-1 inline-flex min-h-[52px] items-center gap-3 text-callout font-semibold"
       >
-        <span>
-          {t('groupDetail.peopleCount', { count: membersCount })}
-          {phrase && ` · ${phrase}`}
-        </span>
-        <span aria-hidden="true">›</span>
+        <Avatars people={members} size={34} solid surface="var(--accent-tint)" />
+        <span>{t('groupDetail.seePeople')}</span>
+        <RowChevron className="-ml-2" />
       </Link>
-    </>
+    </header>
   )
 }

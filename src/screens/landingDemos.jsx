@@ -190,16 +190,6 @@ export function HoyConGruposDemo({ width }) {
 
 // ── Grupo ──────────────────────────────────────────────────────────────
 
-function Avatars({ initials }) {
-  return (
-    <span className="in-sc-avs" aria-hidden="true">
-      {initials.map((x) => (
-        <i key={x}>{x}</i>
-      ))}
-    </span>
-  )
-}
-
 // La sala del grupo vista por quien lidera: qué leemos hoy y por quién oramos.
 export function SalaGrupoDemo({ width }) {
   return (
@@ -237,10 +227,7 @@ export function SalaGrupoDemo({ width }) {
               Proverbios <span>3</span>
             </p>
           </div>
-          <p className="in-sc-readers">
-            <Avatars initials={['M', 'S', 'T', 'V']} />
-            Vos y 4 más leyeron hoy
-          </p>
+          <p className="in-sc-readers">Vos y 4 personas más del grupo</p>
           <p className="in-sc-ok">
             <IconCheck />
             Leído
@@ -273,46 +260,28 @@ export function SalaGrupoDemo({ width }) {
   )
 }
 
-const WEEK = ['S', 'D', 'L', 'M', 'M', 'J', 'V'] // siete días terminando hoy (viernes)
-const MEMBERS = [
-  { name: 'Lucía', me: true, week: [1, 1, 0, 1, 1, 1, 1] },
-  { name: 'Mateo', week: [1, 1, 1, 1, 0, 1, 1] },
-  { name: 'Sofía', week: [0, 1, 1, 0, 1, 1, 1] },
-  { name: 'Tomás', week: [0, 0, 1, 1, 0, 0, 0] },
-  { name: 'Valentina', week: [1, 1, 1, 1, 1, 1, 1] },
+const REASONS = [
+  ['Mateo', 'Pidió oración: Sabiduría para una decisión importante'],
+  ['Sofía', 'Contó una respuesta: Mi papá volvió a la iglesia'],
+  ['Tomás', 'En el grupo desde noviembre'],
+  ['Valentina', 'En el grupo desde agosto'],
 ]
 
-// Lo que ve solo quien lidera, en Administrar (el engranaje del grupo): la lectura
-// de los últimos siete días de cada miembro que la comparte y el resumen de oración.
+// Lo que ve solo quien lidera, en la sala del grupo: cada persona con un motivo para
+// acercarse. Un motivo, no un puntaje.
 export function PulsoLiderDemo({ width }) {
   return (
     <DemoFrame
       width={width}
       tab={2}
       time="20:31"
-      caption="Solo para vos: los últimos siete días de lectura de cada miembro."
-      alt="Administrar el grupo, solo para quien lidera: nombre, reunión, plan y código, y debajo una grilla con los últimos siete días de lectura de Lucía, Mateo, Sofía, Tomás y Valentina y un resumen de oración con tres pedidos activos y dos respondidos."
+      caption="Solo para vos: a quién acompañar esta semana."
+      alt="La pantalla del grupo, en la parte que solo ve quien lidera: Mateo pidió oración, Sofía contó una respuesta, y desde cuándo están Tomás y Valentina."
     >
       <div className="in-sc-body in-fade">
         <h2 className="in-sc-title" style={{ marginTop: 'calc(6*var(--u))' }}>
-          <span>Administrar</span>
+          <span>Grupo de los martes</span>
         </h2>
-        <div className="in-sc-sec">
-          <p className="in-sc-sl">El grupo</p>
-        </div>
-        <div className="in-sc-c">
-          {[
-            ['Nombre', 'Grupo de los martes'],
-            ['Reunión', 'cada semana'],
-            ['Plan', 'Proverbios en 31 días'],
-          ].map(([k, v]) => (
-            <div key={k} className="in-sc-kv">
-              <span>{k}</span>
-              <em>{v} ›</em>
-            </div>
-          ))}
-        </div>
-
         <div className="in-sc-sec">
           <div className="in-sc-lock">
             <IconLock />
@@ -320,54 +289,18 @@ export function PulsoLiderDemo({ width }) {
           </div>
         </div>
         <div className="in-sc-c">
-          <div className="in-sc-pad">
-            <p className="in-sc-ps">Lectura de la semana</p>
-            <div className="in-sc-week">
-              <div className="in-sc-wr">
-                <span />
-                <div className="in-sc-dots">
-                  {WEEK.map((d, i) => (
-                    <i key={i} className={`in-L ${i === 6 ? 'in-now' : ''}`}>
-                      {d}
-                    </i>
-                  ))}
-                </div>
-              </div>
-              {MEMBERS.map((m) => (
-                <div key={m.name} className="in-sc-wr">
-                  <span>
-                    {m.name}
-                    {m.me && <em> (vos)</em>}
-                  </span>
-                  <div className="in-sc-dots">
-                    {m.week.map((r, i) => (
-                      <i key={i} className={r ? 'in-r' : undefined} />
-                    ))}
-                  </div>
-                </div>
-              ))}
+          {REASONS.map(([name, why]) => (
+            <div key={name} className="in-sc-pr">
+              <span>
+                <b>{name}</b>
+                <small>{why}</small>
+              </span>
             </div>
-            <p className="in-sc-note">
-              Cada punto es un día en que esa persona marcó su lectura. Solo aparecen quienes comparten.
-            </p>
-          </div>
-          <div className="in-sc-pad">
-            <p className="in-sc-ps">Oración del grupo</p>
-            <div className="in-sc-stats">
-              <div>
-                <b>3</b>
-                <span>Pedidos activos</span>
-              </div>
-              <div>
-                <b>2</b>
-                <span>Respondidos</span>
-              </div>
-              <div>
-                <b>4</b>
-                <span>Orando esta semana</span>
-              </div>
-            </div>
-          </div>
+          ))}
+        </div>
+        <div className="in-sc-c in-sc-pad" style={{ marginTop: 'calc(12*var(--u))' }}>
+          <p className="in-sc-ps">Mateo</p>
+          <p className="in-sc-note">Marcó su última lectura el lunes.</p>
         </div>
       </div>
     </DemoFrame>

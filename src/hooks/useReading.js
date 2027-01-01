@@ -26,6 +26,7 @@ import {
 } from '../lib/offline.js'
 import { isPersonalDataClosed } from '../lib/personalData.js'
 import { applyPendingOps } from '../lib/readingQueue.js'
+import { unreadBefore } from '../lib/dateMath.js'
 import { readCache, writeCache, wasDropped, cacheEpoch, droppedSince } from '../lib/memCache.js'
 
 // Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
@@ -61,7 +62,7 @@ function computeAnchorDay(completedMap, calendarDay, duration) {
   // de la fecha (con banner de reprogramar y la opción de dejar huecos). Si no,
   // tu próxima lectura sin leer.
   const cap = Math.min(calendarDay, duration)
-  const behind = Math.max(0, cap - firstUnreadDay(completedMap, cap))
+  const behind = unreadBefore(completedMap, cap)
   if (behind > 0 && calendarDay <= duration) return calendarDay
   return nextUnread
 }
@@ -197,6 +198,7 @@ export function useReading({ slowCopy = false } = {}) {
   const loadSeq = useRef(0)
   const writeGen = useRef(0)
   const pendingWrites = useRef(0)
+  const dayWrites = useRef(new Map()) // día → { count, last }: escrituras en curso y la más nueva
   const reloadAfterWrites = useRef(false)
   const loadRef = useRef(null)
   const loadsInFlight = useRef(0)
@@ -428,6 +430,14 @@ export function useReading({ slowCopy = false } = {}) {
       setReadWriteError(false)
       const myGen = ++writeGen.current
       pendingWrites.current++
+      const op = { type: shouldComplete ? 'mark' : 'unmark', planId, dayNumber, completedOn }
+      // Otra marca de este día todavía viaja: esta espera su turno (writeOrder.js) y
+      // mientras tanto queda guardada, por si la app se cierra antes.
+      const day = dayWrites.current.get(dayNumber) ?? { count: 0, last: 0 }
+      if (day.count > 0) enqueue(user.id, op)
+      day.count++
+      day.last = myGen
+      dayWrites.current.set(dayNumber, day)
       const endWrite = trackWrite(user.id, planId, dayNumber)
       setSaving(true)
       const date = contentDate.current ?? undefined
@@ -442,19 +452,15 @@ export function useReading({ slowCopy = false } = {}) {
       try {
         if (shouldComplete) await markRead(user.id, planId, dayNumber, completedOn)
         else await unmarkRead(user.id, planId, dayNumber)
-        discardPending(user.id, { planId, dayNumber })
+        // Si hay otra más nueva de este día, lo guardado es suyo.
+        if (day.last === myGen) discardPending(user.id, { planId, dayNumber })
         // markRead/unmarkRead invalidan 'reading:' para las demás pantallas; la
         // copia de este hook es la más nueva y se vuelve a guardar (salvo que
         // haya otra marca después, que guardará la suya).
         if (writeGen.current === myGen) persistSnapshot(plan, todayRefs, next, anchorDay, { date })
       } catch (error) {
         if (error?.isNetworkError) {
-          enqueue(user.id, {
-            type: shouldComplete ? 'mark' : 'unmark',
-            planId,
-            dayNumber,
-            completedOn,
-          })
+          enqueue(user.id, op)
           setOffline(true)
           return
         }
@@ -466,6 +472,7 @@ export function useReading({ slowCopy = false } = {}) {
       } finally {
         endWrite() // después de encolar: cerrar sesión la cuenta en un lado o en el otro
         pendingWrites.current--
+        if (--day.count === 0) dayWrites.current.delete(dayNumber)
         setSaving(pendingWrites.current > 0)
         if (pendingWrites.current === 0 && reloadAfterWrites.current) {
           reloadAfterWrites.current = false
@@ -512,7 +519,7 @@ export function useReading({ slowCopy = false } = {}) {
   // Atraso respecto del calendario: huecos antes de hoy (sin contar hoy pendiente).
   const behindCap = todayDay != null && duration != null ? Math.min(todayDay, duration) : null
   const firstUnread = behindCap != null ? firstUnreadDay(completed, behindCap) : null
-  const behind = behindCap != null && firstUnread != null ? Math.max(0, behindCap - firstUnread) : 0
+  const behind = behindCap != null ? unreadBefore(completed, behindCap) : 0
 
   // Próximo día sin leer en todo el plan (duration+1 si está todo leído).
   const nextUnread = duration != null ? firstUnreadDay(completed, duration) : null

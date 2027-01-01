@@ -82,7 +82,7 @@ export default function GroupReading() {
   }
 
   // ¿El grupo lee el mismo plan que el tuyo? (marcar acá marca también el tuyo)
-  const samePlan = !!profile && profile.active_plan_id === data.planId
+  const samePlan = !!profile && (profile.active_plan_id === data.planId || profile.second_plan_id === data.planId)
 
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col pt-2">

@@ -1,36 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { PeopleIcon, HeartIcon, ChevronRight } from '../components/icons.jsx'
-import Segmented from '../components/Segmented.jsx'
+import { Link, useSearchParams } from 'react-router-dom'
 import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
-import EmptyState from '../components/EmptyState.jsx'
+import RoomRow from '../components/RoomRow.jsx'
+import { SunIcon } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
-import PrayerRow from '../components/PrayerRow.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
 import CategorySheet from './CategorySheet.jsx'
-import CategoryPickerSheet from './CategoryPickerSheet.jsx'
+import CategoryListSheet from './CategoryListSheet.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
-import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
-import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
-import { needsReview, DAILY_PRAYERS } from '../lib/prayerExpiry.js'
-import SectionLabel from '../components/SectionLabel.jsx'
+import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories, getGroupTestimonies } from '../lib/db.js'
+import { needsReview } from '../lib/prayerExpiry.js'
+import { byCategory } from '../lib/prayerRound.js'
+import { groupTone } from '../lib/groupTone.js'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { keepMyTaps, tapClock } from '../lib/prayerTaps.js'
 import { useContentIn, withViewTransition } from '../lib/motion.js'
 
-// Oración (documento maestro §5.4, README pantalla 4).
+// Oración — una sola lista con todo por lo que se está orando (lo mío y lo de mis
+// grupos) y un botón para orar de a uno. Los filtros acotan la lista y también la ronda.
 
-// Respondidos: plegado; al abrirlo se ven los primeros y el resto a pedido.
-const ANSWERED_PREVIEW = 8
+// Las respuestas: primero las últimas; el resto, a pedido.
+const ANSWERED_PREVIEW = 3
 
-// Pedidos que cambian de lugar entre dos listas: los que aparecen, los que se
-// van y los que cambian de sección o de categoría (activo ↔ respondido). Son los
-// únicos que se animan con su propio nombre; el resto queda quieto.
+// Pedidos que cambian de lugar entre dos listas: los únicos que se animan con su propio
+// nombre; el resto queda quieto.
 function changedPrayerIds(before, after) {
   const prev = new Map(before.map((p) => [p.id, p]))
   const next = new Map(after.map((p) => [p.id, p]))
@@ -43,63 +41,91 @@ function changedPrayerIds(before, after) {
   return ids
 }
 
+function GoldSun() {
+  return (
+    <span className="tone-gold flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink" aria-hidden="true">
+      <SunIcon size={20} />
+    </span>
+  )
+}
+
+// Lo último que el grupo agradeció. Si no hay nada o no cargó, no ocupa lugar.
+function GroupThanks({ groupId, userId, from, onLeave }) {
+  const { t, locale } = usePreferences()
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    let on = true
+    getGroupTestimonies(groupId, userId, { limit: 2 })
+      .then((list) => on && setItems(list))
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [groupId, userId])
+  if (items.length === 0) return null
+  return (
+    <section className="content-in mt-10">
+      <h2 className="day-title">{t('groupDetail.testimonies')}</h2>
+      <ul className="divide-y divide-hairline border-b border-hairline">
+        {items.map((p) => (
+          <li key={p.id}>
+            <RoomRow
+              to={`/grupos/${groupId}/testimonios`}
+              state={{ from }}
+              onClick={onLeave}
+              lead={<GoldSun />}
+              title={p.title}
+              sub={`${p.author_name ?? t('common.someone')}, ${fmtDate(p.answered_at, locale, { day: 'numeric', month: 'long' })}`}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function Oracion() {
   const { user } = useAuth()
   const { t, locale } = usePreferences()
-  const navigate = useNavigate()
   const online = useOnlineStatus()
-  const fmtD = (iso) => fmtDate(iso, locale, { day: 'numeric', month: 'short' })
-  const SEGMENTS = [
-    { key: 'mine', label: t('oracion.tab.mine') },
-    { key: 'groups', label: t('oracion.tab.groups') },
-  ]
+  // El filtro vive en la URL: al volver de un pedido o al recargar, es el mismo.
   const [searchParams, setSearchParams] = useSearchParams()
-  const [seg, setSeg] = useState(searchParams.get('tab') === 'grupos' ? 'groups' : 'mine')
-  // La pestaña vive también en la URL: al volver de un pedido (miga o atrás) o al
-  // recargar, la lista aparece en la misma pestaña en la que estabas.
-  function changeSeg(key) {
-    setSeg(key)
-    setSearchParams(key === 'groups' ? { tab: 'grupos' } : {}, { replace: true })
-  }
-  // Volver de un pedido: misma altura, categoría y «Respondidos» como estaban. La
-  // pestaña ya la conserva la URL; va en la clave para que la altura de una lista
-  // nunca se aplique a la otra.
-  const [resume, rememberPlace] = useResumePlace(`oracion.${seg}`)
-  useScrollTopOnEnter(!resume)
-  const backHere = seg === 'groups' ? '/oracion?tab=grupos' : '/oracion'
+  const wanted = searchParams.get('ver') ?? 'todos'
   // Lo último que se trajo en esta sesión (memCache): volver a la pestaña pinta la
-  // lista al instante y load() la refresca por detrás. Crear, editar o borrar
-  // invalida la copia en db.js, así nunca se ve un pedido que ya no está.
+  // lista al instante y load() la refresca por detrás.
   const [cached] = useState(() => (user ? readCache(`oracion:${user.id}`) : undefined))
   const [mine, setMine] = useState(cached?.mine ?? null)
   const [groupPrayers, setGroupPrayers] = useState(cached?.groupPrayers ?? null)
   const [groups, setGroups] = useState(cached?.groups ?? [])
-  const [sheet, setSheet] = useState(null) // { mode, prayer?, categoryId? } | null
   const [categories, setCategories] = useState(cached?.categories ?? [])
   const [categoriesReady, setCategoriesReady] = useState(cached?.categoriesReady ?? false)
-  const [answeredOpen, setAnsweredOpen] = useState(!!resume?.answeredOpen)
-  const [answeredAll, setAnsweredAll] = useState(!!resume?.answeredAll)
+  const [sheet, setSheet] = useState(null) // { presetGroupId? } | null
+  const [catList, setCatList] = useState(false)
   const [catSheet, setCatSheet] = useState(null) // { category? } | null
-  const [pickCat, setPickCat] = useState(false)
-  const [catFilter, setCatFilter] = useState(resume?.cat ?? null) // id de categoría | null = todos
   const [error, setError] = useState(false)
   // Filas que cambiaron en la última recarga animada: solo ellas llevan
-  // view-transition-name mientras dura la transición (ver changedPrayerIds).
+  // view-transition-name mientras dura la transición.
   const [vtIds, setVtIds] = useState(() => new Set())
-  // Lo que hay en pantalla, para compararlo con lo que llega sin depender de
-  // `mine` en load (que la volvería a crear en cada cambio).
   const shownRef = useRef({ mine, groupPrayers })
   useEffect(() => {
     shownRef.current = { mine, groupPrayers }
   }, [mine, groupPrayers])
-  // Las listas aparecen en lugar del esqueleto; si venían de la caché, quietas.
-  const mineIn = useContentIn(mine !== null)
-  const groupsIn = useContentIn(groupPrayers !== null)
+  const ready = mine !== null && groupPrayers !== null
+  const listIn = useContentIn(ready)
 
-  // `animate`: después de guardar o borrar desde una hoja, el cambio de lista
-  // va adentro de una transición de vista (si el navegador la tiene y no hay
-  // movimiento reducido): la fila que cambió de sección se desliza a su lugar
-  // nuevo y la borrada se desvanece. En la carga normal, no.
+  // Un grupo del que ya no soy parte vuelve a «Todos».
+  const group = groups.find((g) => String(g.id) === wanted) ?? null
+  const view = wanted === 'mios' ? 'mios' : group ? String(group.id) : 'todos'
+  const [resume, rememberPlace] = useResumePlace(`oracion.${wanted}`)
+  const [allAnswered, setAllAnswered] = useState(!!resume?.allAnswered)
+  useResumeScroll(resume?.y, ready)
+  const filters = useRef(null)
+  useEffect(() => {
+    const row = filters.current
+    const on = row?.querySelector('[aria-pressed=true]')
+    if (on) row.scrollTo({ left: on.offsetLeft - row.offsetLeft - 24 })
+  }, [view, groups])
+
   const load = useCallback(async ({ animate = false } = {}) => {
     if (!user) return
     setError(false)
@@ -134,13 +160,7 @@ export default function Oracion() {
       } else apply()
       writeCache(
         `oracion:${user.id}`,
-        {
-          mine: m,
-          groupPrayers: g,
-          groups: gr,
-          categories: cats ?? [],
-          categoriesReady: cats !== null,
-        },
+        { mine: m, groupPrayers: g, groups: gr, categories: cats ?? [], categoriesReady: cats !== null },
         since
       )
     } catch {
@@ -152,301 +172,224 @@ export default function Oracion() {
     load()
   }, [load])
 
-  function closeSheet(reload) {
-    setSheet(null)
-    if (reload) load({ animate: true })
+  const backHere = { to: view === 'todos' ? '/oracion' : `/oracion?ver=${view}`, label: t('nav.oracion') }
+  const leave = () => rememberPlace({ allAnswered })
+
+  const inGroup = (p) => p.visibility === 'shared' && String(p.shared_group_id) === view
+  const own = (mine ?? []).map((p) => ({ ...p, mine: true }))
+  const shown = (view === 'mios' ? own : [...own, ...(groupPrayers ?? [])]).filter((p) => !group || inGroup(p))
+  // Primero los que preguntan cómo siguen; después, lo más nuevo.
+  const asks = (p) => Boolean(p.mine && needsReview(p))
+  const active = shown
+    .filter((p) => p.status === 'active')
+    .sort((a, b) => asks(b) - asks(a) || new Date(b.created_at) - new Date(a.created_at))
+  const answered = group
+    ? []
+    : own
+        .filter((p) => p.status === 'answered')
+        .sort((a, b) => new Date(b.answered_at ?? b.created_at) - new Date(a.answered_at ?? a.created_at))
+  const catById = new Map(categories.map((c) => [c.id, c]))
+  const sections = view === 'mios' ? byCategory(active, categories) : [{ id: null, name: null, items: active }]
+
+  const groupName = (p) => p.group?.name ?? t('common.grupo')
+  function subOf(p, section) {
+    if (!p.mine) {
+      const name = p.author_name ?? t('common.someone')
+      return group ? name : t('oracion.byInGroup', { name, group: groupName(p) })
+    }
+    if (group) return t('oracion.yours')
+    const sharedWith = p.visibility === 'shared' ? t('oracion.seenBy', { group: groupName(p) }) : null
+    if (view === 'mios') {
+      const cat = catById.get(p.category_id)
+      return [cat && cat.id !== section.id ? cat.name : null, sharedWith].filter(Boolean).join('. ') || null
+    }
+    return sharedWith ? t('oracion.yoursSeenBy', { group: groupName(p) }) : t('oracion.yours')
   }
-
-  // Todos los pedidos propios abren el mismo detalle (privados y compartidos):
-  // un solo modelo mental. Editar vive en el detalle.
-  function openPrayer(p) {
-    rememberPlace({ cat: filterCat?.id ?? null, answeredOpen, answeredAll })
-    navigate(`/oracion/${p.id}`, { state: { from: { to: backHere, label: t('nav.oracion') } } })
-  }
-
-  // "Míos": activos primero (los que piden volver a mirarlos, en su sección,
-  // arriba); los respondidos, plegados abajo. La revisión en sí vive en «Orar ahora».
-  const allActive = mine?.filter((p) => p.status === 'active') ?? []
-  const again = new Set(allActive.filter((p) => needsReview(p)).map((p) => p.id))
-  const myAnswered = mine?.filter((p) => p.status === 'answered') ?? []
-
-  // Categorías (dos niveles) como filtro. Un pedido cuya categoría ya no
-  // existe cuenta como sin categoría. Elegir una madre incluye a sus hijas.
-  const catById = Object.fromEntries(categories.map((c) => [c.id, c]))
-  const catOf = (p) => (catById[p.category_id] ? p.category_id : null)
-  const topCats = categories.filter((c) => c.parent_id == null)
-  const filterCat = catFilter != null ? catById[catFilter] : null
-  // Si la categoría guardada ya no existe, se ve «Todos» desde arriba: la altura era
-  // la de otra lista.
-  const lostCat = resume?.cat != null && !catById[resume.cat]
-  useResumeScroll(lostCat ? 0 : resume?.y, (seg === 'groups' ? groupPrayers : mine) !== null)
-  const inCat = (p, id) => {
-    const c = catOf(p)
-    return c === id || (c != null && catById[c].parent_id === id)
-  }
-  const matches = (p) => !filterCat || inCat(p, filterCat.id)
-  const countIn = (id) => allActive.filter((p) => inCat(p, id)).length
-  // La categoría de la fila, por su nombre; se omite cuando ya es la que se está viendo.
-  const catName = (p) => {
-    const c = catById[catOf(p)]
-    return c && c.id !== filterCat?.id ? c.name : null
-  }
-
-  const activeShown = allActive.filter(matches)
-  const answeredShown = myAnswered.filter(matches)
-
-  // Las secciones de «Míos»: la que pide atención, primero, y el resto.
-  const sections = [
-    { key: 'again', label: t('oracion.lookAgain'), items: activeShown.filter((p) => again.has(p.id)) },
-    { key: 'rest', label: t('oracion.mySection'), items: activeShown.filter((p) => !again.has(p.id)) },
-  ].filter((x) => x.items.length > 0)
-  // Sin pedidos en la categoría elegida, el encabezado queda: es el camino de vuelta.
-  if (sections.length === 0) sections.push({ key: 'rest', label: t('oracion.mySection'), items: [] })
-  // Categorías: un solo control, en el encabezado de la primera sección. Dice cuál se ve.
-  const categoryAction = categoriesReady && (
-    <button
-      type="button"
-      onClick={() => (topCats.length > 0 ? setPickCat(true) : setCatSheet({}))}
-      disabled={topCats.length === 0 && !online}
-      className="-mr-1 flex min-h-11 min-w-0 items-center gap-1 px-1 text-label font-medium text-accent-ink disabled:opacity-45"
-    >
-      <span className="min-w-0 truncate">{filterCat?.name ?? t('category.filter')}</span>
-      <ChevronRight size={14} aria-hidden="true" className="shrink-0 rotate-90" />
-    </button>
+  const row = (p, section) => (
+    <li key={p.id} style={vtIds.has(p.id) ? { viewTransitionName: `prayer-${p.id}` } : undefined}>
+      <RoomRow
+        to={`/oracion/${p.id}`}
+        state={{ from: backHere }}
+        onClick={leave}
+        title={p.title}
+        sub={subOf(p, section)}
+        tag={
+          asks(p) && (
+            <span className="shrink-0 rounded-full bg-accent-tint px-3 py-1.5 text-meta font-semibold text-accent-ink">{t('orar.howIsIt')}</span>
+          )
+        }
+      />
+    </li>
   )
 
-  // "De mis grupos": agrupados por nombre de grupo.
-  const byGroup = {}
-  for (const p of groupPrayers ?? []) {
-    const name = p.group?.name ?? t('common.grupo')
-    ;(byGroup[name] ??= []).push(p)
-  }
-
-  // Pedidos activos para recorrer en "Orar ahora" (míos + de mis grupos).
-  const activeToPray = allActive.length + (groupPrayers?.length ?? 0)
-  // Lo que dice la tarjeta: cuántos hay en el mazo de hoy (los míos primero, como
-  // la ronda).
-  const forToday = Math.min(DAILY_PRAYERS, allActive.length || (groupPrayers?.length ?? 0))
+  const scope = view === 'mios' ? { kind: 'mine' } : group ? { kind: 'group', id: group.id, name: group.name } : { kind: 'all' }
+  const nothing = ready && active.length === 0
+  const chips = [
+    { key: 'todos', label: t('oracion.filter.all') },
+    { key: 'mios', label: t('oracion.tab.mine') },
+    ...groups.map((g) => ({ key: String(g.id), label: g.name })),
+  ]
+  const answeredShown = allAnswered ? answered : answered.slice(0, ANSWERED_PREVIEW)
 
   return (
-    <div className="pt-2">
-      <div className="flex items-center justify-between">
+    <div className={`pt-2 ${group ? groupTone(group.id) : ''}`}>
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-screen font-bold tracking-tight text-ink">{t('oracion.title')}</h1>
-        <HeaderAction label={t('oracion.new')} onClick={() => setSheet({ mode: 'create' })} disabled={!online} />
+        <HeaderAction label={t('oracion.newShort')} aria={t('oracion.new')} onClick={() => setSheet({})} disabled={!online} />
       </div>
 
-      {/* Orar ahora: el flujo principal y lo único con color de la pantalla. Sin la tapa:
-          la Biblia es la lectura del día y vive solo en Hoy. */}
-      {activeToPray > 0 && (
-        <Link
-          to="/orar"
-          className="card mt-4 flex items-center justify-between gap-4 bg-accent-tint px-4 py-3.5"
-          style={{ boxShadow: 'none' }}
-        >
-          <span className="min-w-0">
-            <span className="block text-section font-semibold leading-tight text-ink">{t('orar.cta')}</span>
-            <span className="mt-0.5 block text-body text-ink-soft">{t('orar.ctaToday', { count: forToday })}</span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent"
-          >
-            <HeartIcon size={22} />
-          </span>
-        </Link>
+      {active.length > 0 && (
+        <section className="mt-5 rounded-[28px] bg-accent-tint p-5">
+          <p className="break-words text-section font-semibold leading-snug text-accent-ink">
+            {view === 'mios' ? t('oracion.pray.mine') : group ? t('oracion.pray.group', { group: group.name }) : t('oracion.pray.all')}
+          </p>
+          <Link to="/orar" state={{ from: backHere.to, scope }} onClick={leave} className="btn btn-primary btn-start mt-3.5 block">
+            {view === 'mios' ? t('orar.ctaMine') : group ? t('groupDetail.prayForGroup') : t('orar.cta')}
+          </Link>
+        </section>
       )}
 
-      <Segmented label={t('oracion.title')} className="mt-4" options={SEGMENTS} value={seg} onChange={changeSeg} />
-
-      {/* Sin red pero con la copia de esta sesión: se muestran los datos y el
-          aviso de sin conexión del Layout, en vez de un error que tapa la lista. */}
-      {error && (online || mine === null) && <RetryError message={t('oracion.loadError')} onRetry={load} />}
-
-      {/* Míos */}
-      {seg === 'mine' && (
-        <div className={`mt-3 ${mineIn}`}>
-          {mine === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
-          {mine?.length === 0 && (
-            <EmptyState
-              icon={<HeartIcon size={32} />}
-              text={t('oracion.empty.mine')}
+      {/* Sin grupos no hay nada que filtrar: todo es mío. */}
+      {groups.length > 0 && (
+        <div ref={filters} role="group" aria-label={t('oracion.filters')} className="scroll-row -mx-6 mt-5 flex gap-2 overflow-x-auto px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+          {chips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={view === c.key}
+              onClick={() => setSearchParams(c.key === 'todos' ? {} : { ver: c.key }, { replace: true })}
+              className={`h-11 max-w-[15rem] shrink-0 truncate rounded-full border px-4 text-body font-semibold ${
+                view === c.key ? 'border-transparent bg-ink text-app' : 'border-control-border text-ink'
+              }`}
             >
-              {/* Si ya se ve la tarjeta «Orar ahora» (hay pedidos de grupo), no se suma un segundo relleno. */}
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Sin red pero con la copia de esta sesión: se muestran los datos y el aviso de
+          sin conexión del Layout, en vez de un error que tapa la lista. */}
+      {error && (online || !ready) && <RetryError message={t('oracion.loadError')} onRetry={load} />}
+      {!ready && !error && (
+        <div className="mt-5">
+          <SkeletonRows count={4} twoLine rowHeight={69} />
+        </div>
+      )}
+
+      {ready && (
+        <div className={`mt-4 ${listIn}`}>
+          {nothing && (
+            <section className="mt-6">
+              <h2 className="text-detail font-bold leading-tight tracking-tight text-ink">
+                {group ? t('groupDetail.wePray') : t('oracion.emptyTitle')}
+              </h2>
+              <p className="mt-2 text-row leading-snug text-ink-soft">{group ? t('groupDetail.noPrayers') : t('oracion.emptyText')}</p>
               <button
                 type="button"
-                onClick={() => setSheet({ mode: 'create' })}
+                onClick={() => setSheet(group ? { presetGroupId: group.id } : {})}
                 disabled={!online}
-                className={`btn ${activeToPray > 0 ? 'btn-secondary' : 'btn-primary'} inline-block px-8`}
+                className="btn btn-primary btn-start mt-5"
               >
-                {t('oracion.new')}
+                {group ? t('groupDetail.shareFirst') : t('oracion.write')}
               </button>
-            </EmptyState>
+            </section>
           )}
-          {mine?.length > 0 && (allActive.length > 0 || filterCat) &&
-            sections.map(({ key, label, items }, i) => (
-              <section key={key} className={i > 0 ? 'mt-6' : ''}>
-                <SectionLabel className={i === 0 && categoryAction ? 'mb-0' : ''} action={i === 0 ? categoryAction : null}>
-                  {label}
-                </SectionLabel>
-                {items.length === 0 ? (
-                  <p className="px-1 py-6 text-center text-body text-ink-soft">{t('category.emptyHere')}</p>
-                ) : (
-                  <ul className="card divide-y divide-hairline">
-                    {items.map((p) => (
-                      <PrayerRow key={p.id} p={p} category={catName(p)} onClick={() => openPrayer(p)} vt={vtIds.has(p.id)} />
-                    ))}
-                  </ul>
+          {active.length > 0 &&
+            sections.map((s) => (
+              <section key={s.id ?? 'none'} className={view === 'mios' && categories.length > 0 ? 'mt-7 first:mt-5' : ''}>
+                {view === 'mios' && categories.length > 0 && (
+                  <h2 className="border-b border-hairline pb-2 text-body font-semibold text-ink-soft">{s.name ?? t('category.none')}</h2>
                 )}
+                <ul className="divide-y divide-hairline border-b border-hairline">{s.items.map((p) => row(p, s))}</ul>
               </section>
             ))}
-          {/* Respondidos: plegado, para que la lista sea de lo que se sigue orando. */}
-          {answeredShown.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={() => setAnsweredOpen((v) => !v)}
-                aria-expanded={answeredOpen}
-                className="card mt-4 flex min-h-[3.5rem] w-full items-center justify-between pl-4 pr-3.5 text-left"
-              >
-                <span className="text-row font-medium text-ink">
-                  {t('oracion.answeredSection')}{' '}
-                  <span className="font-normal tabular-nums text-ink-soft">{answeredShown.length}</span>
-                </span>
-                <ChevronRight
-                  size={18}
-                  aria-hidden="true"
-                  className="text-ink-soft transition-transform duration-base ease-standard"
-                  style={{ transform: answeredOpen ? 'rotate(-90deg)' : 'rotate(90deg)' }}
-                />
-              </button>
-              {answeredOpen && (
-                <ul className="card content-in mt-2 divide-y divide-hairline">
-                  {(answeredAll ? answeredShown : answeredShown.slice(0, ANSWERED_PREVIEW)).map((p) => (
-                    <PrayerRow
-                      key={p.id}
-                      p={p}
-                      dimmed
-                      meta={[fmtD(p.answered_at || p.created_at)]}
-                      category={catName(p)}
-                      onClick={() => openPrayer(p)}
-                      vt={vtIds.has(p.id)}
-                    />
-                  ))}
-                  {!answeredAll && answeredShown.length > ANSWERED_PREVIEW && (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setAnsweredAll(true)}
-                        className="flex min-h-11 w-full items-center justify-center text-meta font-semibold text-accent-ink"
-                      >
-                        {t('oracion.answeredAll', { count: answeredShown.length })}
-                      </button>
-                    </li>
-                  )}
-                </ul>
-              )}
-            </>
+          {view === 'mios' && categoriesReady && own.length > 0 && (
+            <button
+              type="button"
+              onClick={() => (categories.length > 0 ? setCatList(true) : setCatSheet({}))}
+              disabled={categories.length === 0 && !online}
+              className="mt-2 inline-flex min-h-11 items-center text-body font-semibold text-accent-ink disabled:opacity-50"
+            >
+              {t(categories.length > 0 ? 'oracion.sortCategories' : 'oracion.firstCategory')}
+            </button>
           )}
-        </div>
-      )}
 
-      {/* De mis grupos */}
-      {seg === 'groups' && (
-        <div className={`mt-4 ${groupsIn}`}>
-          {groupPrayers === null && !error && <SkeletonRows count={4} twoLine rowHeight={69} />}
-          {groupPrayers?.length === 0 &&
-            (groups.length === 0 ? (
-              <EmptyState
-                icon={<PeopleIcon size={32} />}
-                text={t('oracion.empty.groups')}
-              >
-                <Link to="/grupos" className="btn btn-primary inline-block px-8">
-                  {t('oracion.goToGroups')}
-                </Link>
-              </EmptyState>
-            ) : (
-              <EmptyState icon={<PeopleIcon size={32} />} text={t('oracion.empty.noShared')}>
-                <button
-                  type="button"
-                  onClick={() => setSheet({ mode: 'create', shared: true })}
-                  disabled={!online}
-                  className="btn btn-secondary inline-block px-8"
-                >
-                  {t('oracion.shareRequest')}
-                </button>
-              </EmptyState>
-            ))}
-          {Object.entries(byGroup).map(([name, items]) => {
-            const active = items.filter((p) => p.status === 'active')
-            const answered = items.filter((p) => p.status === 'answered')
-            return (
-              <div key={name} className="mb-6">
-                <SectionLabel>{name}</SectionLabel>
-                <ul className="card divide-y divide-hairline">
-                  {[...active, ...answered].map((p) => (
-                    <PrayerRow
-                      key={p.id}
-                      p={p}
-                      dimmed={p.status === 'answered'}
-                      meta={[p.author_name ?? t('common.someone')]}
-                      praying={p.i_intercede}
-                      onClick={() => openPrayer(p)}
-                      vt={vtIds.has(p.id)}
-                    />
-                  ))}
-                </ul>
+          {answered.length > 0 && (
+            <section className="mt-10">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="day-title">{t('oracion.answeredSection')}</h2>
+                {answered.length > ANSWERED_PREVIEW && (
+                  <button
+                    type="button"
+                    onClick={() => setAllAnswered((v) => !v)}
+                    aria-expanded={allAnswered}
+                    className="min-h-11 text-body font-semibold text-accent-ink"
+                  >
+                    {allAnswered ? t('oracion.seeFewer') : t('oracion.seeAllAnswered', { count: answered.length })}
+                  </button>
+                )}
               </div>
-            )
-          })}
+              <ul className="divide-y divide-hairline border-b border-hairline">
+                {answeredShown.map((p, i) => (
+                  <li
+                    key={p.id}
+                    className={i >= ANSWERED_PREVIEW ? 'content-in' : ''}
+                    style={vtIds.has(p.id) ? { viewTransitionName: `prayer-${p.id}` } : undefined}
+                  >
+                    <RoomRow
+                      to={`/oracion/${p.id}`}
+                      state={{ from: backHere }}
+                      onClick={leave}
+                      lead={<GoldSun />}
+                      title={p.title}
+                      sub={fmtDate(p.answered_at || p.created_at, locale, { day: 'numeric', month: 'long' })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {group && <GroupThanks key={group.id} groupId={group.id} userId={user.id} from={backHere} onLeave={leave} />}
         </div>
       )}
 
-      {pickCat && (
-        <CategoryPickerSheet
+      {catList && (
+        <CategoryListSheet
           categories={categories}
-          value={filterCat?.id ?? null}
-          countAll={allActive.length}
-          countIn={countIn}
           online={online}
-          onPick={(id) => {
-            setPickCat(false)
-            setCatFilter(id)
-          }}
           onEdit={(category) => {
-            setPickCat(false)
+            setCatList(false)
             setCatSheet({ category })
           }}
           onNew={() => {
-            setPickCat(false)
+            setCatList(false)
             setCatSheet({})
           }}
-          onClose={() => setPickCat(false)}
+          onClose={() => setCatList(false)}
         />
       )}
-
       {catSheet && (
         <CategorySheet
           category={catSheet.category}
           categories={categories}
           onClose={() => setCatSheet(null)}
           onSaved={() => {
-            // Si se borró la categoría filtrada, volver a «Todos».
             setCatSheet(null)
-            setCatFilter(null)
             load({ animate: true })
           }}
         />
       )}
-
       {sheet && (
         <PrayerSheet
-          mode={sheet.mode}
-          prayer={sheet.prayer}
+          mode="create"
           groups={groups}
-          presetShared={Boolean(sheet.shared)}
-          presetCategoryId={sheet.mode === 'create' ? filterCat?.id ?? null : null}
-          onClose={() => closeSheet(false)}
-          onSaved={() => closeSheet(true)}
+          presetGroupId={sheet.presetGroupId}
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            setSheet(null)
+            load({ animate: true })
+          }}
         />
       )}
     </div>

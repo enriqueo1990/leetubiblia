@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -8,8 +8,10 @@ import RetryError from './RetryError.jsx'
 import BookCover from './BookCover.jsx'
 import { MATERIALS } from '../lib/materials.js'
 import { isLibraryCardSnoozed, snoozeLibraryCard, suggestedMaterials } from '../lib/libraryOffer.js'
-import SectionLabel from './SectionLabel.jsx'
 import { isPersonalDataClosed } from '../lib/personalData.js'
+import { PlusIcon } from './icons.jsx'
+
+const AddReadingSheet = lazy(() => import('./AddReadingSheet.jsx'))
 
 // La pista se descarta por usuario. La clave vieja (por dispositivo) se sigue
 // leyendo para no volver a mostrarla a quien ya la cerró.
@@ -28,10 +30,48 @@ function readCount(userId) {
   }
 }
 
-export default function TodayExtras() {
+export default function TodayExtras({ offerAdd = true, bare = false }) {
+  return <TodayExtrasList extras={useTodayExtras()} offerAdd={offerAdd} bare={bare} />
+}
+
+// La lista sola, para quien ya cargó las lecturas (GroupOnCover).
+// `offerAdd`: false mientras otra tarjeta de Hoy ya ofrece sumar (año nuevo).
+// `bare`: solo las filas, sin encabezado ni portadas (con el día ya cerrado).
+export function TodayExtrasList({ extras, offerAdd = true, bare = false }) {
+  const { t } = usePreferences()
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState('')
+  // La hoja vive fuera de la lista: al sumar, la lista se vuelve a cargar y no la corta.
+  return (
+    <>
+      <p role="status" className="sr-only">{added && t('addReading.added', { name: added })}</p>
+      <ExtrasBody extras={extras} offerAdd={offerAdd} bare={bare} onAdd={() => setAdding(true)} />
+      {adding && (
+        <Suspense fallback={null}>
+          <AddReadingSheet onClose={() => setAdding(false)} onAdded={setAdded} />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+// La puerta fija: queda aunque no haya otras lecturas o se haya dicho «Ahora no».
+function AddRow({ onAdd }) {
+  const { t } = usePreferences()
+  return (
+    <button type="button" onClick={onAdd} className="flex min-h-[56px] w-full items-center gap-3 text-left text-callout font-semibold text-accent-ink">
+      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint">
+        <PlusIcon size={18} />
+      </span>
+      {t('addReading.title')}
+    </button>
+  )
+}
+
+function ExtrasBody({ extras, offerAdd, bare, onAdd }) {
   const { t } = usePreferences()
   const { user } = useAuth()
-  const { loading, profile, rows, error, retry } = useTodayExtras()
+  const { loading, profile, rows, error, retry } = extras
   // La tarjeta de la Biblioteca (para quien no tiene materiales): "Ahora no" la
   // duerme unas semanas. Reemplaza a la pista gris de antes, que se descartaba
   // para siempre y casi nadie veía.
@@ -58,8 +98,8 @@ export default function TodayExtras() {
     const expected = saved || (Array.isArray(profile?.active_materials) ? profile.active_materials.length : 0)
     if (expected === 0) return null
     return (
-      <div className="mt-8" aria-hidden="true">
-        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+      <div className={bare ? '' : 'mt-8'} aria-hidden="true">
+        {!bare && <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>}
         <div className="day-list animate-pulse">
           {Array.from({ length: expected }, (_, i) => (
             <div key={i} className="day-row min-h-[56px] justify-between">
@@ -75,6 +115,20 @@ export default function TodayExtras() {
   const errorBlock = error ? (
     <RetryError message={t('hoy.extrasLoadError')} onRetry={retry} />
   ) : null
+
+  if (bare) {
+    return (
+      <>
+        {rows.length > 0 && (
+          <div className="day-list">
+            <TodayExtraRows rows={rows} />
+          </div>
+        )}
+        {errorBlock}
+        {offerAdd && profile && <AddRow onAdd={onAdd} />}
+      </>
+    )
+  }
 
   if (rows.length === 0 && error) {
     // No ofrecer la pista de materiales a quien quizá sí tiene lecturas: avisar.
@@ -92,32 +146,32 @@ export default function TodayExtras() {
 
   // A · Sin otras lecturas: la Biblioteca se presenta con sus portadas.
   if (rows.length === 0) {
-    if (!profile || cardSnoozed || suggested.length === 0) return null
+    if (!profile || !offerAdd) return null
+    if (cardSnoozed || suggested.length === 0) {
+      return (
+        <div className="mt-8">
+          <AddRow onAdd={onAdd} />
+        </div>
+      )
+    }
     return (
       <div className="mt-8">
-        <SectionLabel>{t('library.cardLabel')}</SectionLabel>
         <div className="card p-4">
-          <Link to="/materiales" state={{ from }} className="block" aria-label={t('library.cardCta')}>
-            <div className="grid grid-cols-4 gap-2.5" aria-hidden="true">
+          <h2 className="text-row font-semibold leading-snug text-ink">{t('addReading.cardTitle')}</h2>
+          {/* Las portadas también abren la hoja; para el teclado y el lector de pantalla alcanza el botón. */}
+          <button type="button" onClick={onAdd} tabIndex={-1} aria-hidden="true" className="mt-3 block w-full">
+            <div className="grid grid-cols-4 gap-2.5">
               {suggested.map((slug) => (
                 <BookCover key={slug} slug={slug} size="sm" />
               ))}
             </div>
-            <p className="mt-3.5 text-callout font-semibold leading-snug text-ink">{t('library.cardTitle')}</p>
-            <p className="mt-1 text-meta leading-snug text-ink-soft">{t('library.cardText')}</p>
-          </Link>
-          <div className="mt-2 flex items-center justify-between">
-            <Link
-              to="/materiales"
-              state={{ from }}
-              className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
-            >
-              {t('library.cardCta')} ›
-            </Link>
-            <button type="button" onClick={snoozeCard} className="flex min-h-11 items-center px-1 text-meta font-medium text-ink-soft">
-              {t('library.notNow')}
-            </button>
-          </div>
+          </button>
+          <button type="button" onClick={onAdd} className="btn btn-secondary mt-4">
+            {t('addReading.choose')}
+          </button>
+          <button type="button" onClick={snoozeCard} className="mx-auto mt-1 flex min-h-11 items-center px-3 text-meta font-medium text-ink-soft">
+            {t('library.notNow')}
+          </button>
         </div>
       </div>
     )
@@ -136,6 +190,7 @@ export default function TodayExtras() {
       <div className="day-list">
         <TodayExtraRows rows={rows} />
       </div>
+      {offerAdd && <AddRow onAdd={onAdd} />}
       {errorBlock}
     </div>
   )

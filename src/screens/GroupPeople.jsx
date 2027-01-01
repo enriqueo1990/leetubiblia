@@ -1,51 +1,30 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import HeaderAction from '../components/HeaderAction.jsx'
 import RetryError from '../components/RetryError.jsx'
-import { ShareIcon } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getGroupReadingToday, leaveGroup, removeMember } from '../lib/db.js'
+import { groupTone } from '../lib/groupTone.js'
+import { leaveGroup, removeMember } from '../lib/db.js'
 import { meetingFromGroup, meetingPhrase } from '../lib/meeting.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
-import { useScrollTopOnEnter } from '../hooks/useScrollTopOnEnter.js'
 import GroupInviteSheet from './groupDetail/GroupInviteSheet.jsx'
 import GroupMembers from './groupDetail/GroupMembers.jsx'
 import PartialLoadNotice from './groupDetail/PartialLoadNotice.jsx'
-import { useShareReading } from './groupDetail/useShareReading.jsx'
 
-// Las personas del grupo: quiénes son, quién leyó hoy, invitar y salir.
+// Las personas del grupo: quiénes son, invitar y salir.
 export default function GroupPeople() {
   const { id } = useParams()
-  useScrollTopOnEnter()
   const navigate = useNavigate()
-  const { user, profile } = useAuth()
+  const { user } = useAuth()
   const { t } = usePreferences()
-  const iShare = !!profile?.share_reading
   const { data, isOwner, error, stale, reload } = useGroupDetail(id)
-  const [reading, setReading] = useState([])
-  const [readingFailed, setReadingFailed] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [confirm, setConfirm] = useState(null) // { member } para quitar, {} para salir
   const [busy, setBusy] = useState(false)
   const [confirmError, setConfirmError] = useState(null)
-
-  const loadReading = useCallback(async () => {
-    setReadingFailed(false)
-    try {
-      setReading(await getGroupReadingToday(Number(id)))
-    } catch {
-      setReadingFailed(true)
-    }
-  }, [id])
-  useEffect(() => {
-    loadReading()
-  }, [loadReading])
-
-  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadReading })
 
   async function runConfirm() {
     setBusy(true)
@@ -73,26 +52,10 @@ export default function GroupPeople() {
   const phrase = meetingPhrase(t, meetingFromGroup(group))
 
   return (
-    <div className="pt-2">
+    <div className={`pt-2 ${groupTone(id)}`}>
       <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
-      {(stale || readingFailed) && (
-        <PartialLoadNotice
-          onRetry={() => {
-            reload()
-            loadReading()
-          }}
-        />
-      )}
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <h1 className="text-screen font-bold tracking-tight text-ink">{t('groupDetail.people')}</h1>
-        {data && (
-          <HeaderAction
-            label={t('groupDetail.inviteSomeone')}
-            icon={<ShareIcon size={18} />}
-            onClick={() => setInviteOpen(true)}
-          />
-        )}
-      </div>
+      {stale && <PartialLoadNotice onRetry={reload} />}
+      <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('groupDetail.people')}</h1>
 
       {error && <RetryError message={t('groupDetail.loadError')} onRetry={reload} />}
       {!error && !data && (
@@ -109,19 +72,13 @@ export default function GroupPeople() {
           <GroupMembers
             members={members}
             isOwner={isOwner}
-            iShare={iShare}
-            readMap={new Map(reading.map((r) => [r.user_id, r.has_read]))}
+            groupId={id}
+            backHere={{ to: `/grupos/${id}/personas`, label: t('groupDetail.people') }}
             onKick={(member) => setConfirm({ member })}
           />
-          {!iShare && members.length > 1 && (
-            <button
-              type="button"
-              onClick={askShare}
-              className="mt-1 flex min-h-11 w-full items-center text-left text-label font-medium text-accent-ink"
-            >
-              {t('groupDetail.shareToSee')} ›
-            </button>
-          )}
+          <button type="button" onClick={() => setInviteOpen(true)} className="btn btn-primary btn-start mt-6">
+            {t('groupDetail.inviteSomeone')}
+          </button>
           {/* Quien lidera no "sale": si el grupo ya no hace falta, lo elimina en Administrar. */}
           {!isOwner && (
             <button
@@ -136,7 +93,6 @@ export default function GroupPeople() {
       )}
 
       {inviteOpen && <GroupInviteSheet group={group} onClose={() => setInviteOpen(false)} />}
-      {shareSheet}
       {confirm && (
         <ConfirmDialog
           title={

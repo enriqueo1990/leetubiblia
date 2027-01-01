@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { PeopleIcon, RowChevron, PlusIcon } from '../components/icons.jsx'
+import { PlusIcon } from '../components/icons.jsx'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
-import EmptyState from '../components/EmptyState.jsx'
-import { initials } from '../lib/avatarMath.js'
+import Avatars from '../components/Avatars.jsx'
+import { passageSummary } from '../lib/passageGroups.js'
+import { groupTone } from '../lib/groupTone.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { codeFromText } from '../lib/inviteCode.js'
-import { getMyGroups, getGroupsNews, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
+import { getMyGroups, getGroupReadingDay, getGroupsNews, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
@@ -221,27 +222,40 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
   )
 }
 
-// Lo que pasó en el grupo, en una línea: la lectura de hoy y lo más nuevo de la
-// semana en oración. Sin novedades no ocupa lugar (no se dice «nadie leyó»).
-function GroupNews({ news, showReading }) {
-  const { t } = usePreferences()
-  const bits = [
-    showReading &&
-      news?.othersRead > 0 &&
-      (news.iRead
-        ? t('groupDetail.youAndOthersRead', { count: news.othersRead })
-        : `${news.othersRead} ${t('groupDetail.readTodaySuffix', { count: news.othersRead })}`),
+// Un grupo, en su color: quiénes son, qué leen hoy y lo nuevo. Sin novedades no se
+// dice nada (nunca «nadie leyó»).
+function GroupBlock({ group, news, showReading }) {
+  const { t, locale } = usePreferences()
+  const day = news?.day
+  const lines = [
+    day?.refs?.length > 0 &&
+      (day.read
+        ? t('grupos.youRead', { passage: passageSummary(day.refs, locale) })
+        : t('grupos.readingToday', { passage: passageSummary(day.refs, locale) })),
+    showReading && !day?.read && news?.othersRead > 0 && t('groupDetail.othersRead', { count: news.othersRead }),
     news?.prayers > 0 && t('grupos.newPrayers', { count: news.prayers }),
     news?.testimonies > 0 && t('grupos.newTestimonies', { count: news.testimonies }),
+    group.role === 'owner' && t('grupos.youLead'),
   ].filter(Boolean)
-  if (!bits.length) return null
   return (
-    // Cada dato entero: si no entran en la línea, baja el segundo completo.
-    <span className="mt-1 flex flex-wrap gap-x-3 text-meta font-medium leading-[1.4] text-accent-ink">
-      {bits.map((b) => (
-        <span key={b}>{b}</span>
-      ))}
-    </span>
+    <Link
+      to={`/grupos/${group.id}`}
+      state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
+      className={`${groupTone(group.id)} row-main flex flex-col gap-3.5 rounded-[28px] bg-accent-tint px-6 py-6 text-accent-ink`}
+    >
+      <Avatars people={group.faces} count={group.member_count} size={46} solid surface="var(--accent-tint)" />
+      {/* El nombre distingue un grupo de otro: entero, aunque sea largo. */}
+      <h2 className="line-clamp-4 break-words text-[2rem] font-bold leading-[1.06] tracking-[-0.03em]">{group.name}</h2>
+      {lines.length > 0 && (
+        <span className="block text-row leading-snug">
+          {lines.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </span>
+      )}
+    </Link>
   )
 }
 
@@ -273,10 +287,14 @@ export default function Grupos() {
     setError(false)
     const since = cacheEpoch() // ver memCache.js: una respuesta vieja no se guarda
     try {
-      const gs = await getMyGroups(user.id)
+      const gs = await getMyGroups(user.id, { faces: true })
       writeCache(`grupos:${user.id}`, gs, since)
-      const pending = getGroupsNews(user.id, gs.map((g) => g.id), { withReading: iShare })
-        .then((n) => {
+      const pending = Promise.all([
+        getGroupsNews(user.id, gs.map((g) => g.id), { withReading: iShare }),
+        Promise.all(gs.map((g) => getGroupReadingDay(g.id, user.id, g).catch(() => null))),
+      ])
+        .then(([n, days]) => {
+          gs.forEach((g, i) => (n[g.id].day = days[i]))
           setNews(n)
           writeCache(`grupos:news:${user.id}`, n, since)
         })
@@ -309,51 +327,28 @@ export default function Grupos() {
       )}
 
       {groups?.length === 0 && !error && (
-        <EmptyState
-          icon={<PeopleIcon size={32} />}
-          text={t('grupos.empty')}
-        >
+        <div className="mt-10">
+          <h2 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.03em] text-ink">{t('grupos.emptyTitle')}</h2>
+          <p className="mt-3 text-row leading-snug text-ink-soft">{t('grupos.empty')}</p>
+          <button type="button" onClick={() => setSheet('join')} disabled={!online} className="btn btn-primary mt-7">
+            {t('grupos.joinTitle')}
+          </button>
           <button
             type="button"
             onClick={() => setSheet('create')}
             disabled={!online}
-            className="btn btn-primary flex items-center justify-center gap-1.5"
+            className="btn mt-2.5 btn-tint btn-start disabled:opacity-50"
           >
-            <PlusIcon size={18} /> {t('grupos.createTitle')}
+            {t('grupos.createTitle')}
           </button>
-          <button type="button" onClick={() => setSheet('join')} disabled={!online} className="btn btn-secondary">
-            {t('grupos.joinTitle')}
-          </button>
-        </EmptyState>
+        </div>
       )}
 
-      {/* Una sola lista: los grupos son renglones, no tarjetas sueltas. */}
       {groups?.length > 0 && (
-        <ul className={`card mt-5 divide-y divide-hairline ${groupsIn}`}>
+        <ul className={`mt-5 space-y-5 ${groupsIn}`}>
           {groups.map((g) => (
             <li key={g.id}>
-              <Link
-                to={`/grupos/${g.id}`}
-                state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
-                className="flex w-full items-center gap-3 px-4 py-3.5"
-              >
-                <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-body font-semibold text-accent-ink"
-                  aria-hidden="true"
-                >
-                  {initials(g.name)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  {/* El nombre distingue un grupo de otro: hasta dos renglones, sin cortarlo. */}
-                  <span className="line-clamp-2 break-words text-row font-semibold leading-[1.3] text-ink">{g.name}</span>
-                  <span className="mt-0.5 block text-meta text-ink-soft">
-                    {t('grupos.members', { count: g.member_count })}
-                    {g.role === 'owner' && ` · ${t('grupos.admin')}`}
-                  </span>
-                  <GroupNews news={news?.[g.id]} showReading={iShare} />
-                </span>
-                <RowChevron />
-              </Link>
+              <GroupBlock group={g} news={news?.[g.id]} showReading={iShare} />
             </li>
           ))}
         </ul>

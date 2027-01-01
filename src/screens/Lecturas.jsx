@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
 import { activeMaterials } from '../lib/materials.js'
+import { hasSecondPlanSupport, secondPlanOf } from '../lib/secondPlan.js'
+import { getPlan } from '../lib/db.js'
 import { planName } from '../lib/planLabels.js'
 import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -44,6 +47,18 @@ export default function Lecturas() {
   const from = { to: '/lecturas', label: t('nav.lecturas') }
   const materialsCount = activeMaterials(profile).length
   const duration = r.plan?.duration_days ?? null
+  const secondId = secondPlanOf(profile)
+  const [second, setSecond] = useState(null)
+  useEffect(() => {
+    if (!secondId) return
+    let on = true
+    getPlan(secondId)
+      .then((p) => on && setSecond(p))
+      .catch(() => {}) // la fila igual lleva al plan
+    return () => {
+      on = false
+    }
+  }, [secondId])
 
   return (
     <div className="pt-2">
@@ -82,7 +97,20 @@ export default function Lecturas() {
                 </span>
                 <RowChevron />
               </Link>
-              <Row to="/planes" state={{ from }} title={t('lecturas.changePlan')} accent />
+              {secondId && (
+                <Row
+                  to={`/planes/${secondId}`}
+                  state={{ from }}
+                  title={second?.id === secondId ? planName(t, second) : t('planes.yourSecond')}
+                  detail={t('lecturas.secondPlan')}
+                />
+              )}
+              <Row
+                to="/planes"
+                state={{ from }}
+                title={t(hasSecondPlanSupport(profile) && !secondId ? 'lecturas.changeOrAdd' : 'lecturas.changePlan')}
+                accent
+              />
             </div>
           ) : r.hasPlan ? (
             <RetryError message={t('lecturas.planLoadError')} onRetry={r.reload} />

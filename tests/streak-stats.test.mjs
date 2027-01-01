@@ -48,3 +48,13 @@ test('acumulado: al renovar, los días del ciclo cerrado se conservan', () => {
     91
   )
 })
+
+test('plan terminado y vuelto a empezar: lo archivado no se cuenta también como logro', () => {
+  const archived = ['2026-12-01', '2026-12-02', '2026-12-03'].map((completed_on) => ({ plan_id: 1, completed_on }))
+  const liveDates = new Set(archived.map((r) => r.completed_on))
+  const completions = [{ plan_id: 1, days_read: 3, completed_on: '2026-12-03' }]
+  assert.equal(totalDaysRead({ liveDates, progressRows: archived, completions }), 3)
+  // Una vuelta de antes del archivo (su progreso se borró) sí se suma.
+  const older = [{ plan_id: 1, days_read: 40, completed_on: '2026-10-01' }, ...completions]
+  assert.equal(totalDaysRead({ liveDates, progressRows: archived, completions: older }), 43)
+})

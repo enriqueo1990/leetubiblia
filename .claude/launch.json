@@ -19,6 +19,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--", "--host", "0.0.0.0", "--port", "5181", "--strictPort"],
       "port": 5181
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/demo-local.mjs"],
+      "port": 5185
     }
   ]
 }

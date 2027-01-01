@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildExtraRows } from '../src/lib/todayExtrasRows.js'
+import { buildExtraRows, splitFeaturedGroup } from '../src/lib/todayExtrasRows.js'
 import { withMaterialPosition } from '../src/lib/materials.js'
 
 // t falso: devuelve la clave con los parámetros, para poder afirmar sobre ella.
@@ -131,4 +131,26 @@ test('un catecismo leído hoy queda hecho, con la pregunta que se leyó, y maña
   // Volver a empezar borra la marca del día.
   const restarted = withMaterialPosition({ active_materials }, 'keach', 1)
   assert.equal(restarted[0].readOn, undefined)
+})
+
+test('sin plan personal, el primer grupo pendiente sube a la tapa y no se repite abajo', () => {
+  const refs = [{ book_usfm: 'PRO', chapter: 3 }]
+  const rows = buildExtraRows({
+    groupReadings: [group(1, { read: true, refs }), group(2, { refs }), group(3, { refs: [] })],
+    materials: [],
+    contents: {},
+    profile: { active_plan_id: null, plan_start_date: null },
+    t,
+  })
+  const { featured, rest } = splitFeaturedGroup(rows)
+  assert.equal(featured.groupId, 2)
+  assert.deepEqual(rest.map((r) => r.key), ['group-3', 'group-1'])
+  // El elegido se conserva aunque ya no sea el primero pendiente.
+  assert.equal(splitFeaturedGroup(rows, 1).featured.groupId, 1)
+})
+
+test('sin lectura de grupo no hay nada para la tapa', () => {
+  const { featured, rest } = splitFeaturedGroup([])
+  assert.equal(featured, null)
+  assert.deepEqual(rest, [])
 })

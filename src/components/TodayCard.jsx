@@ -1,6 +1,6 @@
 import { CheckIcon, RowChevron } from './icons.jsx'
 
-// "Tu día": lo que sigue después de leer, en filas sobre el papel (como «También hoy»). Cada
+// Lo que se puede hacer después de leer, en filas sobre el papel (como «También hoy»). Cada
 // fila es una invitación, no una obligación: sin marcas de "te faltó". Una fila
 // hecha lleva el círculo lleno; una pendiente, el círculo vacío y un chevron.
 // `rows`: [{ key, done, title, sub, quote, onClick, a11yLabel, describeTitle }].
@@ -9,7 +9,7 @@ import { CheckIcon, RowChevron } from './icons.jsx'
 // (útil cuando es largo, como una nota). Sin onClick la fila es
 // solo lectura (por ejemplo la oración ya hecha). Desmarcar la lectura vive en su
 // propia tarjeta, no acá.
-export default function TodayCard({ rows, footer = null, className = '' }) {
+export default function TodayCard({ rows, className = '' }) {
   return (
     <div className={`day-list ${className}`}>
       {rows.map((row) => {
@@ -63,6 +63,7 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
             type="button"
             onClick={row.onClick}
             aria-label={row.a11yLabel}
+            aria-expanded={row.expanded}
             aria-describedby={row.a11yLabel && row.describeTitle ? `today-row-${row.key}-title` : undefined}
             className={`${cls} min-h-[60px]`}
           >
@@ -74,12 +75,6 @@ export default function TodayCard({ rows, footer = null, className = '' }) {
           </div>
         )
       })}
-      {/* Pie: el cierre del día. */}
-      {footer && (
-        <div className="mx-3 mt-2 rounded-inner bg-accent-tint px-4 py-3.5 text-body leading-snug">
-          {footer}
-        </div>
-      )}
     </div>
   )
 }

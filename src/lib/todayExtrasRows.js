@@ -9,7 +9,8 @@ import {
   isReadToday,
 } from './materials.js'
 
-export function buildExtraRows({ groupReadings, materials, contents, profile, t, locale, now = new Date() }) {
+// `second`: la lectura del segundo plan ({ planId, label, day, read, refs }) o null.
+export function buildExtraRows({ groupReadings, materials, contents, profile, t, locale, second = null, now = new Date() }) {
   // El grupo que sigue exactamente tu plan personal duplicaría la lectura
   // principal de Hoy: se descarta.
   const visibleGroups = (groupReadings ?? []).filter(
@@ -74,6 +75,20 @@ export function buildExtraRows({ groupReadings, materials, contents, profile, t,
 
   // Pendientes primero; dentro de cada bloque, grupos antes que materiales
   // (el sort es estable, así que se conserva el orden de llegada).
-  const all = [...groupItems, ...materialItems]
+  // El segundo plan va primero: es propio. Si un grupo lee ese mismo día del mismo
+  // plan, alcanza con la fila del grupo (marcarla marca las dos).
+  const repeated = visibleGroups.some((r) => r.planId === second?.planId && r.day === second?.day)
+  const planItems =
+    second?.day && !repeated ? [{ type: 'plan', key: `plan-${second.planId}`, item: second, pending: !second.read }] : []
+  const all = [...planItems, ...groupItems, ...materialItems]
   return [...all.filter((r) => r.pending), ...all.filter((r) => !r.pending)]
+}
+
+// Sin plan personal, la lectura de un grupo sube a la tapa de Hoy: el elegido antes
+// (`keepId`), o el primero de la lista (los pendientes van adelante). Sin pasajes no
+// hay tapa que armar. `rest`: lo que queda en «También hoy».
+export function splitFeaturedGroup(rows, keepId = null) {
+  const groups = rows.filter((r) => r.type === 'group' && r.item.refs?.length > 0)
+  const pick = groups.find((r) => r.item.groupId === keepId) ?? groups[0] ?? null
+  return { featured: pick?.item ?? null, rest: pick ? rows.filter((r) => r !== pick) : rows }
 }

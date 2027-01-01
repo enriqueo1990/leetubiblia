@@ -1,0 +1,177 @@
+import { useId, useState } from 'react'
+import { usePreferences } from '../lib/preferences.jsx'
+import { titleEm } from '../lib/titleWidth.js'
+import { todayLocalISO } from '../lib/dateMath.js'
+import { CheckIcon } from './icons.jsx'
+import { inputStyle } from './formStyles.js'
+import InlineError from './InlineError.jsx'
+
+// El cierre del día en Hoy: la misma tapa, más baja, dice qué leíste y qué te espera
+// mañana. Primero una sola pregunta (la nota); después, «Hasta mañana». Lo demás queda
+// guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
+
+const Tick = ({ size, draw, style }) => (
+  <span
+    aria-hidden="true"
+    className="flex shrink-0 items-center justify-center rounded-full bg-accent-action"
+    style={{ width: size, height: size, ...style }}
+  >
+    <CheckIcon size={Math.round(size * 0.58)} stroke="var(--on-accent)" strokeWidth={3} draw={draw} />
+  </span>
+)
+
+// El ancho que manda en «Hasta mañana, Ana»: las dos últimas palabras si entran juntas
+// bien grandes; con un nombre largo, la palabra más ancha.
+function byeEm(text) {
+  const words = text.split(' ')
+  const pair = titleEm(words.slice(-2).join(' '))
+  return pair <= 7 ? pair : Math.max(...words.map((w) => titleEm(w)))
+}
+
+// Lo que va sobre la tapa. `asking`: todavía falta la pregunta de la nota.
+// `headingRef`: recibe el foco al cerrar. `names`: nombra las piezas mientras viajan.
+export function ClosedCover({ asking, passage, tomorrow, name, label, onUndo, headingRef, names = false, draw = false }) {
+  const { t } = usePreferences()
+  const vt = (n) => (names ? { viewTransitionName: n } : undefined)
+  const undo = (
+    <button type="button" onClick={onUndo} className="inline-flex min-h-11 shrink-0 items-center text-body font-semibold text-ink underline decoration-1 underline-offset-4">
+      {t('common.undo')}
+    </button>
+  )
+  if (asking) {
+    return (
+      <div className="flex items-start gap-3.5 pt-1">
+        <Tick size={36} draw={draw} style={vt('today-check')} />
+        <div className="min-w-0 flex-1">
+          <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+            <span className="block text-callout text-ink-soft">{label}</span>
+            <span
+              className={`mt-0.5 block w-fit font-bold leading-[1.1] tracking-[-0.02em] text-ink [overflow-wrap:anywhere] ${passage.length > 24 ? 'text-[1.5rem]' : 'text-[clamp(1.75rem,9vw,2.25rem)]'}`}
+              style={vt('today-title')}
+            >
+              {passage}
+            </span>
+          </h2>
+          {tomorrow && <p className="mt-2 text-callout leading-snug text-ink">{t('hoy.close.tomorrow', { passage: tomorrow })}</p>}
+          <div>{undo}</div>
+        </div>
+      </div>
+    )
+  }
+  const bye = name ? t('hoy.close.byeName', { name }) : t('hoy.close.bye')
+  return (
+    <>
+      <div className="flex items-center gap-2.5">
+        <Tick size={28} draw={draw} style={vt('today-check')} />
+        <p className="min-w-0 flex-1 text-callout font-semibold leading-snug text-ink">
+          {label} <span style={vt('today-title')}>{passage}</span>
+        </p>
+        {undo}
+      </div>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-bye mt-3 text-ink outline-none"
+        style={{ '--hero-em': byeEm(bye) }}
+      >
+        {bye}
+      </h2>
+      {tomorrow && <p className="mt-3.5 text-[1.1875rem] leading-snug text-ink">{t('hoy.close.awaits', { passage: tomorrow })}</p>}
+    </>
+  )
+}
+
+// Lo escrito y no guardado, mientras la app esté abierta: cambiar de pestaña no lo pierde.
+const drafts = new Map()
+
+// Una sola pregunta, sin hoja: se contesta acá o se deja para otro día.
+// `autoFocus`: se llegó tocando «Escribir una nota» (al marcar no se abre el teclado solo).
+export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onSkip }) {
+  const { t } = usePreferences()
+  const id = useId()
+  const [body, setBody] = useState(() => drafts.get(draftKey) ?? '')
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function save() {
+    if (!body.trim() || saving) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      await onSave(body)
+      drafts.delete(draftKey)
+    } catch {
+      setFailed(true)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section>
+      <label htmlFor={id} className="day-title leading-tight">{t('hoy.note.question')}</label>
+      <textarea
+        id={id}
+        autoFocus={autoFocus}
+        value={body}
+        onChange={(e) => {
+          setBody(e.target.value)
+          drafts.set(draftKey, e.target.value)
+        }}
+        maxLength={1000}
+        rows={4}
+        aria-describedby={`${id}-who`}
+        placeholder={t('hoy.note.placeholder')}
+        className="mt-3 w-full resize-none rounded-input px-4 py-3.5 text-row leading-snug outline-none"
+        style={inputStyle}
+      />
+      <p id={`${id}-who`} className="mt-1 text-meta text-ink-soft">
+        {t(offline ? 'hoy.note.offline' : 'hoy.note.private')}
+      </p>
+      {failed && <InlineError message={t('common.saveError')} className="mt-2" />}
+      <button type="button" onClick={save} disabled={!body.trim() || saving} aria-busy={saving} className="btn btn-primary mt-4">
+        {saving ? t('common.saving') : t('hoy.note.save')}
+      </button>
+      <button type="button" onClick={onSkip} className="text-action mt-1 text-accent-ink">
+        {t('hoy.note.skip')}
+      </button>
+    </section>
+  )
+}
+
+// «Quiero seguir un rato»: lo que no hace falta para cerrar el día. Abierto una vez,
+// queda abierto por hoy (al volver de una de esas lecturas no hay que buscarlo).
+const openKey = (userId) => `ltb.keepGoing.${userId}`
+export function KeepGoing({ userId, children }) {
+  const { t } = usePreferences()
+  const [open, setOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem(openKey(userId)) === todayLocalISO()
+    } catch {
+      return false
+    }
+  })
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true)
+          try {
+            sessionStorage.setItem(openKey(userId), todayLocalISO())
+          } catch {
+            /* se vuelve a cerrar al salir de Hoy */
+          }
+        }}
+        className="inline-flex min-h-11 items-center gap-1.5 text-callout font-semibold text-accent-ink"
+      >
+        {t('hoy.more.open')} <span aria-hidden="true" className="rotate-90">›</span>
+      </button>
+    )
+  }
+  return (
+    <section className="content-in mt-5" aria-labelledby="seguir">
+      <h2 id="seguir" className="day-title min-h-11">{t('hoy.more.title')}</h2>
+      {children}
+    </section>
+  )
+}

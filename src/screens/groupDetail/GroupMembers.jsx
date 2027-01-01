@@ -1,67 +1,58 @@
-import { CheckIcon, MinusIcon } from '../../components/icons.jsx'
+import { MinusIcon } from '../../components/icons.jsx'
+import RoomRow from '../../components/RoomRow.jsx'
 import UserAvatar from '../../components/UserAvatar.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 
-// Miembros — la gente, con su lectura (cuando compartís). Solo señalamos lo
-// positivo: quien leyó hoy. El resto no muestra nada — nada de "no leyó" que
-// suene a reproche. Recíproco: el chip solo aparece si vos también compartís.
-export default function GroupMembers({ members, isOwner, iShare, readMap, onKick }) {
+// Las personas del grupo. Quién leyó no se dice en ningún lado; a quien lidera, cada
+// nombre le abre la página para acompañar a esa persona.
+export default function GroupMembers({ members, isOwner, groupId, backHere, onKick }) {
   const { t } = usePreferences()
   const { user } = useAuth()
 
   return (
-    <>
-      <ul className="card mt-5 divide-y divide-hairline">
-        {members.map((m) => {
-          const memberName = m.display_name ?? t('common.someone')
-          const isMe = m.user_id === user?.id
-          const isMemberOwner = m.role === 'owner'
-          const shares = readMap.has(m.user_id)
-          const readToday = readMap.get(m.user_id)
-          return (
-            <li key={m.user_id} className="flex items-center gap-3 px-4 py-3">
-              <UserAvatar name={memberName} url={m.avatar_url} size={40} />
-              <div className="min-w-0 flex-1">
-                <p className="text-callout text-ink">
-                  {memberName}
-                  {isMe && <span className="text-ink-soft"> {t('groupDetail.youParen')}</span>}
-                </p>
-                {isMemberOwner && <p className="text-label text-ink-soft">{t('groupDetail.adminShort')}</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {iShare && shares && readToday && (
-                  <span
-                    className="flex items-center gap-1 rounded-pill px-2.5 py-1 text-label font-medium text-accent-ink bg-accent-tint"
-                  >
-                    <CheckIcon size={13} strokeWidth={2.2} /> {t('groupDetail.readTodayChip')}
-                  </span>
-                )}
-                {isOwner && !isMemberOwner && (
+    <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
+      {members.map((m) => {
+        const name = m.display_name ?? t('common.someone')
+        const isMe = m.user_id === user?.id
+        const leads = m.role === 'owner'
+        const sub = [isMe && t('groupDetail.you'), leads && t('groupDetail.adminShort')].filter(Boolean).join(', ')
+        const lead = <UserAvatar name={name} url={m.avatar_url} size={44} />
+        return (
+          <li key={m.user_id} className="flex items-center">
+            {isOwner && !isMe ? (
+              <>
+                <RoomRow
+                  to={`/grupos/${groupId}/personas/${m.user_id}`}
+                  state={{ from: backHere }}
+                  lead={lead}
+                  title={name}
+                  sub={sub}
+                  className="min-w-0 flex-1"
+                />
+                {!leads && (
                   <button
                     type="button"
                     onClick={() => onKick(m)}
-                    aria-label={t('groupDetail.removeAria', { name: m.display_name ?? t('groupDetail.thisPerson') })}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft"
+                    aria-label={t('groupDetail.removeAria', { name })}
+                    className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft"
                   >
-                    <span
-                      className="flex h-7 w-7 items-center justify-center rounded-full"
-                      style={{ border: '1px solid var(--hairline)' }}
-                      aria-hidden="true"
-                    >
-                      <MinusIcon size={16} />
-                    </span>
+                    <MinusIcon size={18} />
                   </button>
                 )}
+              </>
+            ) : (
+              <div className="flex min-h-[64px] items-center gap-3 py-2.5">
+                {lead}
+                <span className="min-w-0">
+                  <span className="block break-words text-row font-semibold leading-[1.3] text-ink">{name}</span>
+                  {sub && <span className="mt-0.5 block text-body text-ink-soft">{sub}</span>}
+                </span>
               </div>
-            </li>
-          )
-        })}
-      </ul>
-      {/* Sin esto, el líder no distingue "no leyó" de "no comparte su lectura". */}
-      {iShare && members.length > 1 && (
-        <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupDetail.membersShareHint')}</p>
-      )}
-    </>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

@@ -1,4 +1,5 @@
-import { markRead, unmarkRead } from './db.js'
+import { deleteReflection, markRead, unmarkRead, upsertReflection } from './db.js'
+import { createNoteQueue } from './noteQueue.js'
 import { createReadingQueue } from './readingQueue.js'
 import { isPersonalDataClosed, within } from './personalData.js'
 
@@ -43,7 +44,57 @@ const queue = createReadingQueue({
 // Encolar, descartar lo pendiente de un día y sincronizar: ver readingQueue.js.
 export const enqueue = queue.enqueue
 export const discardPending = queue.discard
-export const flushQueue = queue.flush
+// Las notas suben después de las marcas: la nota es de un día leído.
+export async function flushQueue(userId) {
+  const done = await queue.flush(userId)
+  return (await notes.flush(userId)) && done
+}
+
+// ---- Notas del día escritas sin conexión (ver noteQueue.js) ----
+const notesKey = (userId) => `ltb.notes.${userId}`
+const notes = createNoteQueue({
+  read: (userId) => {
+    try {
+      return JSON.parse(localStorage.getItem(notesKey(userId)) || '[]')
+    } catch {
+      return []
+    }
+  },
+  write: (userId, list) => {
+    if (isPersonalDataClosed(userId)) return
+    localStorage.setItem(notesKey(userId), JSON.stringify(list))
+  },
+  isOnline,
+  send: (userId, n) => upsertReflection(userId, n.planId, n.dayNumber, n.body, n.cycle, n.createdAt),
+})
+const noteRow = (n) => ({ body: n.body, created_at: n.createdAt, pending: true })
+
+// La nota que espera red, con la forma de una fila. null si no hay.
+export function pendingNote(userId, planId, dayNumber, cycle = 0) {
+  const n = notes.find(userId, { planId, dayNumber, cycle })
+  return n && noteRow(n)
+}
+
+// Guarda la nota; sin red, en este teléfono. `current`: la que ya había, para que
+// conserve su fecha. Lanza solo si no quedó en ningún lado.
+export async function saveNote(userId, planId, dayNumber, body, cycle = 0, current = null) {
+  const savedAt = new Date().toISOString()
+  const note = { planId, dayNumber, cycle, body: body.trim(), savedAt, createdAt: current?.created_at ?? savedAt }
+  try {
+    const row = await upsertReflection(userId, planId, dayNumber, note.body, cycle, current?.pending ? note.createdAt : undefined)
+    notes.discard(userId, note)
+    return row
+  } catch (error) {
+    if (!error?.isNetworkError) throw error
+    notes.put(userId, note)
+    return noteRow(note)
+  }
+}
+
+export async function removeNote(userId, planId, dayNumber, cycle = 0) {
+  await deleteReflection(userId, planId, dayNumber, cycle)
+  notes.discard(userId, { planId, dayNumber, cycle })
+}
 
 // Lo que todavía no subió, en orden: useReading lo aplica sobre lo que devuelve el
 // servidor.
@@ -66,13 +117,13 @@ export function trackWrite(userId, planId, dayNumber) {
 const writingOf = (userId) => [...writing].filter((w) => w.userId === userId)
 
 // Antes de cerrar sesión: darle a lo pendiente la oportunidad de subir, sin quedarse
-// esperando a una red que no contesta. Devuelve cuántas lecturas siguen sin guardar.
+// esperando a una red que no contesta. Devuelve cuántas lecturas y notas siguen sin guardar.
 const SETTLE_MS = 4000
 export async function settlePending(userId) {
   const writes = Promise.all(writingOf(userId).map((w) => w.done))
   await within(writes.then(() => flushQueue(userId)), SETTLE_MS)
   const days = readQueue(userId).map((op) => `${op.planId}:${op.dayNumber}`)
-  return new Set([...days, ...writingOf(userId).map((w) => w.day)]).size
+  return new Set([...days, ...writingOf(userId).map((w) => w.day)]).size + notes.count(userId)
 }
 
 // ---- Snapshot del estado de lectura (para Hoy offline) ----

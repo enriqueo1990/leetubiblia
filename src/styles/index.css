@@ -15,6 +15,12 @@
     height: 100%;
   }
 
+  /* Una pantalla que entra de costado no ensancha la página (en el teléfono, toda
+     la app se achicaba y volvía). clip y no hidden: no crea otro scroll. */
+  #root {
+    overflow-x: clip;
+  }
+
   /* Tamaño de letra: en iOS, Dynamic Type (la misma sans del sistema; el rem base
      pasa a ser el tamaño de texto que eligió la persona en Ajustes › Pantalla).
      Todo el texto va en rem. «Letra más grande» de la app (useTextSize) lo
@@ -510,6 +516,8 @@
   animation-duration: 140ms;
 }
 .vt-today .tabbar-slide { view-transition-name: today-tabs; }
+/* El saludo y Ajustes se ven por encima de la tapa mientras cambia de tamaño. */
+::view-transition-group(today-head) { z-index: 2; }
 
 @layer components {
   /* Hoy debajo de la tapa: título y filas con la voz de la lectura, sobre el papel.
@@ -544,6 +552,42 @@
   }
   @media (min-width: 1024px) {
     .text-hero { --hero-room: calc(620px - 6.5rem); }
+  }
+  /* El color de un grupo: adentro, el acento pasa a ser el suyo (botones, enlaces,
+     avatares). En .tone-gold, el de las respuestas de oración. */
+  .tone-green { --tone-bg: var(--green-bg); --tone-ink: var(--green-ink); }
+  .tone-plum { --tone-bg: var(--plum-bg); --tone-ink: var(--plum-ink); }
+  .tone-coral { --tone-bg: var(--coral-bg); --tone-ink: var(--coral-ink); }
+  .tone-gold { --tone-bg: var(--gold-bg); --tone-ink: var(--gold-ink); }
+  .tone-green, .tone-plum, .tone-coral, .tone-gold {
+    --accent: var(--tone-ink);
+    --accent-ink: var(--tone-ink);
+    --accent-tint: var(--tone-bg);
+    --accent-action: var(--tone-ink);
+    --on-accent: var(--tone-bg);
+  }
+  /* El encabezado de un grupo: su color, de borde a borde y hasta arriba. */
+  .tone-top {
+    margin-inline: -1.5rem;
+    padding: 0.5rem 1.5rem 0.75rem;
+    background: var(--tone-bg);
+    color: var(--tone-ink);
+  }
+  .app-main > :first-child > .tone-top:first-child {
+    margin-top: calc(-1 * max(env(safe-area-inset-top), 16px));
+    padding-top: calc(max(env(safe-area-inset-top), 16px) + 0.5rem);
+  }
+  @media (min-width: 1024px) {
+    .app-main > :first-child > .tone-top:first-child,
+    .tone-top { margin: 0.5rem 0 0; padding: 1rem 1.75rem 1rem; border-radius: 28px; }
+  }
+  /* «Hasta mañana, Ana»: el cierre del día, tan grande como dé su palabra más larga. */
+  .text-bye {
+    font-size: min(3.75rem, calc((min(100vw, 600px) - 3rem) / var(--hero-em, 5)));
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-wrap: balance;
   }
   /* Variante para días de muchos pasajes (≥4): sigue siendo lo más grande de
      la pantalla, pero cinco líneas ya no comen un tercio del viewport — clave
@@ -662,6 +706,16 @@
     font-size: 1.0625rem;
     font-weight: 600;
   }
+  .btn-tint {
+    background-color: var(--accent-tint);
+    color: var(--accent-ink);
+    padding: 17px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .btn-tint:disabled {
+    opacity: 0.5;
+  }
   .btn-secondary {
     background-color: transparent;
     color: var(--text-primary);
@@ -703,6 +757,7 @@
      chocaría con el @apply de .btn. */
   @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
     .btn.btn-primary,
+    .btn.btn-tint,
     .btn.btn-secondary,
     .btn.btn-done {
       padding: 9px 20px;

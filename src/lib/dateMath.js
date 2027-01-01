@@ -55,6 +55,14 @@ export function firstUnreadDay(completedSet, todayDay) {
   return todayDay + 1 // todo leído hasta hoy inclusive
 }
 
+// Cuántos días quedaron sin leer ANTES de `day`. Cuenta huecos, no la distancia al
+// primero: con el día 5 salteado y todo lo demás al día, falta uno.
+export function unreadBefore(completedSet, day) {
+  let n = 0
+  for (let d = 1; d < day; d++) if (!completedSet.has(d)) n++
+  return n
+}
+
 // Racha por días REALES (documento maestro §5.2): cantidad de fechas de calendario
 // consecutivas con al menos una lectura marcada, terminando hoy o ayer (si hoy aún
 // no leíste, la racha sigue viva). Se basa en la fecha local guardada, no en
@@ -86,3 +94,14 @@ export function longestStreak(dates) {
   return best
 }
 
+
+// El día que Hoy va a mostrar mañana (misma regla que computeAnchorDay en useReading):
+// con huecos atrás, el del calendario; al día o adelantado, el próximo sin leer. null si
+// el plan queda terminado.
+export function tomorrowDay(completedSet, calendarDay, duration) {
+  const calendar = calendarDay + 1
+  const next = firstUnreadDay(completedSet, duration)
+  if (next > duration) return null
+  const behind = unreadBefore(completedSet, Math.min(calendar, duration)) > 0
+  return behind && calendar <= duration && !completedSet.has(calendar) ? calendar : next
+}

@@ -9,6 +9,8 @@
 // decir, si no quedan filas de ese plan con fecha <= la del logro. Mientras el
 // progreso sigue ahí (el festejo se guarda antes de renovar), esos días ya están
 // en `liveDates` y sumarlos de nuevo duplicaría la cuenta.
+// Lo archivado al volver a empezar (reading_archive) también conserva sus fechas:
+// quien llama lo incluye en las dos listas.
 export function totalDaysRead({ liveDates, progressRows, completions }) {
   const consumed = (completions ?? []).filter(
     (c) =>

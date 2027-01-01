@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Sheet from '../../components/Sheet.jsx'
-import { CopyIcon, ShareIcon } from '../../components/icons.jsx'
+import { groupTone } from '../../lib/groupTone.js'
 import { usePreferences } from '../../lib/preferences.jsx'
 
 // Invitar al grupo: compartir el enlace o copiar el código. La abre cualquiera
@@ -43,18 +43,16 @@ export default function GroupInviteSheet({ group, onClose }) {
 
   return (
     <Sheet title={t('groupDetail.inviteAria')} onCancel={onClose}>
-      <div className="pb-1 text-center">
-        <p className="text-body text-ink-soft">{t('groupDetail.inviteDesc')}</p>
-        {/* El código en tinta neutra: el acento queda para la acción real (compartir). */}
-        <p className="mt-6 text-[2.5rem] font-bold text-ink" style={{ letterSpacing: '6px', paddingLeft: '6px' }}>
-          {group.invite_code}
-        </p>
-        <div className="mt-7 space-y-3">
-          <button type="button" onClick={share} className="btn btn-primary flex items-center justify-center gap-2">
-            <ShareIcon size={18} /> {done === 'link' ? t('groupDetail.srInviteCopied') : t('groupDetail.shareInvite')}
-          </button>
-          <button type="button" onClick={copyCode} className="btn btn-secondary flex items-center justify-center gap-2">
-            <CopyIcon size={18} /> {done === 'code' ? t('groupDetail.srCodeCopied') : t('groupDetail.copyCode')}
+      <div className={`${groupTone(group.id)} pb-1`}>
+        <p className="text-row leading-snug text-ink">{t('groupDetail.inviteDesc')}</p>
+        <button type="button" onClick={share} className="btn btn-primary mt-5">
+          {done === 'link' ? t('groupDetail.srInviteCopied') : t('groupDetail.sendLink')}
+        </button>
+        <div className="mt-5 rounded-card bg-accent-tint px-5 pb-2 pt-5 text-accent-ink">
+          <p className="text-body">{t('grupos.codeLabel')}</p>
+          <p className="mt-1 break-all text-[2.5rem] font-bold leading-tight tracking-[0.06em]">{group.invite_code}</p>
+          <button type="button" onClick={copyCode} className="min-h-11 text-body font-semibold">
+            {done === 'code' ? t('groupDetail.srCodeCopied') : t('groupDetail.copyCode')}
           </button>
         </div>
         {/* El botón dice qué se copió; además lo anunciamos para lectores. */}

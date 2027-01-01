@@ -56,3 +56,9 @@ export function fmtISODate(iso, locale, options) {
     timeZone: 'UTC',
   })
 }
+
+// «agosto» (para «desde agosto»), con el año si pasó casi un año.
+export function sinceMonth(iso, locale) {
+  const other = Date.now() - toDate(iso) > 330 * 86400000
+  return fmtDate(iso, locale, { month: 'long', ...(other ? { year: 'numeric' } : {}) })
+}

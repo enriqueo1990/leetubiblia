@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { getPlans, todayLocalISO } from '../lib/db.js'
+import { hasSecondPlanSupport, secondPlanOf } from '../lib/secondPlan.js'
 import { plansByDoor } from '../lib/planCatalog.js'
 import PlanCard from '../components/PlanCard.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -35,7 +36,9 @@ export default function Planes() {
 
   const activeId = profile?.active_plan_id ?? null
   const activePlan = plans?.find((p) => p.id === activeId) ?? null
-  const availablePlans = plans?.filter((p) => p.id !== activeId) ?? []
+  const secondId = secondPlanOf(profile)
+  const secondPlan = plans?.find((p) => p.id === secondId) ?? null
+  const availablePlans = plans?.filter((p) => p.id !== activeId && p.id !== secondId) ?? []
   // Se agrupa por "puerta" (la situación del lector), no por duración: la duración
   // queda como metadato de cada tarjeta. Las puertas vacías no se muestran.
   const sections = plansByDoor(availablePlans, todayLocalISO())
@@ -56,7 +59,7 @@ export default function Planes() {
     <div className="pt-2">
       <BackLink to="/" label={t('nav.hoy')} />
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('nav.planes')}</h1>
-      <p className="mt-2 text-callout text-ink-soft">{t('planes.subtitle')}</p>
+      <p className="mt-2 text-callout text-ink-soft">{t(hasSecondPlanSupport(profile) ? 'planes.subtitleTwo' : 'planes.subtitle')}</p>
 
       <div className="mt-5 space-y-3">
         {plans === null && !error && <SkeletonCards count={3} />}
@@ -65,6 +68,12 @@ export default function Planes() {
           <section>
             <SectionLabel>{t('planes.yourPlan')}</SectionLabel>
             <div className="card card-active">{planCard(activePlan, true)}</div>
+          </section>
+        )}
+        {secondPlan && (
+          <section className="pt-3">
+            <SectionLabel>{t('planes.yourSecond')}</SectionLabel>
+            <div className="card">{planCard(secondPlan)}</div>
           </section>
         )}
         {sections.map((section) => (

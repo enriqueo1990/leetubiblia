@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import TabBar from './TabBar.jsx'
 import Sidebar from './Sidebar.jsx'
 import OfflineNotice from './OfflineNotice.jsx'
@@ -46,6 +46,16 @@ export default function Layout() {
   const { pathname } = useLocation()
   const [nav, setNav] = useState({ path: pathname, cls: 'screen-fade' })
   if (nav.path !== pathname) setNav({ path: pathname, cls: enterClass(nav.path, pathname) })
+  // Cada pantalla se abre desde arriba: el navegador deja la altura de la anterior
+  // al seguir un enlace. Con «atrás» la restaura él, y ahí no se toca; volver por
+  // la miga a una lista lo resuelve useResumePlace, que corre después.
+  const navType = useNavigationType()
+  const shownPath = useRef(pathname)
+  useLayoutEffect(() => {
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
+    if (navType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navType])
   const online = useOnlineStatus()
   // Con la app ya pintada, las demás pestañas se bajan en un rato ocioso.
   useEffect(() => {
@@ -88,7 +98,7 @@ export default function Layout() {
               paddingBottom: focusMode ? '24px' : 'calc(97px + env(safe-area-inset-bottom))',
             }}
           >
-            {!online && networkDependent && <OfflineNotice />}
+            {!online && networkDependent && <OfflineNotice text={pathname === '/oracion' || focusMode ? 'connection.offline.pray' : undefined} />}
             <Outlet />
           </main>
         </Suspense>

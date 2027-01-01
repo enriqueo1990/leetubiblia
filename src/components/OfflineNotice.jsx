@@ -1,6 +1,6 @@
 import { usePreferences } from '../lib/preferences.jsx'
 
-export default function OfflineNotice() {
+export default function OfflineNotice({ text = 'connection.offline.text' }) {
   const { t } = usePreferences()
   return (
     <div
@@ -9,7 +9,7 @@ export default function OfflineNotice() {
       aria-live="polite"
     >
       <p className="text-meta font-semibold text-ink">{t('connection.offline.title')}</p>
-      <p className="mt-0.5 text-label leading-snug text-ink-soft">{t('connection.offline.text')}</p>
+      <p className="mt-0.5 text-label leading-snug text-ink-soft">{t(text)}</p>
     </div>
   )
 }

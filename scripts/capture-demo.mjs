@@ -88,7 +88,7 @@ const session = JSON.stringify({
 
 const SCREENS = [
   { name: 'hoy', path: '/', wait: 'Marcar como leído' },
-  { name: 'orar', path: '/orar', wait: 'Seguir orando' },
+  { name: 'orar', path: '/orar', wait: 'Amén' },
   { name: 'oracion', path: '/oracion', wait: 'Orar ahora' },
   { name: 'progreso', path: '/progreso', wait: 'días en la Palabra' },
   { name: 'biblioteca', path: '/materiales', wait: 'Pregunta' },

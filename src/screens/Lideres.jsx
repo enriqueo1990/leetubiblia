@@ -78,7 +78,7 @@ const FAQ = [
   ],
   [
     '¿Se ve quién no leyó?',
-    'Entre los miembros, no: solo se ve quién sí leyó. Vos, como líder, ves los últimos 7 días de quienes comparten su lectura, para saber a quién escribirle. Ellos lo saben: la app se lo dice al activarlo.',
+    'No. El grupo ve cuántas personas leyeron hoy, sin nombres. Vos, como líder, ves además la última lectura de quienes eligen compartirla, para preguntarles cómo van. Ellos lo saben: la app se lo dice al activarlo.',
   ],
   [
     '¿Y si alguien ya tiene su propio plan?',
@@ -169,7 +169,7 @@ export default function Lideres() {
       >
         <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
           Al entrar al grupo, la app te pregunta si compartís tu lectura. Decí que sí: sin eso
-          no ves quién leyó ni la semana de cada uno.
+          no ves cuántas personas leyeron ni la última lectura de cada una.
         </p>
       </Steps>
 
@@ -192,8 +192,8 @@ export default function Lideres() {
           [
             'Toca «Compartir mi lectura»',
             <>
-              Al entrar al grupo la app se lo pregunta. Así el grupo ve que leyó (no qué leyó) y
-              puede ver la lectura de los demás. Quien lidera ve además sus últimos 7 días, y la app se lo avisa. Si lo saltea, lo activa después desde el grupo.
+              Al entrar al grupo la app se lo pregunta. Así suma su lectura a la del grupo (sin decir qué leyó) y
+              ve cuántas personas leyeron. Quien lidera ve además su última lectura, y la app se lo avisa. Si lo saltea, lo activa después desde el grupo.
             </>,
           ],
           [
@@ -226,9 +226,9 @@ export default function Lideres() {
             buscarla en otro lado.
           </Week>
 
-          <Week title="Quién leyó hoy" demo={<SalaGrupoDemo width={380} />}>
-            Al entrar al grupo ves, por ejemplo, «Vos y 4 más leyeron hoy». Entre los miembros nunca
-            dice quién no leyó: es para alegrarse juntos, no para controlar.
+          <Week title="Cuántos leyeron hoy" demo={<SalaGrupoDemo width={380} />}>
+            Al entrar al grupo ves, por ejemplo, «Vos y 4 personas más del grupo». Sin nombres, y
+            nunca quién no leyó: es para alegrarse juntos, no para controlar.
           </Week>
 
           <Week title="Orar unos por otros" demo={
@@ -239,14 +239,14 @@ export default function Lideres() {
                 alt="Pantalla Orar ahora de la app: una sola ficha con el título de un pedido de oración y una línea de detalle, el avance «1 de 4» arriba y, abajo, el botón Seguir orando con las opciones de contar cómo sigue o marcarlo respondido."
               />
             }>
-            Cualquiera puede compartir un pedido con el grupo y los demás tocan <b>«Orar»</b>.
+            Cualquiera puede compartir un pedido con el grupo y los demás oran con <b>«Orar por el grupo»</b>, de a un pedido.
             Quien lo pidió va contando cómo sigue, y cuando Dios responde, el pedido se
             vuelve un testimonio del grupo.
           </Week>
 
-          <Week title="Solo para vos: a quién escribirle" demo={<PulsoLiderDemo width={380} />}>
-            Tocá el engranaje del grupo. Ahí, con un candado, ves los últimos 7 días de lectura de cada
-            uno. Sirve para mandarle un mensaje de ánimo a quien lo necesite esta semana.
+          <Week title="Solo para vos: a quién acompañar" demo={<PulsoLiderDemo width={380} />}>
+            En la misma pantalla del grupo, solo vos ves a cada persona con un motivo para acercarte:
+            qué pidió, qué agradeció o desde cuándo está. Y, si la comparte, su última lectura.
           </Week>
         </div>
       </div>

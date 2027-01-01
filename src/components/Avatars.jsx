@@ -3,8 +3,8 @@ import { initials } from '../lib/avatarMath.js'
 
 // Pila de avatares con iniciales (intercesores de un pedido, miembros de grupo…).
 // Muestra hasta 4 burbujas; si hay más, las primeras 3 + "+N". El borde se funde
-// con la superficie donde se monta (prop `surface`).
-export default function Avatars({ people = [], count, size = 30, surface = 'var(--surface)' }) {
+// con la superficie donde se monta (prop `surface`). `solid`: relleno pleno.
+export default function Avatars({ people = [], count, size = 30, surface = 'var(--surface)', solid = false }) {
   const { t } = usePreferences()
   const total = count ?? people.length
   if (total <= 0) return null
@@ -19,8 +19,8 @@ export default function Avatars({ people = [], count, size = 30, surface = 'var(
         width: size,
         height: size,
         fontSize: Math.round(size * 0.37),
-        backgroundColor: 'var(--accent-tint)',
-        color: 'var(--accent-ink)',
+        backgroundColor: solid ? 'var(--accent-action)' : 'var(--accent-tint)',
+        color: solid ? 'var(--on-accent)' : 'var(--accent-ink)',
         border: `2px solid ${surface}`,
         marginLeft: first ? 0 : -9,
       }}

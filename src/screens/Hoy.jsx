@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useReading } from '../hooks/useReading.js'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
@@ -8,16 +8,18 @@ import {
   getPrayerDeck,
   getReflection,
   getCachedReflection,
-  upsertReflection,
-  deleteReflection,
   localDateISO,
+  markDaysRead,
   todayLocalISO,
   startDateForDay,
   longestStreak,
   recordPlanCompletion,
   clearPlanProgress,
+  restartPlan,
 } from '../lib/db.js'
 import { usePreferences } from '../lib/preferences.jsx'
+import { pendingNote, removeNote, saveNote } from '../lib/offline.js'
+import { addDaysISO, tomorrowDay } from '../lib/dateMath.js'
 import { fmtISODate } from '../i18n/dates.js'
 import { passageLine } from '../lib/passageLine.js'
 import { ribbonPlaces } from '../lib/biblePlace.js'
@@ -30,8 +32,11 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CameraIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
+import { ClosedCover, KeepGoing, NoteQuestion } from '../components/DayClosed.jsx'
+import WelcomeBack from '../components/WelcomeBack.jsx'
+import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
@@ -40,9 +45,13 @@ import { myTimeSteps, shouldInviteMyTime } from '../lib/myTime.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
 import EmptyState from '../components/EmptyState.jsx'
+import NewYearCard from '../components/NewYearCard.jsx'
+import GroupOnCover from '../components/GroupOnCover.jsx'
 import TodayExtras from '../components/TodayExtras.jsx'
 import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffer.js'
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
+import { hasSecondPlanSupport } from '../lib/secondPlan.js'
+import { readNewYearAnswer, saveNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
 import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
@@ -91,7 +100,7 @@ export default function Hoy() {
   // anima. Solo si hubo esqueleto, la pantalla aparece en su lugar.
   const contentIn = useContentIn(!r.loading)
   const navigate = useNavigate()
-  const { user, profile, updateProfile } = useAuth()
+  const { user, profile, updateProfile, refreshProfile } = useAuth()
   const { t, locale, bibleProvider } = usePreferences()
   const { canInstall, promptInstall } = useInstallPrompt()
   const reflectionsEnabled = !!profile?.reflections_enabled
@@ -118,6 +127,7 @@ export default function Hoy() {
   // Meta de donación (tiendas): se pide en un momento de gratitud, una vez por momento.
   const donationGoal = useDonationGoal()
   const [goalOfferClosed, setGoalOfferClosed] = useState(false)
+  const [newYearAnswer, setNewYearAnswer] = useState(() => readNewYearAnswer(user?.id))
   const [libraryMomentClosed, setLibraryMomentClosed] = useState(false)
   const [libraryMomentSticky, setLibraryMomentSticky] = useState(false) // agregado: queda el "Listo"
   const [libraryMomentSlug, setLibraryMomentSlug] = useState(null)
@@ -135,6 +145,8 @@ export default function Hoy() {
   // siguiente oferta (nota / seguir). confirmUnmark: "¿Desmarcar este día?".
   const [justMarked, setJustMarked] = useState(false)
   const [breathDone, setBreathDone] = useState(false)
+  // La pregunta de la nota, abierta: 'mark' (recién marcado) o 'write' (se pidió).
+  const [ask, setAsk] = useState(null)
   const [confirmUnmark, setConfirmUnmark] = useState(false)
   const [readOpen, setReadOpen] = useState(false) // la lectura hecha, desplegada
   // Día recién desmarcado: se anuncia y el foco pasa a la acción de marcar (el
@@ -185,37 +197,45 @@ export default function Hoy() {
     setJustMarked(false)
     setConfirmUnmark(false)
     setReadOpen(false)
+    setAsk(null)
     setUnmarkedDay(null)
   }, [planId, shownDayForMoment])
 
-  // Respiro tras marcar: el ✓ se dibuja donde estaban los botones y, al rato, la
-  // lectura abierta se vuelve su renglón: el ✓ y el pasaje viajan a su lugar y lo
-  // de abajo sube (morphing nombra las piezas solo mientras dura la transición).
+  // Los cambios de la tapa (marcada → la pregunta → «Hasta mañana»): el ✓ y el pasaje
+  // viajan a su lugar y lo de abajo sube (morphing nombra las piezas solo mientras dura).
   const [morphing, setMorphing] = useState(false)
+  const morph = useCallback((update) => {
+    const root = document.documentElement
+    withViewTransition(update, {
+      before: () => {
+        root.classList.add('vt-today')
+        setMorphing(true)
+      },
+      after: () => {
+        setMorphing(false)
+        root.classList.remove('vt-today')
+      },
+    })
+  }, [])
+  // Respiro tras marcar: el ✓ se dibuja donde estaban los botones y, al rato, la tapa
+  // se achica y queda la pregunta del día.
   useEffect(() => {
     if (!justMarked) {
       setBreathDone(false)
       return
     }
-    const root = document.documentElement
-    const end = () => {
-      setMorphing(false)
-      root.classList.remove('vt-today')
-    }
     const id = setTimeout(() => {
-      withViewTransition(() => setBreathDone(true), {
-        before: () => {
-          root.classList.add('vt-today')
-          setMorphing(true)
-        },
-        after: end,
+      morph(() => {
+        setBreathDone(true)
+        setAsk('mark')
       })
     }, 1700)
     return () => clearTimeout(id)
-  }, [justMarked])
+  }, [justMarked, morph])
 
   // Foco al marcar: va a la barra durante el respiro y, cuando la barra se va, al
-  // encabezado «Tu día» (si no, caería al <body>). Ver también liveNote más abajo.
+  // título de la tapa (si no, caería al <body>). Ver también liveNote más abajo.
+  const closedRef = useRef(null)
   const actionBarRef = useRef(null)
   useEffect(() => {
     if (justMarked && !breathDone) actionBarRef.current?.focus({ preventScroll: true })
@@ -228,12 +248,10 @@ export default function Hoy() {
   }, [unmarkedDay, unmarkedDone])
   useEffect(() => {
     if (!breathDone) return
-    const h = document.getElementById('tu-dia')
-    if (h && (document.activeElement === document.body || !document.activeElement)) {
-      h.tabIndex = -1
-      h.focus({ preventScroll: true })
+    if (document.activeElement === document.body || !document.activeElement) {
+      closedRef.current?.focus({ preventScroll: true })
     }
-  }, [breathDone])
+  }, [breathDone, ask])
 
   // Mostrar "Listo, seguimos desde hoy" unos segundos al terminar de reprogramar:
   // entra con moment-in y se desvanece antes de irse.
@@ -259,7 +277,7 @@ export default function Hoy() {
   // abajo corrige si en realidad había nota. Así nunca se degrada el "marcar leído".
   if (seededKey !== noteKey) {
     setSeededKey(noteKey)
-    setNote(noteKey ? getCachedReflection(user.id, planId, shownDay, cycle) : null)
+    setNote(noteKey ? pendingNote(user.id, planId, shownDay, cycle) ?? getCachedReflection(user.id, planId, shownDay, cycle) : null)
   }
 
   // Ventana de edición "tipo WhatsApp": editable solo el día en que se escribió.
@@ -271,7 +289,8 @@ export default function Hoy() {
     if (!noteKey) return
     let on = true
     getReflection(user.id, planId, shownDay, cycle)
-      .then((row) => on && setNote(row ?? null))
+      // La que espera red es más nueva que la del servidor.
+      .then((row) => on && setNote(pendingNote(user.id, planId, shownDay, cycle) ?? row ?? null))
       .catch(() => {})
     return () => {
       on = false
@@ -297,8 +316,7 @@ export default function Hoy() {
       .catch(() => setPrayerDeck((prev) => prev ?? []))
   }, [user, shownDone, aheadDay])
 
-  // Con el día leído aparece «Escribir una nota»: su hoja se baja ya, para que al
-  // tocarla abra sin espera.
+  // Con el día leído la nota se puede abrir: su hoja se baja ya.
   useEffect(() => {
     if (shownDone) importReflectionSheet()
   }, [shownDone])
@@ -308,6 +326,17 @@ export default function Hoy() {
     window.addEventListener(PRAYED_EVENT, sync)
     return () => window.removeEventListener(PRAYED_EVENT, sync)
   }, [user])
+
+  // Lo que espera mañana, para decirlo al cerrar el día (se pide antes de marcar).
+  const nextAnchor =
+    duration != null && shownDay != null && r.todayDay != null
+      ? tomorrowDay(new Set([...r.completed, shownDay]), r.todayDay, duration)
+      : null
+  const nextRefs = usePlanDayRefs(user?.id, planId, nextAnchor, 'next')
+  // Vuelve después de unos días: ni hoy ni ayer hay lecturas, y quedaron huecos.
+  const away =
+    r.showBehind && r.slow !== 'stale' && !r.readDates.has(todayLocalISO()) && !r.readDates.has(addDaysISO(todayLocalISO(), -1))
+  const resumeRefs = usePlanDayRefs(user?.id, planId, away ? r.firstUnread : null, 'resume')
 
   // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
   const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone)
@@ -339,6 +368,7 @@ export default function Hoy() {
     setAheadRefs(null)
     setJustMarked(false)
     setReadOpen(false)
+    setAsk(null)
     setUnmarkedDay(null)
     setShareNote(null)
     setPrayed(readPrayedToday(user?.id))
@@ -347,7 +377,9 @@ export default function Hoy() {
   }, [localDay, reload, user])
 
   function readNext(target) {
-    if (target != null) setAheadDay(target)
+    if (target == null) return
+    setAheadDay(target)
+    window.scrollTo(0, 0)
   }
 
   async function handleInstall() {
@@ -407,12 +439,18 @@ export default function Hoy() {
         longestStreak: maxStreak,
         startedOn,
       })
-      const { error } = await updateProfile({
-        plan_start_date: startDateForDay(1),
-        ...nextCyclePatch(profile),
-      })
-      if (error) throw error
-      await clearPlanProgress(user.id, planId)
+      if (hasSecondPlanSupport(profile)) {
+        // Lo leído pasa al archivo, así los días con la Biblia no bajan.
+        await restartPlan(planId)
+        await refreshProfile()
+      } else {
+        const { error } = await updateProfile({
+          plan_start_date: startDateForDay(1),
+          ...nextCyclePatch(profile),
+        })
+        if (error) throw error
+        await clearPlanProgress(user.id, planId)
+      }
       setConfirmRenew(false)
     } catch {
       setRenewError(true)
@@ -457,22 +495,32 @@ export default function Hoy() {
     return <SkeletonHoy />
   }
 
-  // Estado vacío: quien entró para leer con un grupo puede llegar sin plan
-  // personal. Desde acá tiene las dos puertas honestas: plan propio o grupos.
+  // Saludo según la hora: "Buen día, Enrique".
+  const period = dayPeriod()
+  const name = firstName(profile?.display_name)
+  const greeting = name
+    ? t('hoy.greetName', { greet: t(`hoy.greet.${period}`), name })
+    : t(`hoy.greet.${period}`)
+
+  // Sin plan personal, la tapa es la lectura del grupo. Si tampoco hay grupo con
+  // lectura, el estado vacío tiene las dos puertas: plan propio o grupos.
   if (!r.hasPlan) {
     return (
-      <EmptyState
-        icon={<BookIcon size={34} />}
-        title={t('hoy.empty.title')}
-        text={t('hoy.empty.text')}
-      >
-        <Link to="/planes" className="btn btn-primary inline-block px-8">
-          {t('hoy.empty.cta')}
-        </Link>
-        <Link to="/grupos" className="btn btn-secondary inline-block px-8">
-          {t('hoy.empty.groups')}
-        </Link>
-      </EmptyState>
+      <GroupOnCover
+        key={localDay}
+        greeting={greeting}
+        name={name}
+        empty={
+          <EmptyState icon={<BookIcon size={34} />} title={t('hoy.empty.title')} text={t('hoy.empty.text')}>
+            <Link to="/planes" className="btn btn-primary inline-block px-8">
+              {t('hoy.empty.cta')}
+            </Link>
+            <Link to="/grupos" className="btn btn-secondary inline-block px-8">
+              {t('hoy.empty.groups')}
+            </Link>
+          </EmptyState>
+        }
+      />
     )
   }
 
@@ -482,6 +530,17 @@ export default function Hoy() {
   const refsShown = viewingAhead ? aheadRefs : r.todayRefs
   const readingUnavailable = !aheadLoading && (!refsShown || refsShown.length === 0)
   const doneShown = dayShown != null && r.completed.has(dayShown)
+  // Año nuevo: qué hacer con el plan que viene de antes. Mientras está, las demás
+  // sugerencias esperan (salvo el recordatorio, que llega recién al marcar).
+  const newYear = shouldOfferNewYear({ todayISO: localDay, planStart: profile?.plan_start_date, answeredYear: newYearAnswer })
+  const showWelcome = away && !r.planFinished && !viewingAhead && !doneShown
+  const showNewYear =
+    !showWelcome &&
+    hasSecondPlanSupport(profile) &&
+    !r.planFinished &&
+    !viewingAhead &&
+    !doneShown &&
+    newYear
   // Recordatorio: aparece con el día mostrado ya marcado, pasado el respiro de
   // la marca (el momento de más ganas). Tiene prioridad sobre instalar.
   const showReminderOffer =
@@ -492,6 +551,7 @@ export default function Hoy() {
         !r.planFinished &&
         (!justMarked || breathDone)))
   const showInstallCard =
+    !showNewYear &&
     canInstall &&
     r.completedCount > 0 &&
     !r.planFinished &&
@@ -500,6 +560,7 @@ export default function Hoy() {
     !showReminderOffer
   // En iPhone no hay aviso de instalación del navegador: se explica cómo.
   const showIOSInstallCard =
+    !showNewYear &&
     !canInstall &&
     isIOSBrowser() &&
     r.completedCount > 0 &&
@@ -511,6 +572,7 @@ export default function Hoy() {
   // festejo; si no, tras marcar el día y pasado el respiro, como el recordatorio.
   const moment = goalMoment({ planFinished: r.planFinished, streak: r.streak })
   const showGoalOffer =
+    !showNewYear &&
     Boolean(donationGoal) &&
     !goalOfferClosed &&
     moment != null &&
@@ -524,6 +586,7 @@ export default function Hoy() {
   // la instalación y la meta: una sola sugerencia por vez.
   const librarySuggestion = suggestedMaterials(profile, 1)[0] ?? null
   const showLibraryMoment =
+    !showNewYear &&
     !libraryMomentClosed &&
     (libraryMomentSticky ||
       (librarySuggestion != null &&
@@ -584,27 +647,37 @@ export default function Hoy() {
         ? t('hoy.unmarked', { day: unmarkedDay })
         : ''
 
-  // Filas de "Tu día". Cada una es una invitación: sin diario no hay nota; sin
-  // pedidos no hay oración; una nota de otro día no se reescribe (solo se ve).
-  const noteRow =
-    !reflectionsEnabled || note === undefined
-      ? null
-      : note
-        ? { key: 'note', done: true, quote: true, title: note.body, a11yLabel: t('hoy.day.noteA11y'), describeTitle: true, onClick: () => setReflectOpen(true) }
-        : noteEditable
-          ? { key: 'note', done: false, title: t('hoy.day.noteTodo'), onClick: () => setReflectOpen(true) }
-          : null
+  // Con la lectura hecha y pasado el respiro, el día se cierra: primero la pregunta de
+  // la nota (si escribe notas y todavía no hay), después «Hasta mañana».
+  const closed = doneShown && !breathing && !(viewingAhead && aheadLoading) && !readingUnavailable
+  const canWrite = reflectionsEnabled && !note && noteEditable
+  const asking = closed && canWrite && ask != null
   const prayerNext = prayerDeck?.[0] ?? null
-  const prayerRow = viewingAhead
-    ? null
-    : prayed
-      ? { key: 'pray', done: true, title: t('hoy.day.prayDone'), sub: prayed.title || undefined }
-      : prayerNext
-        ? { key: 'pray', done: false, title: t('hoy.day.prayTodo'), sub: prayerNext.title, onClick: () => navigate('/orar', { state: { from: '/' } }) }
-        : null
-  // Con la lectura hecha y pasado el respiro, la tarjeta se achica a un renglón: lo
-  // que sigue es «Tu día». Al tocarlo se abren los capítulos y «Desmarcar».
-  const readCompact = doneShown && !breathing && !(viewingAhead && aheadLoading) && !readingUnavailable
+  const tomorrow = nextRefs ? passageSummary(nextRefs, locale) : null
+
+  // Elegir cómo seguir también contesta la tarjeta de año nuevo.
+  function answerNewYear() {
+    const year = localDay.slice(0, 4)
+    saveNewYearAnswer(user?.id, year)
+    setNewYearAnswer(year)
+  }
+  function askUnmark() {
+    // Recién marcado, deshacer es la vuelta del toque: sin preguntar.
+    if (justMarked) unmark()
+    else setConfirmUnmark(true)
+  }
+  function unmark() {
+    setConfirmUnmark(false)
+    setJustMarked(false)
+    setAsk(null)
+    if (dayShown == null) return
+    setUnmarkedDay(dayShown)
+    r.toggleDay(dayShown, false)
+  }
+  async function keepNote(body) {
+    const row = await saveNote(user.id, planId, shownDay, body, cycle, note ?? null)
+    return () => setNote(row)
+  }
   // La lectura, abierta o hecha, va sobre la tapa: un campo de color entero, con el canto de
   // las hojas abajo y una cinta por libro, cerca de donde cae en la Biblia de papel.
   const onCover = !r.planFinished && !readingUnavailable
@@ -616,14 +689,32 @@ export default function Hoy() {
       reflectionsEnabled: reflectionsEnabled && noteEditable,
       done: { read: true, note: Boolean(note), prayer: Boolean(prayed) },
     }).length > 1
-  const daySteps = [noteRow, prayerRow].filter(Boolean)
-  const dayAllDone = daySteps.every((row) => row.done)
-  // "Tu Biblia, hoy": una invitación más, como fila, no un botón suelto.
-  const photoRow = !viewingAhead && refsShown?.length > 0 ? { key: 'photo', icon: <CameraIcon size={20} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) } : null
-  const dayRows = [...daySteps, photoRow].filter(Boolean)
+  // dayTight: el mismo rótulo, sin que «Día» y su número se separen al final del renglón.
+  const dayLabel =
+    dayShown == null
+      ? null
+      : viewingAhead && r.displayDay != null
+        ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
+        : t('hoy.dayN', { day: dayShown })
+  const dayTight = dayLabel?.replace(/ /g, '\u00a0')
+
+  // «Para seguir un rato»: lo que no hace falta para cerrar el día.
+  const moreRows = [
+    viewingAhead
+      ? null
+      : prayed
+        ? { key: 'pray', done: true, title: t('hoy.day.prayDone'), sub: prayed.title || undefined }
+        : prayerNext && { key: 'pray', icon: <HeartIcon size={20} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
+    myTime.enabled && !viewingAhead && myTimeLeft && { key: 'mytime', icon: '✦', title: t('myTime.title'), onClick: () => setMyTimeOpen(true) },
+    nextDay != null && { key: 'next', icon: <BookIcon size={20} />, title: t('hoy.readNextDay'), sub: (nextDay === nextAnchor && tomorrow) || undefined, onClick: () => readNext(nextDay) },
+    refsShown?.length > 0 && { key: 'photo', icon: <CameraIcon size={20} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) },
+    { key: 'plan', icon: <ListIcon size={20} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate('/lecturas') },
+    { key: 'reopen', icon: <RefreshIcon size={20} />, title: t('hoy.more.reopen'), sub: passageSummary(refsShown, locale), expanded: readOpen, onClick: () => setReadOpen((o) => !o) },
+  ].filter(Boolean)
 
   // La invitación a probar "Mi tiempo": una sola vez, desde el segundo día.
   const showMyTimeInvite =
+    !showNewYear &&
     !myTime.inviteDismissed &&
     !viewingAhead &&
     !readingUnavailable &&
@@ -635,30 +726,14 @@ export default function Hoy() {
       doneToday: doneShown,
     })
 
-  // Saludo según la hora: "Buen día, Enrique".
-  const period = dayPeriod()
-  const name = firstName(profile?.display_name)
-  const greeting = name
-    ? t('hoy.greetName', { greet: t(`hoy.greet.${period}`), name })
-    : t(`hoy.greet.${period}`)
-
-  // dayTight: el mismo rótulo, sin que «Día» y su número se separen al final del renglón.
-  const dayLabel =
-    dayShown == null
-      ? null
-      : viewingAhead && r.displayDay != null
-        ? t('hoy.dayOnN', { day: dayShown, done: r.displayDay })
-        : t('hoy.dayN', { day: dayShown })
-  const dayTight = dayLabel?.replace(/ /g, '\u00a0')
-
-  // Siempre después de la lectura (y de «Tu día» si ya está hecha): nunca es lo
+  // Huecos sueltos de quien viene leyendo. Siempre después de la lectura: nunca es lo
   // primero que hay para decir.
   const behindNote = (
     <>
       {/* Aviso de atraso — sin culpa y sin caja: una línea en el tono del resto
           del texto, con la acción en acento y el descarte apenas presente. Sobre una
           copia vieja no aparece: reprogramar movería el plan con datos de otro día. */}
-      {r.showBehind && r.slow !== 'stale' && !r.planFinished && !viewingAhead && (
+      {r.showBehind && !showWelcome && !showNewYear && !doneShown && r.slow !== 'stale' && !r.planFinished && !viewingAhead && (
         <>
           <div className="mt-4 flex items-center gap-x-3">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
@@ -698,385 +773,7 @@ export default function Hoy() {
     </>
   )
 
-  return (
-    <div className={`relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0 ${contentIn}`}>
-      {/* Título de la pantalla para quien navega por encabezados (rotor de VoiceOver). */}
-      <h1 className="sr-only">{t('nav.hoy')}</h1>
-      <p role="status" className="sr-only">{liveNote}</p>
-      <div className={`flex items-center justify-between gap-3 ${onCover ? 'on-cover-top' : ''}`}>
-        <p className="min-w-0 truncate text-meta font-medium text-ink-soft">{greeting}</p>
-        {/* En desktop Ajustes ya está visible en el sidebar; evitar duplicarlo. */}
-        <Link
-          to="/ajustes"
-          aria-label={t('nav.ajustes')}
-          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink lg:hidden"
-        >
-          <GearIcon size={19} />
-        </Link>
-      </div>
-
-      {r.offline && (
-        <p className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
-          {r.staleReadings ? t('hoy.offline.stale') : t('hoy.offline.fresh')}
-        </p>
-      )}
-      {!r.offline && r.slow === 'stale' && (
-        <p role="status" className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
-          {t('hoy.slow.stale')}
-        </p>
-      )}
-      {/* Con la tapa abierta va abajo, junto al botón que falló. */}
-      {r.readWriteError && !onCover && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
-
-      {r.planFinished ? (
-        <div className="mt-8">
-          <div className="card overflow-hidden p-0">
-            {/* Cabecera cálida tipo certificado */}
-            <div
-              className="px-6 pb-6 pt-8 text-center bg-accent-tint"
-            >
-              <div
-                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent-ink"
-              >
-                <CheckIcon size={32} strokeWidth={2.4} />
-              </div>
-              <p
-                className="mt-4 eyebrow text-accent-ink"
-              >
-                {t('hoy.planCompleted')}
-              </p>
-              <p className="mt-1.5 text-body text-ink-soft">{t('hoy.finishedReading')}</p>
-              <h2 className="mt-1 text-detail font-bold leading-tight text-ink">{planName(t, r.plan)}</h2>
-            </div>
-            {/* Stats ajustados al plan real */}
-            <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline">
-              <StatTile bare center className="py-5" value={r.completedCount} label={t('hoy.daysRead', { count: r.completedCount })} />
-              <StatTile bare center className="py-5" value={maxStreak} label={t('hoy.maxStreak', { count: maxStreak })} />
-            </div>
-            {dateRange && (
-              <p className="border-t border-hairline py-3 text-center text-label text-ink-soft">
-                {dateRange}
-              </p>
-            )}
-          </div>
-
-          {/* Acciones */}
-          <div className="mt-5 space-y-3">
-            <button
-              type="button"
-              onClick={handleShare}
-              disabled={sharing}
-              aria-busy={sharing}
-              className="btn btn-primary flex items-center justify-center gap-2"
-            >
-              <ShareIcon size={18} /> {sharing ? t('hoy.generatingImage') : t('hoy.shareAchievement')}
-            </button>
-            <button type="button" onClick={() => setConfirmRenew(true)} className="btn btn-secondary">
-              {t('hoy.readPlanAgain')}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/planes')}
-              className="text-action text-accent-ink"
-            >
-              {t('hoy.chooseAnotherPlan')}
-            </button>
-          </div>
-          {shareNote === 'downloaded' && (
-            <p className="mt-3 text-center text-label text-ink-soft">
-              {t('hoy.imageDownloaded')}
-            </p>
-          )}
-          {shareNote === 'error' && <InlineError message={t('hoy.imageError')} className="mt-3 text-center" />}
-        </div>
-      ) : (
-        // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, sigue
-        // en la misma tapa, más baja y con su ✓ (en una tarjeta blanca parecía otra
-        // pantalla). Arriba, en chico, el plan y "Día N"
-        // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
-        // Progreso. Leído, el día siguiente va en el pie.
-        // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
-        // te espera donde dejaste el marcador.
-        <>
-        <div
-          className={onCover ? `on-cover relative mb-5 mt-3 lg:mt-5 lg:px-7 ${readCompact ? 'pb-6 lg:pb-7 lg:pt-4' : 'pb-11 lg:pb-12 lg:pt-6'}` : 'mt-7'}
-          style={morphing ? { viewTransitionName: 'today-reading' } : undefined}
-        >
-          {onCover && (
-            <div
-              aria-hidden="true"
-              className={`today-cover ${doneShown ? 'marked' : ''}`}
-              style={morphing ? { viewTransitionName: 'today-cover' } : undefined}
-            >
-              <div className="today-top" />
-              <div className="today-pages">
-                {(aheadLoading ? [] : ribbonPlaces(refsShown)).map((at, i) => (
-                  <span key={i} className="today-ribbon" style={{ left: `calc(20px + (100% - 58px) * ${at})` }} />
-                ))}
-              </div>
-            </div>
-          )}
-          {readCompact ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setReadOpen((o) => !o)}
-                aria-expanded={readOpen}
-                className="cover-row -mt-1 mb-1.5 flex min-h-12 w-full items-center gap-3.5 text-left"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-action"
-                  style={morphing ? { viewTransitionName: 'today-check' } : undefined}
-                >
-                  <CheckIcon size={13} stroke="var(--on-accent)" strokeWidth={3} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  {/* Abierta, los capítulos dicen el pasaje: acá no se repite. */}
-                  {readOpen ? (
-                    <span className="block text-row font-medium leading-snug text-ink">{t('hoy.read')}</span>
-                  ) : (
-                    <span
-                      className="block w-fit text-[1.25rem] font-bold tracking-[-0.01em] leading-snug text-ink"
-                      style={{ viewTransitionName: morphing ? 'today-title' : undefined }}
-                    >
-                      <span className="sr-only">{t('hoy.read')}: </span>
-                      {passageSummary(refsShown, locale)}
-                    </span>
-                  )}
-                  <span className="mt-0.5 block text-label tabular-nums text-ink-soft">
-                    {[r.plan && planName(t, r.plan), dayTight].filter(Boolean).join(' · ')}
-                  </span>
-                </span>
-                <span className={`flex shrink-0 transition-transform duration-base ease-standard ${readOpen ? '-rotate-90' : 'rotate-90'}`}>
-                  <RowChevron />
-                </span>
-              </button>
-              {readOpen && (
-                <div className="pb-1 pt-3">
-                  <PassageList hero refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
-                  <div className="mt-2 flex items-center justify-between gap-3 text-meta font-medium">
-                    <Link to="/lecturas" className="flex min-h-11 items-center gap-1 text-ink-soft">
-                      {t('nav.lecturas')}
-                      <RowChevron />
-                    </Link>
-                    <button type="button" onClick={() => setConfirmUnmark(true)} className="min-h-11 text-ink-soft">
-                      {t('hoy.unmarkConfirm')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-          {r.plan ? (
-            <Link
-              to="/lecturas"
-              className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
-            >
-              <span className="line-clamp-2 leading-snug tabular-nums">
-                {planName(t, r.plan)}
-                {dayTight && ` · ${dayTight}`}
-              </span>
-              <RowChevron />
-            </Link>
-          ) : (
-            dayLabel && <p className="text-meta font-medium tabular-nums text-ink-soft">{dayLabel}</p>
-          )}
-          {/* Los pasajes siempre a la vista, leídos o no: son la Palabra del día
-              y abrirlos de nuevo no debería costar un toque. */}
-          <div className="mt-2 pb-2">
-          {viewingAhead && aheadLoading ? (
-            <SkeletonPassages />
-          ) : (
-            // El pasaje mismo es la puerta a la Biblia: cada referencia abre su
-            // capítulo (tinta plena, sin color — el toque lo confirma la opacidad
-            // al presionar).
-            readingUnavailable ? (
-              <div className="card p-4" role="alert">
-                <h2 className="text-row font-semibold text-ink">{t('hoy.unavailable.title')}</h2>
-                <p className="mt-1 text-meta text-ink-soft">{t('hoy.unavailable.text')}</p>
-                <button
-                  type="button"
-                  onClick={viewingAhead ? () => setAheadTry((n) => n + 1) : r.reload}
-                  className="btn btn-secondary mt-4"
-                >
-                  {t('common.retry')}
-                </button>
-                {/* Sin red el día adelantado no carga: hay salida a donde dejaste el marcador. */}
-                {viewingAhead && r.displayDay != null && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAheadDay(null)
-                      setAheadRefs(null)
-                    }}
-                    className="text-action mt-1 text-accent-ink"
-                  >
-                    {t('hoy.unavailable.back', { day: r.displayDay })}
-                  </button>
-                )}
-              </div>
-            ) : (
-              refsShown && (
-                <PassageList
-                  hero
-                  titleTransitionName={morphing ? 'today-title' : undefined}
-                  refs={refsShown}
-                  locale={locale}
-                  provider={bibleProvider}
-                  externalHint={t('hoy.externalBibleHint')}
-                />
-              )
-            )
-          )}
-          </div>
-            </>
-          )}
-          {/* Acción del día, pegada al pasaje (no fija abajo): junto a la
-              lectura sobre la que actúa y sin ocupar pantalla mientras se mira
-              el resto. Solo mientras el día mostrado no está leído (marcar) y
-              durante el respiro de la marca: el ✓ dibujado aparece en el mismo
-              lugar donde estaban los botones. Después, lo que sigue vive en
-              «Tu día» y el pie pasa a ser «Leer el día siguiente». */}
-          {(!doneShown ? !readingUnavailable : breathing) && (
-            <div
-              ref={actionBarRef}
-              tabIndex={-1}
-              className="mt-5 outline-none lg:flex"
-            >
-              {!doneShown ? (
-                myTime.enabled && !viewingAhead ? (
-                  // Con "Mi tiempo" activo: el recorrido es lo primario, y marcar
-                  // directo queda a un toque al lado, para los días con prisa.
-                  // Verbo y sin ✓: en pasado y con el tilde («✓ Ya leí») parecía el
-                  // resultado. Si no entra al lado (letra grande), baja de renglón.
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMyTimeOpen(true)}
-                      className="btn btn-primary min-h-[52px] w-auto grow whitespace-nowrap px-3 py-3 text-callout lg:min-h-11 lg:grow-0 lg:px-5"
-                    >
-                      {t('myTime.start')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={markShownDay}
-                      aria-label={t('hoy.markRead')}
-                      className="btn btn-secondary min-h-[52px] w-auto grow whitespace-nowrap px-1.5 py-[11px] text-callout font-semibold text-ink lg:min-h-11 lg:grow-0 lg:px-5"
-                    >
-                      {t('hoy.markShort')}
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={markShownDay} className="btn btn-primary min-h-[52px] py-3 text-callout lg:!mx-0 lg:min-h-11">
-                    {t('hoy.markRead')}
-                  </button>
-                )
-              ) : (
-                // Solo confirma: no es tocable, así un doble toque en «Marcar leído»
-                // no desmarca el día. Desmarcar vive en la lectura ya hecha.
-                <div className="btn-just-marked flex min-h-[52px] items-center gap-3.5">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-action"
-                    style={morphing ? { viewTransitionName: 'today-check' } : undefined}
-                  >
-                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12l5 5L20 7" pathLength="1" className="check-drawn" />
-                    </svg>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-row font-semibold leading-snug text-ink">
-                      {aheadOfToday ? t('hoy.read') : t('hoy.readToday')}
-                    </span>
-                    <span className="moment-in block text-meta text-ink-soft">
-                      {!viewingAhead && r.streak >= 2 ? t('hoy.streakDays', { count: r.streak }) : t('hoy.markedNote')}
-                    </span>
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-          {/* En una etiqueta de papel: el rojo sobre la tapa no se lee con ningún
-              acento, y en blanco no parecería un error. */}
-          {r.readWriteError && onCover && (
-            <InlineError message={t('hoy.readWriteError')} className="mt-3 w-fit rounded-inner bg-surface px-3 py-2 font-medium" />
-          )}
-          {/* Adelantarse es la excepción: en el pie de la tarjeta del plan, al
-              que pertenece. */}
-          {/* Durante el respiro su lugar lo ocupa el ✓ de la acción de arriba. */}
-          {doneShown && nextDay != null && !breathing && (
-            <div className="mt-1 border-t border-hairline">
-              <button
-                type="button"
-                onClick={() => readNext(nextDay)}
-                className="ml-auto flex min-h-12 w-fit items-center text-meta font-semibold text-accent-ink"
-              >
-                {t('hoy.readNextDay')} ›
-              </button>
-            </div>
-          )}
-        </div>
-        <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
-          {/* Primer día: cómo se usa, una sola vez (hasta la primera marca). */}
-          {r.completedCount === 0 && !viewingAhead && !readingUnavailable && (
-            <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
-          )}
-
-          {/* "Tu día": lo que sigue después de leer, en el recorrido de la pantalla.
-              Con todo hecho, un cierre arriba: el número de días y "nos vemos
-              mañana". Sin pedir más. */}
-          {doneShown && (dayRows.length > 0 || (!viewingAhead && !breathing)) && (
-            <section className={`mt-7 ${justMarked ? 'moment-in' : ''}`} aria-labelledby="tu-dia">
-              {/* La acción va en el encabezado: con Mi tiempo activo y algo
-                  pendiente, el recorrido guiado se abre desde acá (la lectura
-                  ya marcada no lo deja sin puerta). */}
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="tu-dia" className="day-title min-h-11">{t('hoy.day.kicker')}</h2>
-                {myTime.enabled && !viewingAhead && !dayAllDone && myTimeLeft ? (
-                    <button
-                      type="button"
-                      onClick={() => setMyTimeOpen(true)}
-                      className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-label font-semibold text-accent-ink"
-                    >
-                      <span aria-hidden="true">✦</span> {t('myTime.title')}
-                    </button>
-                  ) : null}
-              </div>
-              <TodayCard
-                rows={dayRows}
-                footer={
-                  // Cierra el día con la lectura hecha: quien solo lee en su Biblia
-                  // también se despide (nota y oración siguen como invitaciones).
-                  !viewingAhead && !breathing ? (
-                    <>
-                      <span className="font-bold text-accent-ink">
-                        ✦ {totalDays} {t('myTime.done.days', { count: totalDays })}
-                      </span>
-                      <span className="text-ink-soft"> · {t('myTime.done.bye')}</span>
-                    </>
-                  ) : null
-                }
-              />
-            </section>
-          )}
-          {behindNote}
-        </div>
-        </>
-      )}
-
-      {/* Lo extra va después de la tarjeta del día (donde vive la acción). */}
-      <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
-      {/* Lecturas secundarias del día. Una sola sección para no competir con la
-          lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
-          plan terminado sigue visible: ahí son justo lo que queda por leer. */}
-      {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
-          son de una fecha). */}
-      <TodayExtras key={localDay} />
-
-      {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
-          por vez y al final, sin cortar entre la lectura y lo tuyo. */}
+  const reminderOffer = (
       <Suspense fallback={null}>
         {showReminderOffer && (
           <ReminderOffer
@@ -1088,7 +785,9 @@ export default function Hoy() {
           />
         )}
       </Suspense>
-
+  )
+  const otherOffers = (
+    <>
       <Suspense fallback={null}>
         {showLibraryMoment && (
           <LibraryMoment
@@ -1229,8 +928,381 @@ export default function Hoy() {
           </div>
         </section>
       )}
+    </>
+  )
 
+  return (
+    <div className={`relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0 ${contentIn}`}>
+      {/* Título de la pantalla para quien navega por encabezados (rotor de VoiceOver). */}
+      <h1 className="sr-only">{t('nav.hoy')}</h1>
+      <p role="status" className="sr-only">{liveNote}</p>
+      <div
+        className={`flex items-center justify-between gap-3 ${onCover ? 'on-cover-top' : ''}`}
+        style={morphing ? { viewTransitionName: 'today-head' } : undefined}
+      >
+        <p className="min-w-0 truncate text-meta font-medium text-ink-soft">{greeting}</p>
+        {/* En desktop Ajustes ya está visible en el sidebar; evitar duplicarlo. */}
+        <Link
+          to="/ajustes"
+          aria-label={t('nav.ajustes')}
+          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink lg:hidden"
+        >
+          <GearIcon size={19} />
+        </Link>
       </div>
+
+      {r.offline && (
+        <p className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
+          {r.staleReadings ? t('hoy.offline.stale') : t('hoy.offline.fresh')}
+        </p>
+      )}
+      {!r.offline && r.slow === 'stale' && (
+        <p role="status" className={`mt-2 text-label text-ink-soft ${onCover ? 'on-cover-top' : ''}`}>
+          {t('hoy.slow.stale')}
+        </p>
+      )}
+      {/* Con la tapa abierta va abajo, junto al botón que falló. */}
+      {r.readWriteError && !onCover && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
+
+      {r.planFinished ? (
+        <div className="mt-8">
+          <div className="card overflow-hidden p-0">
+            {/* Cabecera cálida tipo certificado */}
+            <div
+              className="px-6 pb-6 pt-8 text-center bg-accent-tint"
+            >
+              <div
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent-ink"
+              >
+                <CheckIcon size={32} strokeWidth={2.4} />
+              </div>
+              <p
+                className="mt-4 eyebrow text-accent-ink"
+              >
+                {t('hoy.planCompleted')}
+              </p>
+              <p className="mt-1.5 text-body text-ink-soft">{t('hoy.finishedReading')}</p>
+              <h2 className="mt-1 text-detail font-bold leading-tight text-ink">{planName(t, r.plan)}</h2>
+            </div>
+            {/* Stats ajustados al plan real */}
+            <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline">
+              <StatTile bare center className="py-5" value={r.completedCount} label={t('hoy.daysRead', { count: r.completedCount })} />
+              <StatTile bare center className="py-5" value={maxStreak} label={t('hoy.maxStreak', { count: maxStreak })} />
+            </div>
+            {dateRange && (
+              <p className="border-t border-hairline py-3 text-center text-label text-ink-soft">
+                {dateRange}
+              </p>
+            )}
+          </div>
+
+          {/* Acciones */}
+          <div className="mt-5 space-y-3">
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={sharing}
+              aria-busy={sharing}
+              className="btn btn-primary flex items-center justify-center gap-2"
+            >
+              <ShareIcon size={18} /> {sharing ? t('hoy.generatingImage') : t('hoy.shareAchievement')}
+            </button>
+            <button type="button" onClick={() => setConfirmRenew(true)} className="btn btn-secondary">
+              {t('hoy.readPlanAgain')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/planes')}
+              className="text-action text-accent-ink"
+            >
+              {t('hoy.chooseAnotherPlan')}
+            </button>
+          </div>
+          {shareNote === 'downloaded' && (
+            <p className="mt-3 text-center text-label text-ink-soft">
+              {t('hoy.imageDownloaded')}
+            </p>
+          )}
+          {shareNote === 'error' && <InlineError message={t('hoy.imageError')} className="mt-3 text-center" />}
+        </div>
+      ) : (
+        // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, sigue
+        // en la misma tapa, más baja y con su ✓ (en una tarjeta blanca parecía otra
+        // pantalla). Arriba, en chico, el plan y "Día N"
+        // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
+        // Progreso. Leído, el día siguiente va en el pie.
+        // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
+        // te espera donde dejaste el marcador.
+        <>
+        <div
+          className={onCover ? `on-cover relative mb-5 mt-3 lg:mt-5 lg:px-7 pb-11 lg:pb-12 lg:pt-6` : 'mt-7'}
+          style={morphing ? { viewTransitionName: 'today-reading' } : undefined}
+        >
+          {onCover && (
+            <div
+              aria-hidden="true"
+              className={`today-cover ${doneShown ? 'marked' : ''}`}
+              style={morphing ? { viewTransitionName: 'today-cover' } : undefined}
+            >
+              <div className="today-top" />
+              <div className="today-pages">
+                {(aheadLoading ? [] : ribbonPlaces(refsShown)).map((at, i) => (
+                  <span key={i} className="today-ribbon" style={{ left: `calc(20px + (100% - 58px) * ${at})` }} />
+                ))}
+              </div>
+            </div>
+          )}
+          {closed ? (
+            <ClosedCover
+              asking={asking}
+              label={r.readDates.has(todayLocalISO()) ? t('hoy.close.today') : t('hoy.close.before')}
+              passage={passageSummary(refsShown, locale)}
+              tomorrow={tomorrow}
+              name={name}
+              onUndo={askUnmark}
+              headingRef={closedRef}
+              names={morphing}
+            />
+          ) : (
+            <>
+          {r.plan ? (
+            <Link
+              to="/lecturas"
+              className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
+            >
+              <span className="line-clamp-2 leading-snug tabular-nums">
+                {planName(t, r.plan)}
+                {dayTight && ` · ${dayTight}`}
+              </span>
+              <RowChevron />
+            </Link>
+          ) : (
+            dayLabel && <p className="text-meta font-medium tabular-nums text-ink-soft">{dayLabel}</p>
+          )}
+          {/* Los pasajes siempre a la vista, leídos o no: son la Palabra del día
+              y abrirlos de nuevo no debería costar un toque. */}
+          <div className="mt-2 pb-2">
+          {viewingAhead && aheadLoading ? (
+            <SkeletonPassages />
+          ) : (
+            // El pasaje mismo es la puerta a la Biblia: cada referencia abre su
+            // capítulo (tinta plena, sin color — el toque lo confirma la opacidad
+            // al presionar).
+            readingUnavailable ? (
+              <div className="card p-4" role="alert">
+                <h2 className="text-row font-semibold text-ink">{t('hoy.unavailable.title')}</h2>
+                <p className="mt-1 text-meta text-ink-soft">{t('hoy.unavailable.text')}</p>
+                <button
+                  type="button"
+                  onClick={viewingAhead ? () => setAheadTry((n) => n + 1) : r.reload}
+                  className="btn btn-secondary mt-4"
+                >
+                  {t('common.retry')}
+                </button>
+                {/* Sin red el día adelantado no carga: hay salida a donde dejaste el marcador. */}
+                {viewingAhead && r.displayDay != null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAheadDay(null)
+                      setAheadRefs(null)
+                    }}
+                    className="text-action mt-1 text-accent-ink"
+                  >
+                    {t('hoy.unavailable.back', { day: r.displayDay })}
+                  </button>
+                )}
+              </div>
+            ) : (
+              refsShown && (
+                <PassageList
+                  hero
+                  titleTransitionName={morphing ? 'today-title' : undefined}
+                  refs={refsShown}
+                  locale={locale}
+                  provider={bibleProvider}
+                  externalHint={t('hoy.externalBibleHint')}
+                />
+              )
+            )
+          )}
+          </div>
+            </>
+          )}
+          {/* Acción del día, pegada al pasaje (no fija abajo): junto a la
+              lectura sobre la que actúa y sin ocupar pantalla mientras se mira
+              el resto. Solo mientras el día mostrado no está leído (marcar) y
+              durante el respiro de la marca: el ✓ dibujado aparece en el mismo
+              lugar donde estaban los botones. Después, lo que sigue vive en
+              «Tu día» y el pie pasa a ser «Leer el día siguiente». */}
+          {(!doneShown ? !readingUnavailable : breathing) && (
+            <div
+              ref={actionBarRef}
+              tabIndex={-1}
+              className="mt-5 outline-none lg:flex"
+            >
+              {!doneShown ? (
+                myTime.enabled && !viewingAhead ? (
+                  // Con "Mi tiempo" activo: el recorrido es lo primario, y marcar
+                  // directo queda a un toque al lado, para los días con prisa.
+                  // Verbo y sin ✓: en pasado y con el tilde («✓ Ya leí») parecía el
+                  // resultado. Si no entra al lado (letra grande), baja de renglón.
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMyTimeOpen(true)}
+                      className="btn btn-primary min-h-[52px] w-auto grow whitespace-nowrap px-3 py-3 text-callout lg:min-h-11 lg:grow-0 lg:px-5"
+                    >
+                      {t('myTime.start')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={markShownDay}
+                      aria-label={t('hoy.markRead')}
+                      className="btn btn-secondary min-h-[52px] w-auto grow whitespace-nowrap px-1.5 py-[11px] text-callout font-semibold text-ink lg:min-h-11 lg:grow-0 lg:px-5"
+                    >
+                      {t('hoy.markShort')}
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={markShownDay} className="btn btn-primary min-h-[52px] py-3 text-callout lg:!mx-0 lg:min-h-11">
+                    {t('hoy.markRead')}
+                  </button>
+                )
+              ) : (
+                // Solo confirma: no es tocable, así un doble toque en «Marcar leído»
+                // no desmarca el día. Desmarcar vive en la lectura ya hecha.
+                <div className="btn-just-marked flex min-h-[52px] items-center gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-action"
+                    style={morphing ? { viewTransitionName: 'today-check' } : undefined}
+                  >
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12l5 5L20 7" pathLength="1" className="check-drawn" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-row font-semibold leading-snug text-ink">
+                      {aheadOfToday ? t('hoy.read') : t('hoy.readToday')}
+                    </span>
+                    <span className="moment-in block text-meta text-ink-soft">
+                      {!viewingAhead && r.streak >= 2 ? t('hoy.streakDays', { count: r.streak }) : t('hoy.markedNote')}
+                    </span>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+          {/* En una etiqueta de papel: el rojo sobre la tapa no se lee con ningún
+              acento, y en blanco no parecería un error. */}
+          {r.readWriteError && onCover && (
+            <InlineError message={t('hoy.readWriteError')} className="mt-3 w-fit rounded-inner bg-surface px-3 py-2 font-medium" />
+          )}
+        </div>
+        <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
+          {/* Primer día: cómo se usa, una sola vez (hasta la primera marca). */}
+          {r.completedCount === 0 && !viewingAhead && !readingUnavailable && (
+            <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
+          )}
+
+          {asking && (
+            <div className="mt-12">
+              <NoteQuestion
+                draftKey={noteKey}
+                offline={r.offline}
+                autoFocus={ask === 'write'}
+                onSave={async (body) => {
+                  const show = await keepNote(body)
+                  morph(() => {
+                    show()
+                    setAsk(null)
+                  })
+                }}
+                onSkip={() => morph(() => setAsk(null))}
+              />
+            </div>
+          )}
+          {closed && !asking && (
+            <div className="mt-12">
+              {note && (
+                <button type="button" onClick={() => setReflectOpen(true)} className="mb-4 block w-full text-left">
+                  <span className="flex items-center justify-between gap-3 text-callout font-semibold text-ink-soft">
+                    {t('hoy.note.mine')}
+                    <RowChevron />
+                  </span>
+                  <span className="mt-1.5 line-clamp-5 whitespace-pre-line text-[1.25rem] font-medium leading-[1.4] text-ink">{note.body}</span>
+                  {note.pending && <span className="mt-1 block text-meta text-ink-soft">{t('hoy.note.pending')}</span>}
+                </button>
+              )}
+              {canWrite && note === null && (
+                <button type="button" onClick={() => setAsk('write')} className="flex min-h-11 items-center text-callout font-semibold text-accent-ink">
+                  {t('hoy.note.write')}
+                </button>
+              )}
+              {reminderOffer}
+              <KeepGoing userId={user?.id}>
+                <TodayExtras key={localDay} bare />
+                <TodayCard rows={moreRows} />
+                {readOpen && (
+                  <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                )}
+                {otherOffers}
+              </KeepGoing>
+            </div>
+          )}
+          {showWelcome && (
+            <div className="mt-12">
+              <WelcomeBack
+                lastDay={Math.max(0, ...r.completed) === r.firstUnread - 1 ? r.firstUnread - 1 : 0}
+                resume={{ day: r.firstUnread, passage: resumeRefs ? passageSummary(resumeRefs, locale) : null }}
+                busy={r.reprogramando}
+                error={r.reprogramarError}
+                onResume={async () => {
+                  await r.reprogramar()
+                  answerNewYear()
+                }}
+                onToday={() => {
+                  r.dismissBehind()
+                  answerNewYear()
+                }}
+                onMarkAll={async () => {
+                  await markDaysRead(user.id, planId, Math.min(r.todayDay, duration) - 1)
+                  await r.reload()
+                  answerNewYear()
+                }}
+                restartTo={newYear && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
+              />
+            </div>
+          )}
+          {behindNote}
+        </div>
+        </>
+      )}
+
+      {/* Lo extra va después de la tarjeta del día (donde vive la acción). Con el día
+          cerrado, adentro de «Quiero seguir un rato». */}
+      {!closed && (
+      <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
+      {showNewYear && (
+        <NewYearCard
+          planId={planId}
+          onKeep={answerNewYear}
+        />
+      )}
+      {/* Lecturas secundarias del día. Una sola sección para no competir con la
+          lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
+          plan terminado sigue visible: ahí son justo lo que queda por leer. */}
+      {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
+          son de una fecha). */}
+      <TodayExtras key={localDay} offerAdd={!showNewYear && !showWelcome} />
+
+      {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
+          por vez y al final, sin cortar entre la lectura y lo tuyo. */}
+      {reminderOffer}
+      {otherOffers}
+      </div>
+      )}
 
       <Suspense fallback={null}>
         {myTimeOpen && dayShown != null && (
@@ -1245,8 +1317,8 @@ export default function Hoy() {
             note={note}
             noteEditable={noteEditable}
             onSaveNote={async (body) => {
-              const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
-              setNote(row)
+              const show = await keepNote(body)
+              show()
             }}
             prefs={myTime}
             reflectionsEnabled={reflectionsEnabled}
@@ -1300,11 +1372,11 @@ export default function Hoy() {
             // después llama a onClose. La nota se actualiza ya, detrás.
             onClose={() => setReflectOpen(false)}
             onSave={async (body) => {
-              const row = await upsertReflection(user.id, planId, shownDay, body, cycle)
-              setNote(row)
+              const show = await keepNote(body)
+              show()
             }}
             onDelete={async () => {
-              await deleteReflection(user.id, planId, shownDay, cycle)
+              await removeNote(user.id, planId, shownDay, cycle)
               setNote(null)
             }}
           />
@@ -1316,14 +1388,7 @@ export default function Hoy() {
           title={t('hoy.unmarkTitle')}
           message={t('hoy.unmarkMessage')}
           confirmLabel={t('hoy.unmarkConfirm')}
-          onConfirm={() => {
-            setConfirmUnmark(false)
-            setJustMarked(false)
-            if (dayShown != null) {
-              setUnmarkedDay(dayShown)
-              r.toggleDay(dayShown)
-            }
-          }}
+          onConfirm={unmark}
           onCancel={() => setConfirmUnmark(false)}
         />
       )}

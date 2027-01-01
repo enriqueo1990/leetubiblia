@@ -43,7 +43,11 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
         // Un solo disparador: antes touchstart y click lo arrancaban dos veces
         // seguidas en el teléfono (el segundo cortaba al primero). click cubre
         // dedo, mouse y teclado.
-        onClick={triggerAnim}
+        onClick={() => {
+          triggerAnim()
+          // Tocar la pestaña en la que ya estás sube al inicio, como en el resto del teléfono.
+          if (pathname === to) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        }}
         style={({ isActive }) => ({
           color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',
           minHeight: 56,
