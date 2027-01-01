@@ -11,6 +11,7 @@ const PAD = { top: 92, right: 96, bottom: 80, left: 88 }
 const QUOTE_LH = 1.12
 const QUOTE_MAX = { post: 104, story: 124 }
 const QUOTE_MIN = 46
+const NOTE_MIN = 28 // una nota entera (hasta 1000 letras) entra siempre: nunca se cambia por el plan
 const NUMBER = 64
 const SUB = 27
 const FOOT = 27
@@ -39,7 +40,7 @@ function quoteLines(ctx, text, size, width) {
 // Qué entra y con qué cuerpo. Si la frase no entra ni en el cuerpo mínimo, la
 // protagonista pasa a ser la pregunta (la respuesta va completa en el carrusel:
 // la doctrina no se trunca). `complete` = entró la frase pedida.
-function fit(ctx, { number, sub, quote }, format) {
+function fit(ctx, { number, sub, quote, whole }, format) {
   const L = layout(format)
   ctx.font = `700 ${SUB}px ${SANS}`
   const head = (subText) => {
@@ -53,7 +54,7 @@ function fit(ctx, { number, sub, quote }, format) {
     const room = L.bottom - L.top - h - FOOT - GAP * 2
     const size = fitSize({
       max: QUOTE_MAX[format],
-      min: QUOTE_MIN,
+      min: whole ? NOTE_MIN : QUOTE_MIN,
       room,
       measure: (s) => quoteLines(ctx, text, s, L.textW).length * s * QUOTE_LH,
     })
@@ -174,11 +175,11 @@ function paint(ctx, f, pal, { spine, number, personal }, reveal = null) {
 
 // data: { slug, spine, number, sub, quote, personal }. `spine` es el nombre del
 // lomo; `personal` ("Día 23") es opcional. Devuelve un Blob PNG.
-export async function buildCoverImage({ slug, spine, number, sub, quote, personal, format = 'post', variant = 'color', scale }) {
+export async function buildCoverImage({ slug, spine, number, sub, quote, whole, personal, format = 'post', variant = 'color', scale }) {
   format = formatOf(format)
   const pal = coverPalette(slug, variant)
   const { canvas, ctx } = makeCanvas(W, FORMAT_H[format], scale)
-  const f = fit(ctx, { number, sub, quote }, format)
+  const f = fit(ctx, { number, sub, quote, whole }, format)
   paint(ctx, f, pal, { spine, number, personal })
   return toBlob(canvas)
 }
@@ -206,7 +207,7 @@ export function videoMimeType() {
 // Tiempos (segundos): cabecera, palabras (~3,5 por segundo), pausa con todo.
 export function videoTimeline(wordCount) {
   const intro = 0.7
-  const perWord = 0.28
+  const perWord = Math.min(0.28, 11 / Math.max(1, wordCount)) // un texto largo va más rápido, pero llega al final
   const words = wordCount * perWord
   const hold = 2.2
   return { intro, perWord, words, hold, total: Math.min(14, intro + words + hold) }

@@ -73,7 +73,7 @@ export default function PlanDaySheet({ plan, day, onSaved, onClose }) {
         {target != null && target !== day && (
           <p role="status" className="mt-3 text-body leading-snug text-ink-soft">
             {back
-              ? `${t('ajustes.dayChangeBack', { day: target })} ${t('ajustes.dayBackNoUndo')}`
+              ? `${t('ajustes.dayChangeBack', { day: target })} ${t('planes.backDropsTotal')} ${t('ajustes.dayBackNoUndo')}`
               : t('ajustes.dayChangeForward', { day: target })}
           </p>
         )}

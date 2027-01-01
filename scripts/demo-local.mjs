@@ -292,7 +292,7 @@ const RPC = {
   join_group_by_code({ p_code }) {
     const g = byCode(p_code)
     if (g && !db.group_members.some((m) => m.group_id === g.id && m.user_id === UID)) {
-      db.group_members.push({ id: 900, group_id: g.id, user_id: UID, role: 'member', follow_plan: true, joined_at: stamp(0) })
+      db.group_members.push({ id: 900, group_id: g.id, user_id: UID, role: 'member', follow_plan: false, joined_at: stamp(0) })
     }
     return g ?? null
   },

@@ -530,6 +530,15 @@ export async function joinGroupByCode(code) {
   return data && data.id != null ? data : null
 }
 
+// Entrar y, si no hay plan propio, leer con el grupo: la invitación promete «leen lo
+// mismo cada día» y sin esto Hoy queda vacío. Con plan propio se elige en la sala.
+// Si solo falla sumarse a la lectura, la entrada vale igual: Hoy la vuelve a ofrecer.
+export async function joinGroupAndRead(code, profile) {
+  const g = await joinGroupByCode(code)
+  if (g?.plan_id && profile && !profile.active_plan_id) await followGroupPlan(g.id, true).catch(() => {})
+  return g
+}
+
 // Vista previa de invitación SIN sesión (migración 0032): solo nombre y cantidad
 // de miembros, para que la bienvenida pueda decir "Te invitaron a {grupo}" antes
 // del registro. Devuelve null si el código no existe.

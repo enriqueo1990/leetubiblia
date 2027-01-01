@@ -4,7 +4,7 @@ import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { createPrayer, updatePrayer, deletePrayer, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
+import { createPrayer, updatePrayer, deletePrayer, getPrayerUpdates, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
 import { RowChevron } from '../components/icons.jsx'
 import { inputStyle } from '../components/formStyles.js'
 import { motionMs } from '../lib/motion.js'
@@ -111,6 +111,19 @@ export default function PrayerSheet({
   const [intercessors, setIntercessors] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmShare, setConfirmShare] = useState(false)
+  // Las novedades escritas antes: al compartir, el grupo también las lee, y hay que
+  // decirlo. null = no se sabe (cargando o falló): se avisa igual, sin la lista.
+  const [updates, setUpdates] = useState(null)
+  useEffect(() => {
+    if (!editing || !prayer?.id) return
+    let on = true
+    getPrayerUpdates(prayer.id)
+      .then((list) => on && setUpdates(list))
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [editing, prayer?.id])
   // Categorías propias (0045). null = todavía cargando o migración sin aplicar:
   // en ese caso el campo no aparece y no se manda category_id.
   const [categories, setCategories] = useState(null)
@@ -584,11 +597,24 @@ export default function PrayerSheet({
         <ConfirmDialog
           title={t('prayerSheet.confirmShareTitle', { group: groupName })}
           message={
-            (editing && prayer?.visibility !== 'shared'
+            <>
+            {(editing && prayer?.visibility !== 'shared'
               ? t('prayerSheet.confirmShareMsgPrivate', { group: groupName })
               : t('prayerSheet.confirmShareMsg', { group: groupName })) +
             // Si ya tiene una respuesta escrita, el grupo también va a poder leerla.
-            (editing && prayer?.testimony?.trim() ? ` ${t('prayerSheet.confirmShareAnswerNote')}` : '')
+            (editing && prayer?.testimony?.trim() ? ` ${t('prayerSheet.confirmShareAnswerNote')}` : '')}
+            {editing && updates === null && ` ${t('prayerSheet.confirmShareUpdatesMaybe')}`}
+            {editing && updates?.length > 0 && (
+              <>
+                {` ${t('prayerSheet.confirmShareUpdates', { count: updates.length })}`}
+                <span tabIndex={0} className="mt-3 block max-h-40 overflow-y-auto rounded-inner bg-segment-track px-3 py-2 text-left">
+                  {updates.map((u) => (
+                    <span key={u.id} className="block whitespace-pre-line break-words py-1 text-ink">{u.body}</span>
+                  ))}
+                </span>
+              </>
+            )}
+            </>
           }
           confirmLabel={t('prayerSheet.share')}
           busy={busy}

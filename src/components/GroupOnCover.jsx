@@ -1,10 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
 import { splitFeaturedGroup } from '../lib/todayExtrasRows.js'
-import { markRead, todayLocalISO, unmarkRead } from '../lib/db.js'
+import { followGroupPlan, getGroupReadingDay, getMyGroups, markRead, todayLocalISO, unmarkRead } from '../lib/db.js'
 import { isOnline } from '../lib/offline.js'
 import { cycleOf } from '../lib/planCycle.js'
 import { planName } from '../lib/planLabels.js'
@@ -42,7 +42,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
   // Con la tapa ya elegida no se vuelve al esqueleto (sumar una lectura recarga la lista).
   if (extras.loading && !featured) return <SkeletonHoy />
   if (!featured) {
-    if (!extras.groupsFailed) return empty
+    if (!extras.groupsFailed) return <NotFollowing greeting={greeting} empty={empty} onFollowed={extras.retry} />
     return (
       <div className="pt-2">
         <h1 className="sr-only">{t('nav.hoy')}</h1>
@@ -59,16 +59,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
   return (
     <div className="content-in relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0">
       <h1 className="sr-only">{t('nav.hoy')}</h1>
-      <div className="on-cover-top flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-meta font-medium text-ink-soft">{greeting}</p>
-        <Link
-          to="/ajustes"
-          aria-label={t('nav.ajustes')}
-          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink lg:hidden"
-        >
-          <GearIcon size={19} />
-        </Link>
-      </div>
+      <Head greeting={greeting} className="on-cover-top" />
       <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name}>
         {(read, more) =>
           read ? (
@@ -85,6 +76,78 @@ export default function GroupOnCover({ greeting, name, empty }) {
           )
         }
       </GroupCover>
+    </div>
+  )
+}
+
+function Head({ greeting, className = '' }) {
+  const { t } = usePreferences()
+  return (
+    <div className={`flex items-center justify-between gap-3 ${className}`}>
+      <p className="min-w-0 truncate text-meta font-medium text-ink-soft">{greeting}</p>
+      <Link
+        to="/ajustes"
+        aria-label={t('nav.ajustes')}
+        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-accent-ink lg:hidden"
+      >
+        <GearIcon size={19} />
+      </Link>
+    </div>
+  )
+}
+
+// Está en un grupo que lee, pero no se sumó a la lectura: se le ofrece acá mismo, en vez
+// de decirle que se una a un grupo. Si no hay ninguno (o no se pudo saber), `empty`.
+function NotFollowing({ greeting, empty, onFollowed }) {
+  const { t, locale } = usePreferences()
+  const { user } = useAuth()
+  const [reading, setReading] = useState(undefined) // undefined = buscando
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!user) return
+    let on = true
+    getMyGroups(user.id)
+      .then((groups) => Promise.all(groups.filter((g) => g.plan_id).map((g) => getGroupReadingDay(g.id, user.id, g).catch(() => null))))
+      .then((days) => on && setReading(days.find((d) => d && !d.finished && d.refs.length) ?? null))
+      .catch(() => on && setReading(null))
+    return () => {
+      on = false
+    }
+  }, [user])
+
+  async function follow() {
+    setSaving(true)
+    setFailed(false)
+    try {
+      await followGroupPlan(reading.groupId, true)
+      onFollowed()
+    } catch {
+      setFailed(true)
+      setSaving(false)
+    }
+  }
+
+  if (reading === undefined) return <SkeletonHoy />
+  return (
+    <div className="content-in pt-2">
+      <h1 className="sr-only">{t('nav.hoy')}</h1>
+      <Head greeting={greeting} />
+      {reading ? (
+        <section className="mt-10">
+          <p className="text-callout text-ink-soft">{t('hoy.groupReads', { group: reading.groupName })}</p>
+          <h2 className="mt-1 text-balance text-screen font-bold text-ink">{passageSummary(reading.refs, locale)}</h2>
+          <button type="button" onClick={follow} disabled={saving} aria-busy={saving} className="btn btn-primary mt-6 min-h-[52px]">
+            {t('groupDetail.readWithGroup')}
+          </button>
+          <InlineError message={failed && t('common.saveError')} className="mt-3" />
+          <Link to="/planes" className="text-action mt-2 text-accent-ink">
+            {t('hoy.empty.cta')}
+          </Link>
+        </section>
+      ) : (
+        empty
+      )}
     </div>
   )
 }

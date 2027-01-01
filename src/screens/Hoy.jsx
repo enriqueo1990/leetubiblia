@@ -36,7 +36,7 @@ import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, List
 import TodayCard from '../components/TodayCard.jsx'
 import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from '../components/DayClosed.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
-import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
+import { savedDayRefs, usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
@@ -173,6 +173,13 @@ export default function Hoy() {
   // Traer las refs del día adelantado al cambiarlo.
   useEffect(() => {
     if (aheadDay == null || !planId) return
+    // El de mañana ya suele estar en el teléfono («Te espera…»): se abre sin esperar red.
+    const saved = savedDayRefs(user?.id, 'next', planId, aheadDay)
+    if (saved?.length) {
+      setAheadRefs(saved)
+      setAheadLoading(false)
+      return
+    }
     let on = true
     setAheadLoading(true)
     getPlanDay(planId, aheadDay)
@@ -182,7 +189,7 @@ export default function Hoy() {
     return () => {
       on = false
     }
-  }, [aheadDay, planId, aheadTry])
+  }, [aheadDay, planId, aheadTry, user?.id])
 
   // Si cambia el plan (o el día ancla, p. ej. al recargar/avanzar), salir del
   // modo "seguir leyendo".
@@ -337,6 +344,15 @@ export default function Hoy() {
   const away =
     r.showBehind && r.slow !== 'stale' && !r.readDates.has(todayLocalISO()) && !r.readDates.has(addDaysISO(todayLocalISO(), -1))
   const resumeRefs = usePlanDayRefs(user?.id, planId, away ? r.firstUnread : null, 'resume')
+  // Elegido por dónde seguir, los botones de la tapa se van: el foco pasa a la acción nueva.
+  const wasAway = useRef(away)
+  useEffect(() => {
+    const chose = wasAway.current && !away
+    wasAway.current = away
+    if (chose && document.activeElement === document.body) {
+      actionBarRef.current?.querySelector('button')?.focus({ preventScroll: true })
+    }
+  }, [away])
 
   // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
   const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone)
@@ -378,6 +394,8 @@ export default function Hoy() {
 
   function readNext(target) {
     if (target == null) return
+    setAheadRefs(null) // el pasaje del día anterior no queda a la vista mientras carga
+    setAheadLoading(true)
     setAheadDay(target)
     window.scrollTo(0, 0)
   }
@@ -1052,7 +1070,30 @@ export default function Hoy() {
               </div>
             </div>
           )}
-          {closed ? (
+          {showWelcome ? (
+            // Quien vuelve elige primero por dónde seguir; recién ahí aparece la lectura.
+            <WelcomeBack
+              lastDay={Math.max(0, ...r.completed) === r.firstUnread - 1 ? r.firstUnread - 1 : 0}
+              resume={{ day: r.firstUnread, passage: resumeRefs ? passageSummary(resumeRefs, locale) : null }}
+              today={passageSummary(refsShown, locale) || null}
+              busy={r.reprogramando}
+              error={r.reprogramarError}
+              onResume={async () => {
+                await r.reprogramar()
+                answerNewYear()
+              }}
+              onToday={() => {
+                r.dismissBehind()
+                answerNewYear()
+              }}
+              onMarkAll={async () => {
+                await markDaysRead(user.id, planId, Math.min(r.todayDay, duration) - 1)
+                await r.reload()
+                answerNewYear()
+              }}
+              restartTo={newYear && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
+            />
+          ) : closed ? (
             <ClosedCover
               asking={asking}
               label={r.readDates.has(todayLocalISO()) ? t('hoy.close.today') : t('hoy.close.before')}
@@ -1135,7 +1176,8 @@ export default function Hoy() {
               durante el respiro de la marca: el ✓ dibujado aparece en el mismo
               lugar donde estaban los botones. Después, lo que sigue vive en
               «Tu día» y el pie pasa a ser «Leer el día siguiente». */}
-          {(!doneShown ? !readingUnavailable : breathing) && (
+          {/* Sin el pasaje a la vista no se marca: nadie sabría qué dio por leído. */}
+          {!showWelcome && (!doneShown ? !readingUnavailable && !(viewingAhead && aheadLoading) : breathing) && (
             <div
               ref={actionBarRef}
               tabIndex={-1}
@@ -1202,7 +1244,7 @@ export default function Hoy() {
         </div>
         <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
           {/* Primer día: cómo se usa, una sola vez (hasta la primera marca). */}
-          {r.completedCount === 0 && !viewingAhead && !readingUnavailable && (
+          {r.completedCount === 0 && !viewingAhead && !showWelcome && !readingUnavailable && (
             <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
           )}
 
@@ -1238,30 +1280,6 @@ export default function Hoy() {
                 )}
                 {otherOffers}
               </KeepGoing>
-            </div>
-          )}
-          {showWelcome && (
-            <div className="mt-12">
-              <WelcomeBack
-                lastDay={Math.max(0, ...r.completed) === r.firstUnread - 1 ? r.firstUnread - 1 : 0}
-                resume={{ day: r.firstUnread, passage: resumeRefs ? passageSummary(resumeRefs, locale) : null }}
-                busy={r.reprogramando}
-                error={r.reprogramarError}
-                onResume={async () => {
-                  await r.reprogramar()
-                  answerNewYear()
-                }}
-                onToday={() => {
-                  r.dismissBehind()
-                  answerNewYear()
-                }}
-                onMarkAll={async () => {
-                  await markDaysRead(user.id, planId, Math.min(r.todayDay, duration) - 1)
-                  await r.reload()
-                  answerNewYear()
-                }}
-                restartTo={newYear && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
-              />
             </div>
           )}
           {behindNote}
@@ -1353,6 +1371,7 @@ export default function Hoy() {
                       day: shownDay,
                     }),
                     quote: note.body,
+                    whole: true,
                     filename: `mi-camino-${localDateISO(note.created_at)}.png`,
                   }
                 : null

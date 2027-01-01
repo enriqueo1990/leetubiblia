@@ -343,6 +343,7 @@ export default function PlanDetail() {
     if (!switching && !replacing && !start.rewind) return activate(start)
     // El texto se arma acá y no cambia mientras se guarda.
     const name = plan ? planName(t, plan) : ''
+    const dropsNote = `${t('planes.backDropsTotal')} ${t('ajustes.dayBackNoUndo')}`
     setConfirm({
       title: switching
         ? t('planes.changeTitle', { name })
@@ -350,10 +351,10 @@ export default function PlanDetail() {
           ? t('planes.replaceSecondTitle', { name })
           : t('planes.rewindTitle', { day: start.day }),
       message: replacing
-        ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg')].filter(Boolean).join(' ')
+        ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg'), start.rewind && dropsNote].filter(Boolean).join(' ')
         : isSecond
           ? t('planes.swapMsg')
-          : confirmMessage(from, start, switching),
+          : [confirmMessage(from, start, switching), start.rewind && dropsNote].filter(Boolean).join(' '),
       label: switching ? t('planes.change') : replacing ? t('planes.addConfirm') : t('planes.rewindConfirm'),
       run: () => activate(start),
     })

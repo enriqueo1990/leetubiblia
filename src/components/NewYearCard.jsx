@@ -16,6 +16,9 @@ export default function NewYearCard({ planId, onKeep }) {
     <section className="mt-8" aria-labelledby="new-year-title">
       <h2 id="new-year-title" className="day-title">{t('newYear.title')}</h2>
       <p className="mt-1 text-body text-ink-soft">{t('newYear.text')}</p>
+      <button type="button" onClick={onKeep} className="btn btn-tint mt-4">
+        {t('newYear.keep')}
+      </button>
       <div className="card mt-3 divide-y divide-hairline">
         <Link to={`/planes/${planId}`} state={{ from, restart: true }} className={row}>
           {t('planes.restart')}
@@ -28,9 +31,6 @@ export default function NewYearCard({ planId, onKeep }) {
         <button type="button" onClick={() => setAdding(true)} className={row}>
           {t('addReading.title')}
           <RowChevron />
-        </button>
-        <button type="button" onClick={onKeep} className={row}>
-          {t('newYear.keep')}
         </button>
       </div>
       {adding && (

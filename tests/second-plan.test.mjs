@@ -30,6 +30,7 @@ test('año nuevo: solo del 1 al 15 de enero, con un plan de antes y una vez por 
   assert.equal(ask({ todayISO: '2027-01-16' }), false)
   assert.equal(ask({ todayISO: '2026-12-31' }), false)
   assert.equal(ask({ planStart: TODAY }), false)
+  assert.equal(ask({ planStart: '2026-12-29' }), false) // recién empezado
   assert.equal(ask({ planStart: null }), false)
   assert.equal(ask({ answeredYear: '2027' }), false)
   assert.equal(ask({ answeredYear: '2026' }), true)

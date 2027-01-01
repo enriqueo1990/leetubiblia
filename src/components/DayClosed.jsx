@@ -193,7 +193,7 @@ export function WeekSoFar({ readDates, total }) {
             <span
               key={iso}
               className={`flex aspect-square w-full max-w-[44px] items-center justify-center rounded-full text-meta font-semibold ${
-                done ? 'bg-accent-action text-on-accent' : `text-ink-soft ${iso > today ? '' : 'bg-segment-track'}`
+                done ? 'bg-accent-action text-on-accent' : 'text-ink-soft'
               }`}
             >
               {done ? <CheckIcon size={17} stroke="var(--on-accent)" strokeWidth={3} /> : letters[i]}

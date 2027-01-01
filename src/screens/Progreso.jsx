@@ -125,7 +125,7 @@ function Journey() {
   function dayMark(iso, shape) {
     const read = r.readDates.has(iso)
     const isToday = iso === todayISO
-    const tone = read ? 'bg-accent-action text-on-accent' : `text-ink-soft ${iso > todayISO ? '' : 'bg-segment-track'}`
+    const tone = read ? 'bg-accent-action text-on-accent' : 'text-ink-soft'
     return (
       <span
         key={iso}

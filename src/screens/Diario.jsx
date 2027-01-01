@@ -224,6 +224,7 @@ export default function Diario() {
               day: sheet.day_number,
             }),
             quote: sheet.body,
+            whole: true,
             filename: `mis-notas-${localDateISO(sheet.created_at)}.png`,
           }}
           onClose={() => setSheet(null)}

@@ -11,7 +11,7 @@ import { groupTone } from '../lib/groupTone.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { codeFromText } from '../lib/inviteCode.js'
-import { getMyGroups, getGroupReadingDay, getGroupsNews, createGroup, joinGroupByCode, setGroupMeeting } from '../lib/db.js'
+import { getMyGroups, getGroupReadingDay, getGroupsNews, createGroup, joinGroupAndRead, setGroupMeeting } from '../lib/db.js'
 import MeetingPicker from '../components/MeetingPicker.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
@@ -130,6 +130,7 @@ function CreateGroupSheet({ onClose, onCreated, online = true }) {
 
 function JoinGroupSheet({ onClose, onJoined, online = true }) {
   const { t } = usePreferences()
+  const { profile } = useAuth()
   const { needsName, myName, setMyName, nameOk, saveName } = useMyName()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -159,7 +160,7 @@ function JoinGroupSheet({ onClose, onJoined, online = true }) {
       return
     }
     try {
-      const g = await joinGroupByCode(c)
+      const g = await joinGroupAndRead(c, profile)
       if (!g) {
         setError(t('grupos.notFoundHelp'))
         setBusy(false)

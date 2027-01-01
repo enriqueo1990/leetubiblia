@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
-import { joinGroupByCode } from '../lib/db.js'
+import { useAuth } from '../lib/auth.jsx'
+import { joinGroupAndRead } from '../lib/db.js'
 import { codeFromText } from '../lib/inviteCode.js'
 import BackLink from '../components/BackLink.jsx'
 import InviteCodeForm from '../components/InviteCodeForm.jsx'
@@ -21,21 +22,22 @@ export default function Join() {
   const code = codeFromText(params.get('code')).trim()
   const { t } = usePreferences()
   const navigate = useNavigate()
+  const { profile } = useAuth()
   const [status, setStatus] = useState('joining') // joining | notfound | error
   const tried = useRef(null) // último código intentado: un intento por código
 
   const join = useCallback(() => {
     setStatus('joining')
-    joinGroupByCode(code)
+    joinGroupAndRead(code, profile)
       .then((g) => (g ? navigate(`/grupos/${g.id}`, { replace: true }) : setStatus('notfound')))
       .catch(() => setStatus('error'))
-  }, [code, navigate])
+  }, [code, navigate, profile])
 
   useEffect(() => {
-    if (!code || tried.current === code) return
+    if (!code || !profile || tried.current === code) return
     tried.current = code
     join()
-  }, [code, join])
+  }, [code, join, profile])
 
   // Sin código en el enlace no hay nada que intentar: se pide directamente.
   const view = code ? status : 'notfound'

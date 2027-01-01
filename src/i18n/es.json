@@ -433,7 +433,7 @@
   "planes.changeMsgNew": "El plan nuevo arranca desde el día 1. Tu progreso anterior se guarda aparte.",
   "planes.changeMsgReturn": "Retomás donde lo dejaste: día {day}. Tu progreso del plan actual se guarda aparte.",
   "newYear.title": "Año nuevo, ¿cómo querés seguir?",
-  "newYear.text": "Tu plan sigue donde lo dejaste. También podés empezar otra vez o sumar uno.",
+  "newYear.text": "Podés seguir igual, empezar otra vez o sumar una lectura.",
   "newYear.keep": "Seguir como vengo",
   "addReading.title": "Sumar otra lectura",
   "addReading.text": "Un libro de la Biblia, un devocional o un catecismo. Unos minutos por día, a tu ritmo.",
@@ -998,7 +998,6 @@
   "hoy.back.text": "Marcaste hasta el día {day}. ¿Cómo seguimos?",
   "hoy.back.textNone": "¿Cómo seguimos?",
   "hoy.back.resume": "Desde el día {day}",
-  "hoy.back.resumePassage": "Desde el día {day}, {passage}",
   "hoy.back.today": "Con la lectura de hoy",
   "hoy.back.forgot": "Ya leí, me faltó marcar",
   "hoy.back.restart": "Empezar el plan de nuevo",
@@ -1170,5 +1169,14 @@
   "onboarding.motive.cronologico": "Quiero leer toda la Biblia",
   "onboarding.extras.joinedSub": "Agregá la app a tu inicio: así te llega el recordatorio y podés leer sin conexión. Al abrirla desde el ícono, tocá «Ya tengo cuenta» y entrá con tu correo.",
   "hoy.more.openText": "Orar, otras lecturas o volver a la de hoy",
-  "hoy.more.also": "También podés"
+  "hoy.more.also": "También podés",
+  "hoy.back.continuePassage": "Seguir en {passage}",
+  "hoy.back.todayPassage": "Leer lo de hoy, {passage}",
+  "hoy.groupReads": "{group} lee hoy",
+  "planes.backDropsTotal": "También puede bajar tu total de días con la Biblia.",
+  "prayerSheet.confirmShareUpdates": {
+    "one": "También van a leer la novedad que escribiste:",
+    "other": "También van a leer las {count} novedades que escribiste:"
+  },
+  "prayerSheet.confirmShareUpdatesMaybe": "Si escribiste novedades, también las van a poder leer."
 }

@@ -4,7 +4,7 @@ import { getPlanDay } from '../lib/db.js'
 // Los pasajes de un día del plan para nombrarlos («Te espera…»). Se guardan en este
 // teléfono: el cierre del día también los dice sin conexión. null = no se saben.
 const keyOf = (userId, slot) => `ltb.dayRefs.${slot}.${userId}`
-function read(userId, slot, planId, day) {
+export function savedDayRefs(userId, slot, planId, day) {
   try {
     const saved = JSON.parse(localStorage.getItem(keyOf(userId, slot)) || 'null')
     return saved?.planId === planId && saved.day === day ? saved.refs : null
@@ -19,7 +19,7 @@ export function usePlanDayRefs(userId, planId, day, slot = 'next') {
   const [state, setState] = useState({ key: null, refs: null })
   useEffect(() => {
     if (!key) return
-    const saved = read(userId, slot, planId, day)
+    const saved = savedDayRefs(userId, slot, planId, day)
     setState({ key, refs: saved })
     if (saved) return
     let on = true
