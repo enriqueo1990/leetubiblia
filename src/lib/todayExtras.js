@@ -3,12 +3,13 @@ import { useAuth } from './auth.jsx'
 import { usePreferences } from './preferences.jsx'
 import { loadGroupReadings, loadSecondReading } from './offlineReadings.js'
 import { planName } from './planLabels.js'
-import { secondPlanOf } from './secondPlan.js'
+import { isOnline } from './offline.js'
+import { isPlanFinished, secondPlanOf } from './secondPlan.js'
 import { activeMaterials, loadMaterialContent } from './materials.js'
 import { buildExtraRows } from './todayExtrasRows.js'
 
 export function useTodayExtras() {
-  const { user, profile } = useAuth()
+  const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const [groupReadings, setGroupReadings] = useState(null)
   // Si falla una carga NO se disfraza de "no hay lecturas": se expone `error` y un
@@ -66,6 +67,13 @@ export function useTodayExtras() {
     }
   }, [uid, secondId, attempt])
 
+  // Ya lo terminó (otro día): deja libre el lugar. El mismo día sigue a la vista, por si
+  // hay que desmarcar, pero ya se puede elegir otro (`secondFinished`).
+  const secondOver = Boolean(second && second.planId === secondId && second.day == null)
+  useEffect(() => {
+    if (secondOver && isOnline()) updateProfile({ second_plan_id: null })
+  }, [secondOver, updateProfile])
+
   const activeKey = materials.map((m) => m.slug).join(',')
   useEffect(() => {
     let on = true
@@ -119,6 +127,7 @@ export function useTodayExtras() {
     pendingCount: rows.filter((r) => r.pending).length,
     error: groupsFailed || materialsFailed || secondFailed,
     groupsFailed,
+    secondFinished: Boolean(second && isPlanFinished(second.map, second.totalDays)),
     retry: () => setAttempt((n) => n + 1),
   }
 }

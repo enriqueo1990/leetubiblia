@@ -12,6 +12,8 @@ export function secondPlanOf(profile) {
   return id && id !== profile.active_plan_id ? id : null
 }
 
+export const isPlanFinished = (map, duration) => firstUnreadDay(map, duration) > duration
+
 // Qué día toca: el más alto marcado hoy (queda ahí, hecho, hasta mañana) o el
 // próximo sin leer. `day` null: terminado.
 export function secondPlanDay(map, duration, todayISO) {

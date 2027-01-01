@@ -43,7 +43,9 @@ export default function GroupOnCover({ greeting, name, empty }) {
   // Con la tapa ya elegida no se vuelve al esqueleto (sumar una lectura recarga la lista).
   if (extras.loading && !featured) return <SkeletonHoy />
   if (!featured) {
-    if (!extras.groupsFailed) return <NotFollowing greeting={greeting} empty={empty} onFollowed={extras.retry} />
+    if (!extras.groupsFailed || extras.rows.length > 0) {
+      return <NotFollowing greeting={greeting} empty={empty} extras={extras} />
+    }
     return (
       <div className="pt-2">
         <h1 className="sr-only">{t('nav.hoy')}</h1>
@@ -98,8 +100,9 @@ function Head({ greeting, className = '' }) {
 }
 
 // Está en un grupo que lee, pero no se sumó a la lectura: se le ofrece acá mismo, en vez
-// de decirle que se una a un grupo. Si no hay ninguno (o no se pudo saber), `empty`.
-function NotFollowing({ greeting, empty, onFollowed }) {
+// de decirle que se una a un grupo. Las lecturas que eligió de la Biblioteca se ven
+// siempre; `empty`, solo si no hay nada para leer.
+function NotFollowing({ greeting, empty, extras }) {
   const { t, locale } = usePreferences()
   const { user } = useAuth()
   const [reading, setReading] = useState(undefined) // undefined = buscando
@@ -122,7 +125,7 @@ function NotFollowing({ greeting, empty, onFollowed }) {
     setFailed(false)
     try {
       await followGroupPlan(reading.groupId, true)
-      onFollowed()
+      extras.retry()
     } catch {
       setFailed(true)
       setSaving(false)
@@ -130,6 +133,7 @@ function NotFollowing({ greeting, empty, onFollowed }) {
   }
 
   if (reading === undefined) return <SkeletonHoy />
+  const hasRows = extras.rows.length > 0 || extras.error
   return (
     <div className="content-in pt-2">
       <h1 className="sr-only">{t('nav.hoy')}</h1>
@@ -147,7 +151,13 @@ function NotFollowing({ greeting, empty, onFollowed }) {
           </Link>
         </section>
       ) : (
-        empty
+        !hasRows && empty
+      )}
+      {hasRows && <TodayExtrasList extras={extras} title={reading ? undefined : t('hoy.toRead')} />}
+      {hasRows && !reading && (
+        <Link to="/planes" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
+          {t('hoy.addPersonalPlan')} ›
+        </Link>
       )}
     </div>
   )

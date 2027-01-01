@@ -184,7 +184,11 @@ function Reader({ slug }) {
   const markedAt = useRef(-Infinity) // cuándo se marcó, para ignorar el doble toque
   const [savedHere, setSavedHere] = useState(false) // el último avance espera señal
   const pageRef = useRef(null)
-  const place = useReadingPlace({ root: pageRef, uid: user?.id, slug, n, on: n > 0 && !pick && !marked })
+  // Solo se recuerda el lugar de la lectura en curso: mirar otra no lo pisa.
+  const size = content?.total ?? 0
+  const current = calendar ? today : Math.min(pos, size)
+  const closing = !calendar && pos > size && marked?.at === n
+  const place = useReadingPlace({ root: pageRef, uid: user?.id, slug, n, on: n > 0 && n === current && !pick && !closing })
   const [leaving, setLeaving] = useState(false) // esperando el guardado para seguir
   const doneRef = useRef(null) // la tarjeta «Listo por hoy»
   const markRef = useRef(null) // el botón «Marcar como leído»
@@ -256,14 +260,11 @@ function Reader({ slug }) {
   // Al cambiar de pregunta, volver arriba: si la anterior era larga y quedaste
   // scrolleado, la ficha nueva se lee desde el título (salto instantáneo, sin
   // animación de scroll — es lectura, no espectáculo).
-  // La primera que se abre vuelve al renglón donde se dejó.
-  const opened = useRef(false)
+  // La lectura en curso vuelve al renglón donde se dejó, también después de mirar otra.
   const { restore } = place
   useEffect(() => {
     if (n == null) return
-    const first = !opened.current
-    opened.current = true
-    if (!(first && restore())) window.scrollTo(0, 0)
+    if (!restore()) window.scrollTo(0, 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n])
 
@@ -425,6 +426,7 @@ function Reader({ slug }) {
   }
 
   function restart() {
+    place.forget()
     setMarked(null)
     setN(hasIntro ? 0 : 1) // volver a empezar = volver a la portada
     persist({ type: 'restart', slug }, { pos: 1, readOn: null }, { n, marked: null })
@@ -1052,7 +1054,7 @@ function Reader({ slug }) {
       </div>}
 
       {/* Volvió al renglón donde había dejado: se dice, y se puede ir al principio. */}
-      {place.resumed && !marked && (
+      {place.resumed && !showDone && (
         <div className="moment-in-now pointer-events-none fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-8">
           <div role="status" className="pointer-events-auto flex items-center gap-1 rounded-full bg-surface pl-5 pr-2" style={{ boxShadow: 'var(--shadow-overlay)' }}>
             <span className="text-body text-ink">{t('materialReader.resumed')}</span>
@@ -1100,6 +1102,9 @@ function Reader({ slug }) {
           current={n}
           numberOf={calendar ? (e) => calendarDayOfMonth(e.number) : undefined}
           onPick={(num) => {
+            // Con la obra recién terminada, elegir una lectura deja el cierre y la abre.
+            if (finished) setMarked(null)
+            if (num === n) window.scrollTo(0, 0)
             setN(num)
             setIndexOpen(false)
           }}

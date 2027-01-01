@@ -3,9 +3,11 @@
 // esto la persona vuelve a la bienvenida, y pedir otro código invalida el que ya
 // tenía. Se guarda al enviar el código y se descarta al verificar, al tocar «usá
 // otro correo», al volver al formulario y al cerrar sesión (sessionFlags.js).
-// Mismo patrón que lib/pendingPlan.js; vence a los 15 minutos.
+// `invite`: el código del grupo que invitó, para no perderlo si la app se reabre por la
+// dirección principal. Mismo patrón que lib/pendingPlan.js; vence a la hora, lo que dura
+// el código según el correo.
 const KEY = 'ltb.pendingCode'
-export const PENDING_CODE_TTL = 15 * 60 * 1000
+export const PENDING_CODE_TTL = 60 * 60 * 1000
 
 const defaultStore = () => (typeof localStorage === 'undefined' ? null : localStorage)
 
@@ -20,16 +22,16 @@ export function readPendingCode(store = defaultStore(), now = Date.now()) {
       store.removeItem(KEY)
       return null
     }
-    return { email: p.email, mode: p.mode, sentAt: p.sentAt }
+    return { email: p.email, mode: p.mode, sentAt: p.sentAt, ...(typeof p.invite === 'string' && p.invite ? { invite: p.invite } : {}) }
   } catch {
     return null
   }
 }
 
-export function savePendingCode({ email, mode }, store = defaultStore(), now = Date.now()) {
+export function savePendingCode({ email, mode, invite }, store = defaultStore(), now = Date.now()) {
   if (!store) return
   try {
-    store.setItem(KEY, JSON.stringify({ email, mode, sentAt: now }))
+    store.setItem(KEY, JSON.stringify({ email, mode, sentAt: now, ...(invite ? { invite } : {}) }))
   } catch {
     /* no crítico: sin esto solo se pierde la recuperación tras recargar */
   }

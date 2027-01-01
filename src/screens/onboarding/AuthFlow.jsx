@@ -70,6 +70,12 @@ export default function AuthFlow() {
   // Si la app se recargó mientras la persona buscaba el código en Mail, se
   // reabre en el paso del código (ver lib/pendingCode.js).
   const [restored] = useState(() => readPendingCode())
+  // Venía de una invitación y la app se reabrió por la dirección principal: se vuelve a
+  // la del grupo, que es la que lo suma al entrar.
+  useEffect(() => {
+    if (restored?.invite && !inviteCode) navigate(`/join?code=${encodeURIComponent(restored.invite)}`, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Quien viene de una landing ya decidió empezar: se saltea la bienvenida genérica
   // y va al siguiente paso útil (en iPhone, instalar primero; si no, los planes).
   const [firstStep] = useState(() =>
@@ -183,7 +189,7 @@ export default function AuthFlow() {
       return
     }
     if (mode === 'signup') recordFunnel('ob_code_sent', { invite: Boolean(invite) })
-    savePendingCode({ email: email.trim(), mode })
+    savePendingCode({ email: email.trim(), mode, invite: inviteCode })
     setCode('')
     setCooldown(RESEND_COOLDOWN)
     setResent(resend)

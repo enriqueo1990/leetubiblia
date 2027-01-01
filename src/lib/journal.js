@@ -29,3 +29,14 @@ export function withPendingNotes(rows, pending, reading = null) {
   })
   return [...own, ...merged].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 }
+
+// La copia sin conexión, con una nota recién guardada o borrada: si no, sin señal
+// aparecía el texto de antes y al corregirlo se pisaba lo nuevo.
+export const withSavedNote = (rows, note, reading = null) =>
+  withPendingNotes(rows, [note], reading).map((r) => {
+    const row = { ...r }
+    delete row.pending
+    return row
+  })
+export const withoutNote = (rows, { planId, dayNumber, cycle }) =>
+  rows.filter((r) => keyOf(r.plan_id, r.day_number, r.cycle) !== keyOf(planId, dayNumber, cycle))

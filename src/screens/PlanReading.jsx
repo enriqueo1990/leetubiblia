@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { firstUnreadDay, longestStreak, recordPlanCompletion, todayLocalISO } from '../lib/db.js'
+import { firstUnreadDay, longestStreak, recordPlanCompletion, restartPlan, todayLocalISO } from '../lib/db.js'
 import { loadSecondReading, saveDayRead } from '../lib/offlineReadings.js'
-import { isOnline } from '../lib/offline.js'
+import { flushQueue, isOnline } from '../lib/offline.js'
 import { planName } from '../lib/planLabels.js'
-import { secondPlanOf } from '../lib/secondPlan.js'
+import { isPlanFinished, secondPlanOf } from '../lib/secondPlan.js'
+import AddReadingSheet from '../components/AddReadingSheet.jsx'
 import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
@@ -25,6 +26,8 @@ export default function PlanReading() {
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const [added, setAdded] = useState(false) // eligió otra: a Hoy, donde aparece
   const userId = user?.id
   const isSecond = secondPlanOf(profile) === planId
 
@@ -46,7 +49,8 @@ export default function PlanReading() {
   }, [load, userId, isSecond])
 
   // Ya no es el segundo plan (lo cambió en otro lado): su detalle.
-  if (!isSecond) return <Navigate to={`/planes/${planId}`} replace />
+  if (added) return <Navigate to="/" replace />
+  if (!isSecond && !choosing) return <Navigate to={`/planes/${planId}`} replace />
 
   const back = <BackLink to="/" label={t('nav.hoy')} />
   if (error) {
@@ -69,7 +73,7 @@ export default function PlanReading() {
   }
 
   const { plan, map, day, read, refs, totalDays } = data
-  const finished = firstUnreadDay(map, totalDays) > totalDays
+  const finished = isPlanFinished(map, totalDays)
   const next = firstUnreadDay(map, totalDays)
 
   // Optimista pero honesto: cambia ya y, si no se guardó, vuelve atrás y avisa.
@@ -105,6 +109,21 @@ export default function PlanReading() {
     }
   }
 
+  // Volver a leerlo: hoy es el día 1. Lo leído pasa al archivo y sigue contando.
+  async function readAgain() {
+    if (saving) return
+    setSaving(true)
+    setSaveError(false)
+    try {
+      await flushQueue(userId)
+      await restartPlan(planId, { second: true })
+      await load()
+    } catch {
+      setSaveError(true)
+    }
+    setSaving(false)
+  }
+
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col pt-2">
       {back}
@@ -120,7 +139,19 @@ export default function PlanReading() {
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
       )}
-      {finished && <p role="status" className="mt-8 text-body text-ink-soft">{t('planes.secondFinished')}</p>}
+      {finished && (
+        <div className="mt-8">
+          <p role="status" className="text-body text-ink-soft">{t('planes.secondOver')}</p>
+          <button type="button" onClick={() => setChoosing(true)} disabled={saving} className="btn btn-primary mt-4">
+            {t('planes.chooseNext')}
+          </button>
+          <button type="button" onClick={readAgain} disabled={saving} className="text-action mt-1 text-accent-ink">
+            {t('planes.readAgain')}
+          </button>
+          {day == null && saveError && <InlineError message={t('common.saveError')} className="mt-2" />}
+        </div>
+      )}
+      {choosing && <AddReadingSheet secondFinished onClose={() => setChoosing(false)} onAdded={() => setAdded(true)} />}
 
       <div className="flex-1 lg:hidden" />
 

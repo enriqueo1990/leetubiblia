@@ -2,6 +2,8 @@ import { deleteReflection, markRead, unmarkRead, upsertReflection } from './db.j
 import { createNoteQueue } from './noteQueue.js'
 import { createReadingQueue } from './readingQueue.js'
 import { flushShelf, parkedCount } from './shelfQueue.js'
+import { withSavedNote, withoutNote } from './journal.js'
+import { readKept, writeKept } from './keptStore.js'
 import { isPersonalDataClosed, within } from './personalData.js'
 
 // Capa offline para la lectura (documento maestro Tarea 8): el marcado se encola
@@ -66,8 +68,16 @@ const notes = createNoteQueue({
     localStorage.setItem(notesKey(userId), JSON.stringify(list))
   },
   isOnline,
-  send: (userId, n) => upsertReflection(userId, n.planId, n.dayNumber, n.body, n.cycle, n.createdAt),
+  send: async (userId, n) => {
+    await upsertReflection(userId, n.planId, n.dayNumber, n.body, n.cycle, n.createdAt)
+    updateKeptNotes(userId, (rows) => withSavedNote(rows, n, getCachedReading(userId)))
+  },
 })
+// La copia de «Tus notas» sigue a lo que se guarda desde cualquier pantalla.
+function updateKeptNotes(userId, change) {
+  const rows = readKept(userId, 'journal')
+  if (rows) writeKept(userId, 'journal', change(rows))
+}
 const noteRow = (n) => ({ body: n.body, created_at: n.createdAt, pending: true })
 
 // La nota que espera red, con la forma de una fila. null si no hay.
@@ -84,6 +94,7 @@ export async function saveNote(userId, planId, dayNumber, body, cycle = 0, curre
   try {
     const row = await upsertReflection(userId, planId, dayNumber, note.body, cycle, current?.pending ? note.createdAt : undefined)
     notes.discard(userId, note)
+    updateKeptNotes(userId, (rows) => withSavedNote(rows, note, getCachedReading(userId)))
     return row
   } catch (error) {
     if (!error?.isNetworkError) throw error
@@ -97,6 +108,7 @@ export const pendingNotes = (userId) => notes.list(userId)
 export async function removeNote(userId, planId, dayNumber, cycle = 0) {
   await deleteReflection(userId, planId, dayNumber, cycle)
   notes.discard(userId, { planId, dayNumber, cycle })
+  updateKeptNotes(userId, (rows) => withoutNote(rows, { planId, dayNumber, cycle }))
 }
 
 // Lo que todavía no subió, en orden: useReading lo aplica sobre lo que devuelve el

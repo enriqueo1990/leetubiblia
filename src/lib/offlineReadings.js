@@ -4,25 +4,7 @@
 import { fetchGroupReadings, fetchSecondReading, markRead, todayLocalISO, unmarkRead } from './db.js'
 import { discardPending, enqueue, flushQueue, isOnline, pendingOps, trackWrite } from './offline.js'
 import { groupReadingsFrom, secondReadingFrom, withMark } from './keptReadings.js'
-import { isPersonalDataClosed } from './personalData.js'
-
-const keyOf = (userId, what) => `ltb.kept.${what}.${userId}`
-
-export function readKept(userId, what) {
-  try {
-    return JSON.parse(localStorage.getItem(keyOf(userId, what)) || 'null')
-  } catch {
-    return null
-  }
-}
-function writeKept(userId, what, value) {
-  if (isPersonalDataClosed(userId)) return
-  try {
-    localStorage.setItem(keyOf(userId, what), JSON.stringify(value))
-  } catch {
-    /* cuota llena: se pierde solo la copia sin conexión */
-  }
-}
+import { readKept, writeKept } from './keptStore.js'
 
 // Con señal, lo del servidor (y queda guardado); sin señal, o si tarda demasiado, la
 // última copia. Sin copia, falla como siempre.

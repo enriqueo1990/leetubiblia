@@ -37,7 +37,8 @@ export default function TodayExtras({ offerAdd = true, bare = false }) {
 // La lista sola, para quien ya cargó las lecturas (GroupOnCover).
 // `offerAdd`: false mientras otra tarjeta de Hoy ya ofrece sumar (año nuevo).
 // `bare`: solo las filas, sin encabezado ni portadas (con el día ya cerrado).
-export function TodayExtrasList({ extras, offerAdd = true, bare = false }) {
+// `title`: otro encabezado, cuando no hay una lectura principal arriba.
+export function TodayExtrasList({ extras, offerAdd = true, bare = false, title }) {
   const { t } = usePreferences()
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState('')
@@ -45,10 +46,10 @@ export function TodayExtrasList({ extras, offerAdd = true, bare = false }) {
   return (
     <>
       <p role="status" className="sr-only">{added && t('addReading.added', { name: added })}</p>
-      <ExtrasBody extras={extras} offerAdd={offerAdd} bare={bare} onAdd={() => setAdding(true)} />
+      <ExtrasBody extras={extras} offerAdd={offerAdd} bare={bare} title={title} onAdd={() => setAdding(true)} />
       {adding && (
         <Suspense fallback={null}>
-          <AddReadingSheet onClose={() => setAdding(false)} onAdded={setAdded} />
+          <AddReadingSheet onClose={() => setAdding(false)} onAdded={setAdded} secondFinished={extras.secondFinished} />
         </Suspense>
       )}
     </>
@@ -68,8 +69,9 @@ function AddRow({ onAdd }) {
   )
 }
 
-function ExtrasBody({ extras, offerAdd, bare, onAdd }) {
+function ExtrasBody({ extras, offerAdd, bare, onAdd, title }) {
   const { t } = usePreferences()
+  const heading = title ?? t('hoy.alsoToday')
   const { user } = useAuth()
   const { loading, profile, rows, error, retry } = extras
   // La tarjeta de la Biblioteca (para quien no tiene materiales): "Ahora no" la
@@ -99,7 +101,7 @@ function ExtrasBody({ extras, offerAdd, bare, onAdd }) {
     if (expected === 0) return null
     return (
       <div className={bare ? '' : 'mt-8'} aria-hidden="true">
-        {!bare && <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>}
+        {!bare && <h2 className="day-title min-h-11">{heading}</h2>}
         <div className="day-list animate-pulse">
           {Array.from({ length: expected }, (_, i) => (
             <div key={i} className="day-row min-h-[56px] justify-between">
@@ -134,7 +136,7 @@ function ExtrasBody({ extras, offerAdd, bare, onAdd }) {
     // No ofrecer la pista de materiales a quien quizá sí tiene lecturas: avisar.
     return (
       <div className="mt-8">
-        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+        <h2 className="day-title min-h-11">{heading}</h2>
         {errorBlock}
       </div>
     )
@@ -182,7 +184,7 @@ function ExtrasBody({ extras, offerAdd, bare, onAdd }) {
   return (
     <div className="mt-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+        <h2 className="day-title min-h-11">{heading}</h2>
         <Link to="/materiales" state={{ from }} className="-mr-1 flex min-h-11 items-center gap-1 px-1 text-meta font-semibold text-accent-ink">
           {t('library.title')} <span aria-hidden="true">›</span>
         </Link>

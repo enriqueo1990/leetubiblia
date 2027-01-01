@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { getPlans } from '../lib/db.js'
 import { loadSecondReading } from '../lib/offlineReadings.js'
-import { canAddSecondPlan, suggestedSecondPlans } from '../lib/secondPlan.js'
+import { canAddSecondPlan, suggestedSecondPlans, secondPlanOf } from '../lib/secondPlan.js'
 import { suggestedMaterials } from '../lib/libraryOffer.js'
 import { getMaterial } from '../lib/materials.js'
 import { saveShelf } from '../lib/shelfQueue.js'
@@ -20,13 +20,15 @@ import { SkeletonRows } from './Skeleton.jsx'
 // «Sumar otra lectura»: pocas opciones, de la Biblia y de la Biblioteca, y cada una se
 // suma con un toque sin salir de Hoy. El catálogo entero queda a un enlace.
 // `onAdded(name)` corre con la hoja ya cerrada.
-export default function AddReadingSheet({ onClose, onAdded }) {
+// `secondFinished`: el segundo plan ya se terminó, así que su lugar está libre.
+export default function AddReadingSheet({ onClose, onAdded, secondFinished = false }) {
   const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const navigate = useNavigate()
   const [closeRef, close, isClosing] = useSheetCloseRef()
   // Lo ofrecido se fija al abrir: la fila elegida no desaparece bajo el dedo.
-  const [withPlans] = useState(() => canAddSecondPlan(profile))
+  const [withPlans] = useState(() => secondFinished || canAddSecondPlan(profile))
+  const [doneId] = useState(() => secondPlanOf(profile))
   const [materials] = useState(() => suggestedMaterials(profile, 4).map(getMaterial))
   const [plans, setPlans] = useState(null)
   const [plansFailed, setPlansFailed] = useState(false)
@@ -37,9 +39,9 @@ export default function AddReadingSheet({ onClose, onAdded }) {
   const loadPlans = useCallback(() => {
     setPlansFailed(false)
     getPlans()
-      .then((all) => setPlans(suggestedSecondPlans(all, profile?.active_plan_id)))
+      .then((all) => setPlans(suggestedSecondPlans(all.filter((p) => p.id !== doneId), profile?.active_plan_id)))
       .catch(() => setPlansFailed(true))
-  }, [profile?.active_plan_id])
+  }, [profile?.active_plan_id, doneId])
   useEffect(() => {
     if (withPlans) loadPlans()
   }, [withPlans, loadPlans])

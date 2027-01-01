@@ -430,7 +430,6 @@
   "planes.makeMain": "Tornar meu plano principal",
   "planes.dropSecond": "Parar de ler por enquanto",
   "planes.secondHelp": "Aparece em Hoje, abaixo da sua leitura. Se um dia não der, ele espera você no mesmo lugar.",
-  "planes.secondFinished": "Você terminou este plano. Pode somar outro quando quiser.",
   "planes.readDay": "Ler o dia {day}",
   "planes.openReading": "Ver a leitura",
   "lecturas.secondPlan": "Segundo plano",

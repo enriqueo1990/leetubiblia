@@ -18,10 +18,10 @@ function fakeStore(initial = {}) {
 }
 const NOW = Date.UTC(2026, 10, 6)
 
-test('guarda correo y modo, y los recupera dentro de los 15 minutos', () => {
+test('guarda correo y modo, y los recupera dentro de la hora', () => {
   const s = fakeStore()
   savePendingCode({ email: 'a@b.co', mode: 'signup' }, s, NOW)
-  assert.deepEqual(readPendingCode(s, NOW + 5 * 60 * 1000), { email: 'a@b.co', mode: 'signup', sentAt: NOW })
+  assert.deepEqual(readPendingCode(s, NOW + 50 * 60 * 1000), { email: 'a@b.co', mode: 'signup', sentAt: NOW })
 })
 
 test('vence a los 15 minutos y se descarta', () => {
@@ -45,4 +45,10 @@ test('clearPendingCode y cerrar sesión lo borran', () => {
   savePendingCode({ email: 'a@b.co', mode: 'signup' }, s, NOW)
   clearSessionFlags('u', s)
   assert.equal(readPendingCode(s, NOW), null)
+})
+
+test('recuerda el grupo que invitó', () => {
+  const s = fakeStore()
+  savePendingCode({ email: 'a@b.co', mode: 'signup', invite: 'ABC123' }, s, NOW)
+  assert.equal(readPendingCode(s, NOW).invite, 'ABC123')
 })

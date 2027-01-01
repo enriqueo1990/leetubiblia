@@ -454,7 +454,6 @@
   "planes.makeMain": "Hacerlo mi plan principal",
   "planes.dropSecond": "Dejar de leerlo por ahora",
   "planes.secondHelp": "Aparece en Hoy, debajo de tu lectura. Si un día no llegás, te espera en el mismo lugar.",
-  "planes.secondFinished": "Terminaste este plan. Podés sumar otro cuando quieras.",
   "planes.readDay": "Leer el día {day}",
   "planes.openReading": "Ver la lectura",
   "lecturas.secondPlan": "Segundo plan",
@@ -1185,5 +1184,9 @@
   "materialReader.finishedText": "Queda en tu estante para volver a leerla cuando quieras.",
   "materialReader.chooseNext": "Elegir otra lectura",
   "materialReader.resumed": "Seguís donde quedaste",
-  "materialReader.toStart": "Ir al principio"
+  "materialReader.toStart": "Ir al principio",
+  "hoy.toRead": "Para leer hoy",
+  "planes.secondOver": "Terminaste este plan. ¿Qué querés leer ahora?",
+  "planes.chooseNext": "Elegir otra lectura",
+  "planes.readAgain": "Volver a leerlo"
 }

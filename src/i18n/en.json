@@ -430,7 +430,6 @@
   "planes.makeMain": "Make it my main plan",
   "planes.dropSecond": "Stop reading it for now",
   "planes.secondHelp": "It shows up in Today, below your reading. If you miss a day, it waits for you in the same place.",
-  "planes.secondFinished": "You finished this plan. You can add another whenever you like.",
   "planes.readDay": "Read day {day}",
   "planes.openReading": "See the reading",
   "lecturas.secondPlan": "Second plan",

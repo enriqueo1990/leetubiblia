@@ -372,6 +372,8 @@ export default function PlanDetail() {
     ? !r.planFinished && (r.completedCount > 0 || dayNumberFor(profile.plan_start_date) > 1)
     : readCount > 0 && !finished
   const canRestart = canPair && Boolean(user) && !fromGroup && started
+  // Terminado: la acción es volver a leerlo (en el activo lo ofrece Hoy, con su festejo).
+  const again = canPair && Boolean(user) && !fromGroup && finished && !isActive && pickedDay == null
 
   // Desde la tarjeta de año nuevo de Hoy: la pregunta se abre sola, una vez.
   const asked = useRef(false)
@@ -446,12 +448,12 @@ export default function PlanDetail() {
       {plan && (
         <button
           type="button"
-          onClick={() => (isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
+          onClick={() => (again ? askRestart() : isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
           disabled={saving || checking}
           aria-busy={saving || checking}
           className={`btn btn-start mt-6 ${isActive ? 'btn-tint' : 'btn-primary'}`}
         >
-          {isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
+          {again ? t('planes.readAgain') : isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
             ? t('planes.activating')
             : nextDay && pickedDay == null
               ? t('planes.resumeAt', { day: nextDay })
@@ -481,7 +483,7 @@ export default function PlanDetail() {
           {readCount > 0 ? t('planes.pickAnotherDay') : t('resume.alreadyReadingQ')}
         </button>
       )}
-      {canRestart && !isSecond && !isActive && (
+      {canRestart && !isSecond && !isActive && !again && (
         <button type="button" onClick={askRestart} disabled={saving} className="text-action mt-1 text-ink-soft">
           {t('planes.restart')}
         </button>

@@ -248,7 +248,6 @@ export default function Diario() {
           }}
           onDelete={async () => {
             await removeNote(user.id, sheet.plan_id, sheet.day_number, sheet.cycle ?? 0)
-            keepFirstPage(user.id).catch(() => {}) // que la copia sin conexión tampoco la tenga
             setEntries((list) => list.filter((x) => x.id !== sheet.id))
           }}
         />
