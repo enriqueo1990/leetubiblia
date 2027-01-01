@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { firstUnreadDay, getSecondReading, longestStreak, markRead, recordPlanCompletion, todayLocalISO, unmarkRead } from '../lib/db.js'
@@ -9,6 +9,7 @@ import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
 import InlineError from '../components/InlineError.jsx'
+import ReadingHead from '../components/ReadingHead.jsx'
 import { SkeletonPassages } from '../components/Skeleton.jsx'
 
 // La lectura del segundo plan, con la misma anatomía que la del grupo (GroupReading):
@@ -105,21 +106,15 @@ export default function PlanReading() {
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col pt-2">
       {back}
-      <h1 className="sr-only">{planName(t, plan)}</h1>
-      <Link
+      <ReadingHead
         to={`/planes/${planId}`}
         state={{ from: { to: `/planes/${planId}/lectura`, label: planName(t, plan) } }}
-        className="mt-3 flex min-h-11 w-fit min-w-0 items-center gap-1.5 text-meta font-medium text-ink-soft"
-      >
-        <span className="line-clamp-2 tabular-nums">
-          {planName(t, plan)}
-          {day != null && ` · ${t('lecturas.planMeta', { day, total: totalDays })}`}
-        </span>
-        <span aria-hidden="true">›</span>
-      </Link>
+        title={planName(t, plan)}
+        sub={day != null ? t('lecturas.planMeta', { day, total: totalDays }) : null}
+      />
 
       {day != null && (
-        <div className="mt-6">
+        <div className="mt-9">
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
       )}

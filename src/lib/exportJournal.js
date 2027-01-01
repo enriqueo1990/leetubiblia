@@ -1,4 +1,4 @@
-// Exporta el diario "Mi camino" completo como archivo de texto plano.
+// Exporta «Tus notas» completas como archivo de texto plano.
 // Las reflexiones son del usuario: tienen que poder salir de la app en un
 // formato que se abra en cualquier lado, sin depender de nosotros.
 import { getReflectionJournal, localDateISO, todayLocalISO } from './db.js'
@@ -29,7 +29,7 @@ function buildJournalText(entries, { t, locale }) {
       fmtISODate(iso, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     )
   const lines = [
-    `${t('progreso.view.camino')} — Lee Tu Biblia`,
+    `${t('progreso.notes')} — Lee Tu Biblia`,
     `${t('exportJournal.entries', { count: entries.length })} · ${t('exportJournal.exportedOn', {
       date: fmtISODate(todayLocalISO(), locale, { day: 'numeric', month: 'long', year: 'numeric' }),
     })}`,
@@ -55,7 +55,7 @@ export async function exportJournal(userId, { t, locale }) {
   if (entries.length === 0) return 'empty'
 
   const text = buildJournalText(entries, { t, locale })
-  const filename = `mi-camino-${todayLocalISO()}.txt`
+  const filename = `mis-notas-${todayLocalISO()}.txt`
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
   const file = new File([blob], filename, { type: 'text/plain' })
 

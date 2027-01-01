@@ -17,31 +17,31 @@
      las tarjetas blancas y los grises tirando a tierra. La Palabra es viva: la
      app tiene que verse fresca, no como un archivo antiguo. La calidez la ponen
      el resplandor del día y las portadas, no un tinte sepia en todo. */
-  --bg-app: #FAF8F4;
+  --bg-app: #F6F8FB;
   --surface: #FFFFFF;
-  --surface-alt: #F6F3EE;
-  --segment-track: #EFEBE4;
+  --surface-alt: #EEF2F7;
+  --segment-track: #E4EAF2;
   --segment-active: #FFFFFF;
-  --text-primary: #1F1B16;
+  --text-primary: #14202E;
   /* text-soft: ~6,5:1 sobre --bg-app (WCAG AA amplio en texto chico) */
-  --text-soft: #5C564D;
-  --hairline: #E4DED5;
+  --text-soft: #526073;
+  --hairline: #D9E1EB;
   /* Los divisores pueden ser sutiles; los límites de controles necesitan 3:1. */
-  --control-border: #8A8378;
-  --placeholder: #756E64; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
-  --faint: #B9B2A7;
-  --faint-2: #DAD3C8;
-  --scrim: rgba(31, 27, 22, 0.32);
-  /* Mismo tono que --bg-app: en reposo el cristal es invisible de verdad; solo
+  --control-border: #748399;
+  --placeholder: #5F6E83; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
+  --faint: #AEBAC9;
+  --faint-2: #CFD8E3;
+  --scrim: rgba(16, 27, 42, 0.36);
+  /* Mismo tono que --bg-app: #F6F8FB; solo
      se nota cuando hay contenido deslizándose debajo (blur). */
-  --tabbar-bg: rgba(250, 248, 244, 0.82);
+  --tabbar-bg: rgba(246, 248, 251, 0.84);
   /* danger claro #C23B32: 4,99:1 sobre el papel y 5,3:1 sobre blanco (AA en 13 px). */
-  --danger: #C23B32;
+  --danger: #BF362D;
   --on-danger: #FFFFFF;
 
   /* Elevación — única escala de sombras de la app (card y overlays: sheet/dialog).
      Grises NEUTROS (la dirección Cielo no usa marrón ni siquiera en las sombras).
-     En oscuro la sombra negra desaparece sobre #131517: la separación la da un
+     En oscuro la sombra negra desaparece sobre #10171F: la separación la da un
      filete claro sutil (ver bloques de modo oscuro). */
   --shadow-card: 0 1px 2px rgba(28, 28, 30, 0.05), 0 6px 20px rgba(28, 28, 30, 0.06);
   --shadow-overlay: 0 10px 40px rgba(28, 28, 30, 0.22);
@@ -105,27 +105,25 @@
 }
 
 /* ---- Neutros: modo oscuro — "noche" ----
-   Gris muy oscuro, neutro y apenas frío, en vez del negro puro de iOS y del
-   marrón de antes: la noche no es sepia. La calidez la pone el resplandor del
-   día (ámbar) sobre este fondo, como una lámpara. */
+   Azul muy oscuro, de la misma familia que los neutros del día (refresh 2027-01). */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --bg-app: #131517;
-    --surface: #1C1F22;
-    --surface-alt: #262A2E;
-    --segment-track: #262A2E;
-    --segment-active: #353A40;
-    --text-primary: #F1F1EE;
-    --text-soft: #A4A8AD;
-    --hairline: #2C3136;
-    --control-border: #70767C; /* 3,15:1 sobre surface-alt (antes 2,9) */
-    --placeholder: #8C9197; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
-    --faint: #363B41;
-    --faint-2: #565C63;
+    --bg-app: #10171F;
+    --surface: #1A2430;
+    --surface-alt: #243040;
+    --segment-track: #243040;
+    --segment-active: #35445A;
+    --text-primary: #EFF3F8;
+    --text-soft: #A9B6C6;
+    --hairline: #283443;
+    --control-border: #73849A; /* 3,15:1 sobre surface-alt (antes 2,9) */
+    --placeholder: #8E9CAE; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
+    --faint: #35424F;
+    --faint-2: #536274;
     --scrim: rgba(0, 0, 0, 0.6);
-    --tabbar-bg: rgba(19, 21, 23, 0.72);
-    --danger: #FF6B5E;
-    --on-danger: var(--bg-app); /* texto sobre el botón de peligro: #131517 = 6,55:1 */
+    --tabbar-bg: rgba(16, 23, 31, 0.78);
+    --danger: #FF7A6E;
+    --on-danger: var(--bg-app); /* texto sobre el botón de peligro: #10171F = 6,55:1 */
 
     --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
     --shadow-overlay: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 40px rgba(0, 0, 0, 0.8);
@@ -146,21 +144,21 @@
 
 /* Override manual a oscuro (gana sobre prefers-color-scheme) */
 :root.dark {
-  --bg-app: #131517;
-  --surface: #1C1F22;
-  --surface-alt: #262A2E;
-  --segment-track: #262A2E;
-  --segment-active: #353A40;
-  --text-primary: #F1F1EE;
-  --text-soft: #A4A8AD;
-  --hairline: #2C3136;
-  --control-border: #70767C; /* 3,15:1 sobre surface-alt (antes 2,9) */
-  --placeholder: #8C9197; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
-  --faint: #363B41;
-  --faint-2: #565C63;
+  --bg-app: #10171F;
+  --surface: #1A2430;
+  --surface-alt: #243040;
+  --segment-track: #243040;
+  --segment-active: #35445A;
+  --text-primary: #EFF3F8;
+  --text-soft: #A9B6C6;
+  --hairline: #283443;
+  --control-border: #73849A; /* 3,15:1 sobre surface-alt (antes 2,9) */
+  --placeholder: #8E9CAE; /* 4,5:1 sobre bg-app, surface y surface-alt (antes 3,4) */
+  --faint: #35424F;
+  --faint-2: #536274;
   --scrim: rgba(0, 0, 0, 0.6);
-  --tabbar-bg: rgba(19, 21, 23, 0.72);
-  --danger: #FF6B5E;
+  --tabbar-bg: rgba(16, 23, 31, 0.78);
+  --danger: #FF7A6E;
   --on-danger: var(--bg-app);
 
   --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);

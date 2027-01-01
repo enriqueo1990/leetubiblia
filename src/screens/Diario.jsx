@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtWeekdayDayMonth, fmtDate, fmtISODate, capitalize } from '../i18n/dates.js'
@@ -13,16 +13,19 @@ import {
 import { passageLine } from '../lib/passageLine.js'
 import { mergePage, nextPage } from '../lib/loadMore.js'
 import { planName } from '../lib/planLabels.js'
+import { exportJournal } from '../lib/exportJournal.js'
+import BackLink from '../components/BackLink.jsx'
+import InlineError from '../components/InlineError.jsx'
 import { SkeletonCards } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
-import EmptyState from '../components/EmptyState.jsx'
 import ReflectionSheet from '../components/ReflectionSheet.jsx'
 import { PencilIcon } from '../components/icons.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
+import { ROWS } from '../components/rowStyles.js'
 
-// "Mi camino" — diario de reflexiones del usuario (Feature 1). Se renderiza dentro
-// de Progreso (segmento "Mi camino"). Un diario: por mes, las palabras
-// y debajo los pasajes que se leyeron. Las notas de hoy se editan/borran; las
+// «Tus notas» — lo que fuiste anotando al terminar de leer (/progreso?vista=camino).
+// Un cuaderno: por mes, tus palabras y debajo los pasajes que se leyeron. «Descargar»
+// se las lleva en un archivo de texto. Las notas de hoy se editan/borran; las
 // pasadas quedan selladas (solo lectura). Cross-plan, más recientes primero.
 const PAGE = 30
 
@@ -40,6 +43,27 @@ export default function Diario() {
   const run = useRef(0)
   const paging = useRef(false)
   const [sheet, setSheet] = useState(null) // entrada en edición/lectura | null
+
+  // Comparte la dirección con Progreso (?vista=), así que sube sola al entrar.
+  const navType = useNavigationType()
+  useLayoutEffect(() => {
+    if (navType !== 'POP') window.scrollTo(0, 0)
+  }, [navType])
+
+  const [exporting, setExporting] = useState(false)
+  const [exportNote, setExportNote] = useState(null) // null | 'downloaded' | 'error'
+  async function download() {
+    if (exporting || !user) return
+    setExporting(true)
+    setExportNote(null)
+    try {
+      if ((await exportJournal(user.id, { t, locale })) === 'downloaded') setExportNote('downloaded')
+    } catch {
+      setExportNote('error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const load = useCallback(async () => {
     if (!user) return
@@ -84,29 +108,41 @@ export default function Diario() {
   const today = todayLocalISO()
   const isEditable = (e) => localDateISO(e.created_at) === today
 
-  if (entries === null && !error) {
-    return (
-      <div className="mt-5 lg:max-w-content">
-        <SkeletonCards count={3} />
+  const head = (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <BackLink to="/progreso" label={t('nav.progreso')} />
+        {entries?.length > 0 && (
+          <button type="button" onClick={download} disabled={exporting} aria-busy={exporting} className="min-h-11 text-body font-semibold text-accent-ink disabled:opacity-50">
+            {t(exporting ? 'ajustes.exporting' : 'progreso.download')}
+          </button>
+        )}
       </div>
-    )
-  }
+      <h1 className="mt-3 text-screen font-bold text-ink">{t('progreso.notes')}</h1>
+      {exportNote === 'downloaded' && <p role="status" className="mt-2 text-body text-ink-soft">{t('ajustes.exportDownloaded')}</p>}
+      <InlineError message={exportNote === 'error' ? t('ajustes.exportError') : null} className="mt-2" />
+    </>
+  )
 
-  if (error) {
-    return <RetryError message={t('diario.loadError')} onRetry={load} />
-  }
-
-  if (entries.length === 0) {
+  if (error || entries === null || entries.length === 0) {
     return (
-      <EmptyState
-        icon="✦"
-        title={t('diario.empty.title')}
-        text={t('diario.empty.text')}
-      >
-        <Link to="/" className="btn btn-secondary mx-auto block max-w-xs">
-          {t('diario.empty.cta')}
-        </Link>
-      </EmptyState>
+      <div className="pt-2">
+        {head}
+        {error ? (
+          <RetryError message={t('diario.loadError')} onRetry={load} />
+        ) : entries === null ? (
+          <div className="mt-6">
+            <SkeletonCards count={3} />
+          </div>
+        ) : (
+          <>
+            <p className="mt-3 text-row leading-relaxed text-ink-soft">{t('diario.empty.text')}</p>
+            <Link to="/" className="btn btn-start btn-primary mt-6 block">
+              {t('diario.empty.cta')}
+            </Link>
+          </>
+        )}
+      </div>
     )
   }
 
@@ -121,26 +157,26 @@ export default function Diario() {
     fmtISODate(`${key}-01`, locale, { month: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })
 
   return (
-    // En escritorio Progreso es ancha (grilla); las notas se leen en renglones de ~600 px.
-    <div className="mt-6 lg:max-w-content">
+    <div className="pt-2">
+      {head}
       {months.map((m) => (
-        <section key={m.key} className="mb-7">
-          <SectionLabel>{monthLabel(m.key)}</SectionLabel>
-          <ul className="card divide-y divide-hairline">
+        <section key={m.key} className="mt-8">
+          <SectionLabel className="mb-0 first-letter:uppercase">{monthLabel(m.key)}</SectionLabel>
+          <ul className={ROWS}>
             {m.items.map((e) => (
               <li key={e.id}>
-                <button type="button" onClick={() => setSheet(e)} className="w-full px-4 py-4 text-left">
+                <button type="button" onClick={() => setSheet(e)} className="row-main w-full py-5 text-left">
                   {/* Cuándo; tus palabras, y debajo qué leíste: todos los pasajes,
                       cada uno entero (baja de renglón antes que partirse). */}
-                  <span className="block text-label text-ink-soft">
+                  <span className="block text-body text-ink-soft">
                     {capitalize(fmtDate(e.created_at, locale, { weekday: 'short', day: 'numeric' }))}
                   </span>
                   <span
-                    className="mt-1 block whitespace-pre-line break-words text-[1.1875rem] leading-relaxed text-ink"
+                    className="mt-1.5 block whitespace-pre-line break-words text-[1.3125rem] font-medium leading-[1.42] tracking-[-0.01em] text-ink"
                   >
                     {e.body}
                   </span>
-                  <span className="mt-1.5 block text-label leading-snug text-ink-soft">
+                  <span className="mt-2 block text-body font-medium leading-snug text-accent-ink">
                     {(e.refs?.length ? passageLine(e.refs, locale, Infinity).split(' · ') : [t('planes.dayN', { n: e.day_number })]).map((p, i, all) => (
                       <Fragment key={i}>
                         <span className="inline-block">{p}{i < all.length - 1 && ' ·'}</span>{' '}
@@ -148,7 +184,7 @@ export default function Diario() {
                     ))}
                   </span>
                   {isEditable(e) && (
-                    <span className="mt-2 flex items-center gap-1 text-label font-medium text-accent-ink">
+                    <span className="mt-2 flex items-center gap-1.5 text-body font-semibold text-ink-soft">
                       <PencilIcon size={13} />
                       {t('common.edit')}
                     </span>
@@ -181,14 +217,14 @@ export default function Diario() {
           initialBody={sheet.body}
           editable={isEditable(sheet)}
           shareData={{
-            spine: t('progreso.view.camino'),
+            spine: t('progreso.notes'),
             number: fmtISODate(localDateISO(sheet.created_at), locale, { day: 'numeric', month: 'long' }),
             sub: t('share.noteSub', {
               plan: planName(t, { slug: sheet.plan_slug, name: sheet.plan_name }),
               day: sheet.day_number,
             }),
             quote: sheet.body,
-            filename: `mi-camino-${localDateISO(sheet.created_at)}.png`,
+            filename: `mis-notas-${localDateISO(sheet.created_at)}.png`,
           }}
           onClose={() => setSheet(null)}
           // Se actualiza la entrada en el lugar (en vez de recargar): recargar

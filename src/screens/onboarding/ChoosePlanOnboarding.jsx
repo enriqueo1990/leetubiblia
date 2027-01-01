@@ -6,6 +6,7 @@ import { readPendingPlan, clearPendingPlan } from '../../lib/pendingPlan.js'
 import PlanCatalog from '../../components/PlanCatalog.jsx'
 import Preparing from '../../components/Preparing.jsx'
 import { recordFunnel } from '../../lib/diag.js'
+import Step from './Step.jsx'
 
 // Elegir plan de lectura en el onboarding (documento maestro §5.3 / §5.8).
 // Set active_plan_id + plan_start_date = hoy (local). El cambio de plan ya con
@@ -79,12 +80,7 @@ export default function ChoosePlanOnboarding({ onSkip }) {
   if (autoApplying) return <Preparing />
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10">
-      <h1 className="text-screen font-bold tracking-tight text-ink">
-        {t('onboarding.choosePlan.title')}
-      </h1>
-      <p className="mt-2 text-callout text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
-
+    <Step title={t('planes.ask')} sub={t('onboarding.choosePlan.subtitle')}>
       <PlanCatalog
         onStart={(plan, resumeDay) => {
           recordFunnel('ob_plan_chosen', { plan_id: plan.id })
@@ -98,15 +94,9 @@ export default function ChoosePlanOnboarding({ onSkip }) {
         initialResumeDay={pending?.resumeDay ?? null}
       />
 
-      <div className="my-4 flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-hairline" />
-        <span className="text-label text-ink-soft">{t('common.or')}</span>
-        <span className="h-px flex-1 bg-hairline" />
-      </div>
-
       <button
         type="button"
-        className="btn btn-secondary"
+        className="btn btn-secondary mt-5"
         onClick={() => {
           recordFunnel('ob_plan_chosen', { skipped: true })
           onSkip()
@@ -114,9 +104,9 @@ export default function ChoosePlanOnboarding({ onSkip }) {
       >
         {t('onboarding.choosePlan.groupCta')}
       </button>
-      <p className="mt-2 text-center text-label leading-relaxed text-ink-soft">
+      <p className="mt-2 text-center text-body leading-relaxed text-ink-soft">
         {t('onboarding.choosePlan.groupHelp')}
       </p>
-    </div>
+    </Step>
   )
 }

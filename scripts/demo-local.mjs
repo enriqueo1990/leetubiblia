@@ -16,6 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = Number(process.env.PORT || 5185)
 process.env.VITE_SUPABASE_URL = `http://localhost:${PORT}/__base`
 process.env.VITE_SUPABASE_ANON_KEY = 'demo'
+process.env.VITE_DEV_EMAIL = '' // sin el ingreso automático de desarrollo: «Todavía no tiene cuenta» lo necesita
 const { createServer } = await import('vite')
 
 const UID = '00000000-0000-4000-8000-000000000001'
@@ -51,6 +52,21 @@ const readDays = (slug, n, ago) =>
   Array.from({ length: n }, (_, i) => ({ user_id: UID, plan_id: planId(slug), day_number: i + 1, completed_on: day(ago - i), completed_at: stamp(ago - i) }))
 
 const CASES = {
+  bienvenida: {
+    title: 'Todavía no tiene cuenta',
+    text: 'La bienvenida, elegir el primer plan y entrar. Sirve cualquier correo y cualquier código de 6 números.',
+    signedOut: true,
+    profile: () => ({ display_name: null, onboarded_at: null, created_at: stamp(0), reflections_enabled: false }),
+    progress: () => [],
+  },
+  invitacion: {
+    title: 'Le llegó una invitación',
+    text: 'Abre el enlace de un grupo sin tener cuenta. Mismos correo y código de mentira.',
+    signedOut: true,
+    start: '/join?code=DEMO12',
+    profile: () => ({ display_name: null, onboarded_at: null, created_at: stamp(0), reflections_enabled: false }),
+    progress: () => [],
+  },
   nuevo: {
     title: 'Recién empieza',
     text: 'Primer día del plan: cómo elige y suma otra lectura desde Hoy.',
@@ -267,7 +283,19 @@ function rest(method, table, params, body) {
   }
   return list
 }
+const byCode = (code) => db.groups.find((g) => g.invite_code === String(code).trim().toUpperCase())
 const RPC = {
+  peek_group_by_code({ p_code }) {
+    const g = byCode(p_code)
+    return g ? [{ name: g.name, member_count: db.group_members.filter((m) => m.group_id === g.id).length }] : []
+  },
+  join_group_by_code({ p_code }) {
+    const g = byCode(p_code)
+    if (g && !db.group_members.some((m) => m.group_id === g.id && m.user_id === UID)) {
+      db.group_members.push({ id: 900, group_id: g.id, user_id: UID, role: 'member', follow_plan: true, joined_at: stamp(0) })
+    }
+    return g ?? null
+  },
   // Lo mismo que hace la migración 0049.
   restart_plan({ p_plan_id, p_start, p_second }) {
     const me = db.profiles[0]
@@ -323,7 +351,9 @@ async function handle(req, res, next) {
     if (!Object.hasOwn(CASES, name ?? '')) return html(menu())
     reset(name)
     db.profiles[0].locale = url.searchParams.get('lang') ?? 'es' // ?lang=pt
-    return html(enter.replace('<script>', `<script>const lang='${db.profiles[0].locale.slice(0, 2).replace(/\W/g, '')}';`).replace('location.replace', "localStorage.setItem('ltb.locale',lang);location.replace"))
+    const { signedOut, start = '/' } = CASES[name]
+    const page = signedOut ? enter.replace(/localStorage\.setItem\('sb-.*?\);(?=location)/s, '').replace("location.replace('/')", `location.replace('${start}')`) : enter
+    return html(page.replace('<script>', `<script>const lang='${db.profiles[0].locale.slice(0, 2).replace(/\W/g, '')}';`).replace('location.replace', "localStorage.setItem('ltb.locale',lang);location.replace"))
   }
   if (!url.pathname.startsWith('/__base/')) return next()
 
@@ -341,7 +371,7 @@ async function handle(req, res, next) {
     res.end(JSON.stringify(data))
   }
   const [, , service, a, b] = url.pathname.split('/')
-  if (service === 'auth') return send(b === 'user' ? user : b === 'token' ? session : {})
+  if (service === 'auth') return send(b === 'user' ? user : b === 'token' || b === 'verify' ? session : {})
   if (service !== 'rest') return send({})
   if (b === 'rpc') return send(RPC[url.pathname.split('/')[5]]?.(body ?? {}) ?? (/restart|follow/.test(url.pathname) ? null : []))
   void a

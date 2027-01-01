@@ -9,6 +9,9 @@ import ResumeFromDay from './ResumeFromDay.jsx'
 import RetryError from './RetryError.jsx'
 import InlineError from './InlineError.jsx'
 
+// Los tres primeros, cada uno por su motivo: quien llega sabe qué busca, no qué plan es.
+const FIRST_PLANS = ['marcos', 'primeros-pasos', 'cronologico']
+
 // Catálogo de planes con selección: destacados + "ver todos" (por puertas, como en
 // Planes), día de reanudación debajo del plan elegido y CTA primario siempre a la
 // vista: con trece planes, el botón al pie quedaba dos pantallas más abajo. Compartido entre la exploración SIN cuenta (bienvenida) y el
@@ -47,10 +50,9 @@ export default function PlanCatalog({
   }, [loadPlans])
 
   const selectedPlan = plans?.find((p) => p.id === selected) ?? null
-  const recommendedIds = [21, 22, 3]
-  const recommended = recommendedIds.map((id) => plans?.find((p) => p.id === id)).filter(Boolean)
+  const recommended = FIRST_PLANS.map((slug) => plans?.find((p) => p.slug === slug)).filter(Boolean)
   // Volver atrás con un plan de la lista completa la reabre: lo elegido se tiene que ver.
-  const pickedFromAll = selectedPlan != null && !recommendedIds.includes(selectedPlan.id)
+  const pickedFromAll = selectedPlan != null && !FIRST_PLANS.includes(selectedPlan.slug)
   const all = showAll || pickedFromAll || recommended.length < 3
 
   const selectedRef = useRef(null)
@@ -76,8 +78,7 @@ export default function PlanCatalog({
           mode="select"
           active={active}
           onSelect={() => pickPlan(p.id)}
-          // Una sola sugerencia: si todos son "recomendados", ninguno orienta.
-          recommended={!all && p.id === recommendedIds[0]}
+          motive={all ? null : t(`onboarding.motive.${p.slug}`)}
         />
         {/* Junto al plan elegido: al pie de la lista completa no se encontraba. */}
         {active && resumeOpen && (
@@ -134,7 +135,7 @@ export default function PlanCatalog({
       </div>
 
       {/* Fijo abajo mientras se recorre la lista; al llegar al final queda en su lugar. */}
-      <div className="sticky bottom-0 z-10 -mx-7 mt-2 border-t border-hairline bg-app px-7 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+      <div className="sticky bottom-0 z-10 -mx-6 mt-2 border-t border-hairline bg-app px-6 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         <InlineError message={errorMessage} className="mb-2" />
         <button
           type="button"

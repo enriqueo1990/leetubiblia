@@ -182,7 +182,7 @@ export default function Info() {
                 ponen rojos ni te regañan, y si te atrasás, seguís desde donde quedaste.
               </p>
               <p className="in-lede">
-                Y en «Mi camino» podés anotar, si querés, una línea de lo que te habló. Es solo tuyo.
+                Y en «Tus notas» podés anotar, si querés, una línea de lo que te habló. Es solo tuyo.
               </p>
             </div>
             <div className="in-rv in-rv-2 in-shotcol">
@@ -257,7 +257,7 @@ export default function Info() {
                 <div>
                   <div className="in-k">
                     <Ico name="pencil" />
-                    Mi camino
+                    Tus notas
                   </div>
                   <h3>Una línea por día</h3>
                   <p>Anotá lo que te habló. Es privado: solo tuyo.</p>

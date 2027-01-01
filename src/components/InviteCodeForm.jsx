@@ -38,7 +38,7 @@ export default function InviteCodeForm() {
 
   return (
     <form onSubmit={submit} className="w-full">
-      <label htmlFor="invite-code" className="mb-2 block text-center text-meta font-medium text-ink">
+      <label htmlFor="invite-code" className="mb-2 block text-callout font-semibold text-ink">
         {t('grupos.codeLabel')}
       </label>
       <input
@@ -58,16 +58,16 @@ export default function InviteCodeForm() {
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'invite-code-error' : undefined}
-        className="w-full rounded-input px-4 py-3 text-center text-detail font-bold outline-none"
+        className="w-full rounded-input px-4 py-4 text-center text-detail font-bold outline-none"
         style={{ ...inputStyle, letterSpacing: '3px' }}
       />
       <div id="invite-code-error">
-        <InlineError message={error} className="mt-2 text-center" />
+        <InlineError message={error} className="mt-2" />
       </div>
       {options.length > 0 && (
-        <div className="mt-3 text-center" role="group" aria-labelledby="invite-code-options">
+        <div className="mt-3" role="group" aria-labelledby="invite-code-options">
           <p id="invite-code-options" className="text-body text-ink">{t('join.whichCode')}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {options.map((c) => (
               <button
                 key={c}

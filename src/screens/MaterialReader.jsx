@@ -698,21 +698,21 @@ function Reader({ slug }) {
         {/* Una línea de ubicación arriba (la fecha, la pregunta, el capítulo) y,
             si hace falta, el bloque debajo. El estado leída/actual NO va acá: ya
             lo comunica la barra de abajo. Cada estado se dice una sola vez. */}
-        <div className="px-1 text-center">
-          <p className="book-kicker">{kicker}</p>
-          {kickerSub && <p className="mt-1 text-label text-ink-soft">{kickerSub}</p>}
+        <div>
+          <p className="text-callout font-semibold tabular-nums text-accent-ink">{kicker}</p>
+          {kickerSub && <p className="mt-0.5 text-body text-ink-soft">{kickerSub}</p>}
           {genre === 'devotional' ? (
             /* El versículo como epígrafe, la cita debajo. */
             <>
               <h1
                 lang="es"
-                className="mt-3.5 text-[1.5rem] leading-[1.25] tracking-[-0.01em] text-ink"
-                style={{ fontWeight: 600, textWrap: 'balance' }}
+                className="mt-3 text-[1.75rem] leading-[1.2] tracking-[-0.02em] text-ink"
+                style={{ fontWeight: 700, textWrap: 'pretty' }}
               >
                 {entry.question}
               </h1>
               {headingRef && (
-                <p className="mt-1.5 flex min-h-9 items-center justify-center">
+                <p className="mt-1.5 flex min-h-9 items-center">
                   <RefLink refItem={headingRef} locale={locale} bibleProvider={bibleProvider} />
                 </p>
               )}
@@ -720,21 +720,20 @@ function Reader({ slug }) {
           ) : genre === 'catechism' ? (
             <h1
               lang="es"
-              className="mt-4 text-[1.625rem] leading-[1.22] tracking-[-0.01em] text-ink"
-              style={{ fontWeight: 700, textWrap: 'balance' }}
+              className="mt-3 text-[1.875rem] leading-[1.15] tracking-[-0.025em] text-ink"
+              style={{ fontWeight: 700, textWrap: 'pretty' }}
             >
               {entry.question}
             </h1>
           ) : (
             <h1
               lang="es"
-              className="mt-3 text-screen leading-[1.15] tracking-[-0.015em] text-ink"
-              style={{ fontWeight: 700, textWrap: 'balance' }}
+              className="mt-3 text-screen text-ink"
+              style={{ fontWeight: 700, textWrap: 'pretty' }}
             >
               {stripRange(entry.question)}
             </h1>
           )}
-          <BookOrnament className={genre === 'devotional' ? 'mt-2' : 'mt-4'} />
         </div>
 
         {pick ? (
@@ -796,15 +795,34 @@ function Reader({ slug }) {
           </div>
         )}
 
-        {/* Citas de apoyo como nota al pie de la ficha: filete hairline arriba
-            (como en un catecismo impreso), sin etiqueta ni cromo. El color acento
-            ya dice "tocables"; cada una abre su capítulo en la Biblia. Si la
+        {/* Citas de apoyo, para buscarlas en la Biblia: unas pocas van como botones;
+            muchas (una confesión), como notas al pie, en renglones. Si la
             entrada junta varios párrafos (p. ej. un capítulo de la 1689), cada
             cita trae su párrafo (`p`) y van en un renglón por párrafo, con su
             número delante, como las notas de una confesión impresa. */}
         {footRefs.length > 0 && (
-          <div className="mt-5 space-y-1 border-t border-hairline pt-4">
-            {refGroups(footRefs).map((g, gi) => (
+          <div className="mt-8">
+            <h2 className="mb-2 text-section font-bold tracking-tight text-ink">{t('materialReader.inYourBible')}</h2>
+            {footRefs.length <= 10 && footRefs.every((ref) => ref.p == null) ? (
+              <ul className="-ml-1 flex flex-wrap">
+                {footRefs.map((ref, i) => {
+                  const url = passageUrl(ref, locale, bibleProvider)
+                  const pill = <span className="flex h-9 items-center rounded-full bg-accent-tint px-3.5 text-body font-semibold text-accent-ink">{bookLabel(ref, locale)}</span>
+                  const cls = 'flex min-h-11 items-center px-1'
+                  return (
+                    <li key={i}>
+                      {url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className={`${cls} transition-opacity active:opacity-50`}>
+                          {pill}
+                        </a>
+                      ) : (
+                        <span className={cls}>{pill}</span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : refGroups(footRefs).map((g, gi) => (
               <p key={gi} className="leading-relaxed">
                 {g.p != null && (
                   <span className="mr-2 text-label font-medium tabular-nums text-ink-soft">{g.p}</span>

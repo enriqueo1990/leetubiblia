@@ -33,7 +33,7 @@ export default {
       // lo pone cada lugar (leading-*), igual que con los text-[…] de antes.
       // Pisos: 13 px para datos, 15 px para acciones.
       fontSize: {
-        screen: '1.875rem', // 30 · título de pantalla
+        screen: ['2.125rem', { lineHeight: '1.12', letterSpacing: '-0.028em' }], // 34 · título de pantalla
         detail: '1.5rem', // 24 · título de detalle
         section: '1.25rem', // 20 · título de sección / EmptyState
         row: '1.0625rem', // 17 · título de fila, botón

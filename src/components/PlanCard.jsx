@@ -2,63 +2,60 @@ import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import planMinutes from '../data/planMinutes.json'
-import { RowChevron } from './icons.jsx'
+import { CheckIcon, RowChevron } from './icons.jsx'
+import PlanCover from './PlanCover.jsx'
 
-// Tarjeta de un plan del catálogo: nombre, descripción, duración y, si se conocen,
-// los minutos por día. Una sola forma para Planes, el onboarding y la hoja del
-// líder, para que quien elige plan para un grupo vea lo mismo que cuando elige el suyo.
+// Un plan del catálogo: su tapa, el nombre, de qué se trata y cuánto lleva. Una sola
+// forma para Planes, la bienvenida y la hoja del líder, para que quien elige plan para
+// un grupo vea lo mismo que cuando elige el suyo.
 //
-//   mode="link"    (por defecto) fila compacta que abre el detalle: `to` + `state`; la
-//                  tarjeta la pone la lista (Planes)
-//   mode="select"  botón con aria-pressed; `active` marca el elegido (card-active)
-//   active         link: es el plan en curso; select: el elegido
-//   recommended    rótulo «Recomendado» (solo el onboarding lo usa)
-export default function PlanCard({
-  plan,
-  mode = 'link',
-  to,
-  state,
-  active = false,
-  onSelect,
-  recommended = false,
-}) {
+//   mode="link"    (por defecto) fila que abre el detalle: `to` + `state` (Planes)
+//   mode="select"  botón con aria-pressed; `active` marca el elegido
+//   meta           reemplaza a «un año · 10 min por día» (tu plan: «Día 47 de 365»)
+//   motive         va primero y grande («Recién empiezo»), con el plan debajo (bienvenida)
+export default function PlanCard({ plan, mode = 'link', to, state, active = false, meta = null, onSelect, motive = null }) {
   const { t } = usePreferences()
   const minutes = planMinutes[plan.slug]
-  const meta = [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null]
-    .filter(Boolean)
-    .join(' · ')
+  const facts =
+    meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null].filter(Boolean).join(' · ')
+  const select = mode === 'select'
 
   const body = (
     <>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`text-row leading-snug text-ink ${mode === 'link' ? 'font-medium' : 'font-semibold'}`}>{planName(t, plan)}</span>
-          {mode === 'select' && active && (
-            <span className="rounded-pill px-2 py-0.5 text-label font-medium text-accent-ink bg-accent-tint">
-              {t('onboarding.choosePlan.selected')}
-            </span>
-          )}
-        </div>
-        {plan.description && <p className={mode === 'link' ? 'mt-0.5 text-meta leading-snug text-ink-soft' : 'mt-1 text-body text-ink-soft'}>{planDescription(t, plan)}</p>}
-        <p className="mt-1 text-label text-ink-soft">{meta}</p>
-        {recommended && (
-          <p className="mt-2 text-label font-medium text-accent-ink">{t('onboarding.choosePlan.recommended')}</p>
-        )}
-      </div>
-      {mode === 'link' && <RowChevron />}
+      <PlanCover plan={plan} mark className="w-[60px] self-start" />
+      <span className="min-w-0 flex-1">
+        {motive && <span className="block text-section font-bold leading-tight tracking-tight text-ink">{motive}</span>}
+        <span className={motive ? 'mt-1 block text-callout leading-snug text-ink' : 'block break-words text-row font-semibold leading-snug text-ink'}>{planName(t, plan)}</span>
+        {!motive && plan.description && <span className="mt-0.5 block text-body leading-snug text-ink-soft">{planDescription(t, plan)}</span>}
+        <span className="mt-1 block text-meta tabular-nums text-ink-soft">{facts}</span>
+      </span>
+      {select ? (
+        <span
+          aria-hidden="true"
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-transparent bg-accent-action text-on-accent' : 'border-control-border'}`}
+        >
+          {active && <CheckIcon size={14} strokeWidth={3} />}
+        </span>
+      ) : (
+        <RowChevron />
+      )}
     </>
   )
-  const cls = `card flex w-full items-center gap-3 p-4 text-left transition-colors duration-base ease-standard${active ? ' card-active' : ''}`
 
-  if (mode === 'select') {
+  if (select) {
     return (
-      <button type="button" onClick={onSelect} aria-pressed={active} className={cls}>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={active}
+        className={`card flex w-full items-center gap-4 p-4 text-left transition-colors duration-base ease-standard ${active ? 'card-active' : ''}`}
+      >
         {body}
       </button>
     )
   }
   return (
-    <Link to={to} state={state} aria-current={active ? 'true' : undefined} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+    <Link to={to} state={state} className="row-main flex w-full items-center gap-4 py-4 text-left">
       {body}
     </Link>
   )

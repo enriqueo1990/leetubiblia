@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 import { recordFunnel } from '../../lib/diag.js'
 import { inputStyle } from '../../components/formStyles.js'
+import Step from './Step.jsx'
 
 // "¿Cómo te llamás?" — en el onboarding solo para quien llega por invitación a
 // un grupo (Gate.jsx). Quien lee solo lo pone al crear o unirse a un grupo
@@ -29,22 +30,15 @@ export default function AskName() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col justify-center px-7 py-10">
-      <h1 className="text-detail font-bold tracking-tight text-ink">
-        {t('onboarding.askName.title')}
-      </h1>
-      <p className="mt-2 text-callout text-ink-soft">
-        {t('onboarding.askName.subtitle')}
-      </p>
-
+    <Step title={t('onboarding.askName.title')} sub={t('onboarding.askName.subtitle')}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           handleContinue()
         }}
-        className="mt-7"
+        className="mt-8"
       >
-        <label htmlFor="display-name" className="mb-2 block text-meta font-medium text-ink">
+        <label htmlFor="display-name" className="mb-2 block text-callout font-semibold text-ink">
           {t('onboarding.askName.label')}
         </label>
         <input
@@ -55,7 +49,7 @@ export default function AskName() {
           placeholder={t('ajustes.tuNombre')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-input px-4 py-3.5 text-callout outline-none"
+          className="w-full rounded-input px-4 py-4 text-section outline-none"
           style={inputStyle}
         />
         <button
@@ -67,11 +61,11 @@ export default function AskName() {
           {saving ? t('common.saving') : t('common.continue')}
         </button>
         {error && (
-          <p className="mt-3 text-meta text-danger" role="alert">
+          <p className="mt-3 text-body text-danger" role="alert">
             {t('common.saveError')}
           </p>
         )}
       </form>
-    </div>
+    </Step>
   )
 }

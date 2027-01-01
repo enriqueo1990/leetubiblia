@@ -27,7 +27,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 
 // Biblioteca (Hoy › Lecturas › Biblioteca): los materiales como una colección de
 // libros. "En tu estante" son los que estás leyendo (aparecen en Hoy), con su
-// avance; tocarlos abre el lector. "Para agregar" son los demás, ordenados por
+// avance; tocarlos abre el lector. Debajo, los demás, ordenados por
 // tradición (LIBRARY_SHELVES): tocarlos abre una vista previa con "Agregar a mi
 // estante". Quitar uno: «Editar» en el encabezado del estante (y también desde
 // el Índice del lector). Sin repisa dibujada: el estante es una sección.
@@ -82,7 +82,7 @@ export default function Materiales() {
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('library.title')}</h1>
-      <p className="mt-2 text-meta text-ink-soft">{t('library.subtitle')}</p>
+      <p className="mt-2 text-row leading-snug text-ink-soft">{t('library.subtitle')}</p>
 
       {shelf.length > 0 && (
         <section className="mt-7">
@@ -95,7 +95,7 @@ export default function Materiales() {
                 type="button"
                 onClick={() => setEditing((e) => !e)}
                 aria-pressed={editing}
-                className="-my-3 min-h-11 pl-3 text-body font-semibold text-accent-ink"
+                className="-my-3 min-h-11 pl-3 text-callout font-semibold text-accent-ink"
               >
                 {editing ? t('common.done') : t('common.edit')}
               </button>
@@ -119,7 +119,7 @@ export default function Materiales() {
                   <BookCover slug={m.slug} meta={wide ? coverMeta(t, m.slug, th, total) : null} />
                   {/* Una línea por libro: la tapa ya dice qué es. La barra, solo donde
                       hay un recorrido (un devocional por fecha no lo tiene). */}
-                  <p className="mt-2 text-label font-medium leading-snug tabular-nums text-ink">
+                  <p className="mt-2.5 text-body font-semibold leading-snug tabular-nums text-ink">
                     {done
                       ? `✓ ${t('library.finished')}`
                       : calendar
@@ -169,17 +169,17 @@ export default function Materiales() {
       )}
 
       {groups.length > 0 && (
-        <section className="mt-9">
-          <SectionLabel className="mb-0">{shelf.length ? t('library.toAdd') : t('library.startHere')}</SectionLabel>
+        <div className="mt-10">
+          {!shelf.length && <p className="-mb-3 text-row font-semibold text-ink">{t('library.startHere')}</p>}
           {/* Un estante por tradición, que se desliza de lado: la tapa cortada al
               borde dice que hay más, y se recorren todos sin bajar tres pantallas.
               La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
           {groups.map((g) => (
-            <section key={g.id} className="mt-5" aria-labelledby={`shelf-${g.id}`}>
-              <h3 id={`shelf-${g.id}`} className="text-row font-semibold leading-snug text-ink">
+            <section key={g.id} className="mt-9 first:mt-0" aria-labelledby={`shelf-${g.id}`}>
+              <SectionLabel id={`shelf-${g.id}`} className="mb-0">
                 {t(`library.group.${g.id}.title`)}
-              </h3>
-              <p className="mt-0.5 text-label leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
+              </SectionLabel>
+              <p className="mt-0.5 text-body leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
               {/* pb/-mb: lugar para la sombra de las tapas dentro del recorte. */}
               <div className="scroll-row -mb-4 snap-x gap-3 pb-5 pt-3 lg:gap-y-5">
                 {g.items.map((m) => {
@@ -189,21 +189,21 @@ export default function Materiales() {
                       key={m.slug}
                       type="button"
                       onClick={() => setPreview(m.slug)}
-                      className="w-[116px] shrink-0 snap-start self-start text-left transition-transform active:scale-[0.98]"
+                      className="w-[128px] shrink-0 snap-start self-start text-left transition-transform active:scale-[0.98]"
                       aria-label={m.name}
                     >
                       <BookCover slug={m.slug} size="sm" />
-                      <span className="mt-2 block text-label font-medium leading-snug text-ink">
+                      <span className="mt-2.5 block text-body font-medium leading-snug text-ink">
                         {t(`library.count.${m.unit ?? 'question'}`, { count: m.total })}
                       </span>
-                      {year && <span className="block text-label leading-snug tabular-nums text-ink-soft">{year}</span>}
+                      {year && <span className="block text-meta leading-snug tabular-nums text-ink-soft">{year}</span>}
                     </button>
                   )
                 })}
               </div>
             </section>
           ))}
-        </section>
+        </div>
       )}
 
       {preview && <PreviewSheet slug={preview} from={from} onClose={() => setPreview(null)} />}
@@ -320,18 +320,18 @@ function PreviewSheet({ slug, from, onClose }) {
       )}
       {/* La tapa dice el tipo; al lado, lo que la tapa no dice: de qué tradición
           es (el estante) y cuánto tiene. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="w-[120px] shrink-0">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="w-[148px] shrink-0">
           <BookCover slug={slug} />
         </div>
         {/* Con letra grande en un celular angosto, baja a todo el ancho. */}
         <div className="min-w-0 flex-[1_1_6rem] pb-1">
           {group && (
             <>
-              <p className="eyebrow text-ink-soft">
+              <p className="text-row font-bold leading-snug text-ink">
                 {t(`library.group.${group}.title`)}
               </p>
-              <p className="mt-1 text-label leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
+              <p className="mt-1 text-body leading-snug text-ink-soft">{t(`library.group.${group}.note`)}</p>
             </>
           )}
           <p className="mt-2 text-body font-medium leading-snug text-ink">
@@ -340,7 +340,7 @@ function PreviewSheet({ slug, from, onClose }) {
           {locale !== 'es' && <p className="mt-0.5 text-label text-ink-soft">{t('materiales.inSpanish')}</p>}
         </div>
       </div>
-      <p className="mt-4 text-body leading-relaxed text-ink-soft">{m?.description}</p>
+      <p className="mt-5 text-row leading-relaxed text-ink">{m?.description}</p>
       {/* Reserva el lugar de la muestra mientras carga: sin esto la hoja crece
           después de abierta y el botón de abajo salta. */}
       {content === null && (
@@ -351,9 +351,9 @@ function PreviewSheet({ slug, from, onClose }) {
         </div>
       )}
       {sample && (
-        <div className="card mt-4 p-4">
-          <p className="eyebrow text-ink-soft">{t('library.sample')}</p>
-          <p className="mt-2 text-callout leading-snug text-ink">
+        <div className="mt-6">
+          <h3 className="text-section font-bold tracking-tight text-ink">{t('library.sample')}</h3>
+          <p className="mt-2 rounded-card bg-accent-tint p-4 text-row leading-relaxed text-ink">
             «{sample}»
           </p>
         </div>

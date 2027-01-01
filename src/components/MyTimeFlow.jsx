@@ -180,12 +180,12 @@ export default function MyTimeFlow({
     </button>
   )
   const title = (text) => (
-    <h2 data-step-title className="mt-3.5 text-[2.125rem] font-bold leading-[1.12] tracking-[-0.02em] text-ink outline-none">
+    <h2 data-step-title className="mt-3.5 break-words text-[2.375rem] font-bold leading-[1.1] tracking-[-0.028em] text-ink outline-none">
       {text}
     </h2>
   )
   const kicker = (text) => (
-    <p className="eyebrow text-accent-ink">
+    <p className="text-callout font-semibold text-accent-ink">
       {text}
     </p>
   )
@@ -241,12 +241,9 @@ export default function MyTimeFlow({
     content = prayer ? (
       <>
         {kicker(t('myTime.pray.kicker'))}
-        {title(t('myTime.pray.title'))}
-        <div className="card mt-6 p-5" style={{ boxShadow: 'inset 0 0 0 1px var(--hairline)' }}>
-          <p className="text-row font-semibold leading-snug text-ink">{prayer.title}</p>
-          <p className="mt-1 text-meta text-ink-soft">{prayer.mine ? t('myTime.pray.mine') : prayer.group?.name ?? t('myTime.pray.group')}</p>
-        </div>
-        <p className="mt-4 text-callout leading-relaxed text-ink-soft">{t('myTime.pray.text')}</p>
+        {title(prayer.title)}
+        <p className="mt-2 text-row text-ink-soft">{prayer.mine ? t('myTime.pray.mine') : prayer.group?.name ?? t('myTime.pray.group')}</p>
+        <p className="mt-6 text-row leading-relaxed text-ink-soft">{t('myTime.pray.text')}</p>
       </>
     ) : (
       <p className="text-center text-body text-ink-soft">{t('common.loading')}</p>

@@ -430,13 +430,13 @@
 :root {
   --cover: color-mix(in srgb, var(--accent-action) 88%, #0B1A2E);
   --ribbon: #F2BE4B;
-  --page-edge: #F7F1E4;
+  --page-edge: #F4F7FA;
 }
 /* De noche la misma tapa, con menos luz. */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #B9B2A4; }
+  :root:not(.light) { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #9DAABB; }
 }
-:root.dark { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #B9B2A4; }
+:root.dark { --cover: color-mix(in srgb, var(--accent-action) 62%, #0B1119); --ribbon: #D9A63C; --page-edge: #9DAABB; }
 .on-cover {
   --text-primary: #FFFFFF;
   --text-soft: rgba(255, 255, 255, 0.86);
@@ -463,7 +463,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 14px;
-  background: repeating-linear-gradient(to bottom, rgba(60, 40, 10, 0.2) 0 1px, transparent 1px 3px) var(--page-edge);
+  background: repeating-linear-gradient(to bottom, rgba(30, 52, 84, 0.26) 0 1px, transparent 1px 3px) var(--page-edge);
 }
 .today-ribbon {
   position: absolute;
@@ -524,6 +524,9 @@
      La fila sale 12px a cada lado para que el resaltado del mouse no toque el texto. */
   .day-title { display: flex; align-items: center; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
   .day-title:focus { outline: none; } /* recibe el foco al marcar; no es un control */
+  /* El círculo de una opción (ChoiceList). */
+  .radio-dot { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--control-border); border-radius: 50%; cursor: pointer; }
+  .radio-dot:checked { border: 7px solid var(--accent-action); }
   .day-list { margin-inline: -12px; }
   .day-row { position: relative; display: flex; width: 100%; align-items: center; padding-inline: 12px; border-radius: 14px; }
   .day-row + .day-row::before { content: ''; position: absolute; inset: 0 12px auto; height: 1px; background: var(--hairline); }

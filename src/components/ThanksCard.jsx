@@ -8,7 +8,7 @@ import { HeartIcon } from './icons.jsx'
 
 // "¿Te sirvió Lee Tu Biblia?": la invitación a donar, a la vista en Ajustes (antes
 // vivía escondida dentro de La app › Quién hace la app). Agradecida, no insistente.
-// Receta única de donación: tarjeta blanca, ícono en tinte de acento, título, botón
+// Receta única de donación: bloque en tinte de acento, ícono, título, botón
 // secundario y sin barra de avance (la hoja de donación la sigue mostrando).
 // En la app de tienda no se piden donaciones (ver isStoreApp).
 export default function ThanksCard({ className = '' }) {
@@ -24,19 +24,19 @@ export default function ThanksCard({ className = '' }) {
 
   return (
     <>
-      <section className={`card p-4 ${className}`} aria-labelledby="thanks-title">
+      <section className={`rounded-[28px] bg-accent-tint p-5 ${className}`} aria-labelledby="thanks-title">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-accent-ink"
           >
             <HeartIcon size={21} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="thanks-title" className="text-row font-semibold leading-tight text-ink">
+            <h2 id="thanks-title" className="text-section font-bold leading-tight tracking-tight text-ink">
               {t('thanks.title')}
             </h2>
-            <p className="mt-1.5 text-meta leading-relaxed text-ink-soft">{t('thanks.text')}</p>
+            <p className="mt-1.5 text-body leading-relaxed text-ink">{t('thanks.text')}</p>
           </div>
         </div>
         <button

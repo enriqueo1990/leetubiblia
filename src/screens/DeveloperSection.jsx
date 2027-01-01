@@ -11,30 +11,16 @@ import { initials } from '../lib/avatarMath.js'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import Segmented from '../components/Segmented.jsx'
 import InlineError from '../components/InlineError.jsx'
-import { RowChevron, CheckIcon } from '../components/icons.jsx'
+import { CheckIcon } from '../components/icons.jsx'
+import RoomRow from '../components/RoomRow.jsx'
+import { ROWS } from '../components/rowStyles.js'
 import { inputStyle } from '../components/formStyles.js'
 import { APP_VERSION_LABEL as APP_VERSION } from '../lib/appVersion.js'
 
-// Ajustes › "Quién hace la app". Una sola tarjeta: quién está detrás (con la
+// Ajustes › "Quién hace la app". Quién está detrás (con la
 // misión), y debajo las tres puertas en su contexto —apoyar, sugerir, avisar un
 // error— cada una abre su propia hoja. Reemplaza al desplegable "Apoyá la misión"
 // que escondía la donación y no ofrecía ninguna vía de contacto.
-
-function ActionRow({ title, subtitle, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 w-full items-center justify-between gap-4 px-4 py-3 text-left"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-callout text-ink">{title}</span>
-        <span className="mt-0.5 block text-label leading-snug text-ink-soft">{subtitle}</span>
-      </span>
-      <RowChevron />
-    </button>
-  )
-}
 
 // Una hoja para las dos puertas: el segmentado permite cambiar de "Sugerencia" a
 // "Error" sin cerrar. Al enviar: gracias en la misma hoja (la confirmación
@@ -166,8 +152,8 @@ export default function DeveloperSection() {
 
   return (
     <>
-      <div className="card divide-y divide-hairline">
-        <div className="px-4 py-4">
+      <div className={ROWS}>
+        <div className="pb-4 pt-1">
           <div className="flex items-center gap-3">
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-meta font-semibold bg-accent-tint text-accent-ink"
@@ -176,23 +162,23 @@ export default function DeveloperSection() {
               {initials(DEVELOPER_NAME)}
             </span>
             <div className="min-w-0">
-              <p className="text-callout font-medium text-ink">{DEVELOPER_NAME}</p>
-              <p className="text-label text-ink-soft">{t('dev.role')}</p>
+              <p className="text-row font-semibold text-ink">{DEVELOPER_NAME}</p>
+              <p className="text-body text-ink-soft">{t('dev.role')}</p>
             </div>
           </div>
-          <p className="mt-3 text-body leading-snug text-ink">{t('dev.intro')}</p>
+          <p className="mt-3 text-callout leading-relaxed text-ink">{t('dev.intro')}</p>
           <a
             href={MISSION_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-label font-medium text-accent-ink"
+            className="mt-1 inline-flex min-h-11 items-center gap-1 text-callout font-semibold text-accent-ink"
           >
             {t('ajustes.misionLink')} ↗
           </a>
         </div>
-        {canDonate && <ActionRow title={t('dev.donate')} subtitle={t('dev.donateHelp')} onClick={openDonate} />}
-        <ActionRow title={t('dev.suggest')} subtitle={t('dev.suggestHelp')} onClick={() => setSheet('suggestion')} />
-        <ActionRow title={t('dev.bug')} subtitle={t('dev.bugHelp')} onClick={() => setSheet('bug')} />
+        {canDonate && <RoomRow title={t('dev.donate')} sub={t('dev.donateHelp')} onClick={openDonate} />}
+        <RoomRow title={t('dev.suggest')} sub={t('dev.suggestHelp')} onClick={() => setSheet('suggestion')} />
+        <RoomRow title={t('dev.bug')} sub={t('dev.bugHelp')} onClick={() => setSheet('bug')} />
       </div>
 
       {sheet === 'donate' && <DonateSheet goal={goal} onClose={() => setSheet(null)} />}

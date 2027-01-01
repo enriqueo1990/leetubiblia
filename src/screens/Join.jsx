@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { joinGroupByCode } from '../lib/db.js'
 import { codeFromText } from '../lib/inviteCode.js'
-import BrandMark from '../components/BrandMark.jsx'
+import BackLink from '../components/BackLink.jsx'
 import InviteCodeForm from '../components/InviteCodeForm.jsx'
+import { PeopleIcon } from '../components/icons.jsx'
 
 // Aterrizaje del enlace de invitación: app/join?code=XXXX (documento maestro §5.6).
 // Si el usuario ya está logueado, lo une al grupo y lo manda al detalle. Si llega
@@ -12,17 +13,8 @@ import InviteCodeForm from '../components/InviteCodeForm.jsx'
 // conserva) y al terminar cae acá y se une. Idempotente desde la UI.
 //
 // Es la primera pantalla que ve un invitado frío (llega del WhatsApp de su
-// líder): lleva la identidad de la app —logo + nombre— y, si el código venció,
+// líder): en el verde de los grupos mientras entra y, si el código venció,
 // el campo para escribir otro ahí mismo.
-
-function Wordmark() {
-  return (
-    <>
-      <BrandMark size={64} />
-      <p className="mt-4 text-row font-semibold tracking-tight text-ink">Lee Tu Biblia</p>
-    </>
-  )
-}
 
 export default function Join() {
   const [params] = useSearchParams()
@@ -48,39 +40,35 @@ export default function Join() {
   // Sin código en el enlace no hay nada que intentar: se pide directamente.
   const view = code ? status : 'notfound'
 
+  if (view === 'joining') {
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center text-center" role="status">
+        <span className="tone-green flex h-20 w-20 items-center justify-center rounded-full bg-accent-tint text-accent-ink" aria-hidden="true">
+          <PeopleIcon size={34} />
+        </span>
+        <h1 className="mt-6 text-section font-semibold text-ink">{t('join.joining')}</h1>
+      </div>
+    )
+  }
+
+  const missing = view === 'notfound'
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-content flex-col items-center justify-center px-8 text-center">
-      <Wordmark />
-
-      {view === 'joining' && (
-        <h1 className="mt-8 text-body text-ink-soft">{t('join.joining')}</h1>
-      )}
-
-      {view === 'notfound' && (
+    <div className="pt-2">
+      <BackLink to="/grupos" label={t('nav.grupos')} />
+      <h1 className="mt-3 text-balance text-screen font-bold text-ink">
+        {missing ? (code ? t('grupos.notFound') : t('grupos.joinTitle')) : t('grupos.joinError')}
+      </h1>
+      {missing ? (
         <>
-          <h1 className="mt-7 text-section font-semibold leading-snug text-ink">
-            {code ? t('grupos.notFound') : t('grupos.joinTitle')}
-          </h1>
-          <p className="mb-6 mt-2 text-body leading-relaxed text-ink-soft">
+          <p className="mb-7 mt-3 text-row leading-relaxed text-ink-soft">
             {code ? `${t('join.linkExpired')} ${t('join.askLeader')}` : t('grupos.joinHelp')}
           </p>
           <InviteCodeForm />
-          <Link to="/grupos" className="text-action mt-2 text-accent-ink">
-            {t('oracion.goToGroups')}
-          </Link>
         </>
-      )}
-
-      {view === 'error' && (
-        <>
-          <h1 className="mt-8 max-w-[300px] text-row font-semibold leading-snug text-ink">{t('grupos.joinError')}</h1>
-          <button type="button" onClick={join} className="btn btn-primary mt-7">
-            {t('common.retry')}
-          </button>
-          <Link to="/grupos" className="text-action mt-2 text-accent-ink">
-            {t('oracion.goToGroups')}
-          </Link>
-        </>
+      ) : (
+        <button type="button" onClick={join} className="btn btn-primary btn-start mt-7">
+          {t('common.retry')}
+        </button>
       )}
     </div>
   )

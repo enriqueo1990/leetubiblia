@@ -71,7 +71,6 @@ export default function Layout() {
   const managementWide =
     pathname === '/ajustes' ||
     pathname.startsWith('/ajustes/') ||
-    pathname === '/progreso' ||
     /^\/grupos\/[^/]+$/.test(pathname)
 
   return (

@@ -1357,7 +1357,7 @@ export default function Hoy() {
             shareData={
               note
                 ? {
-                    spine: t('progreso.view.camino'),
+                    spine: t('progreso.notes'),
                     number: fmtISODate(localDateISO(note.created_at), locale, { day: 'numeric', month: 'long' }),
                     sub: t('share.noteSub', {
                       plan: r.plan ? planName(t, r.plan) : t('common.plan'),

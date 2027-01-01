@@ -44,10 +44,10 @@ const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si te atrasás, la app te lo dice sin culpa y podés reprogramar.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
-  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días en la Palabra, cuánto llevás del plan y un mapa de las últimas cinco semanas. Para acomodar lo que ya leíste, usá «¿En qué día vas?» en Ajustes.' },
+  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días con la Biblia, cuánto llevás del plan y tus últimas cinco semanas. Para acomodar lo que ya leíste, entrá a tu plan y tocá «Voy en otro día».' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de los grupos que seguís y las de tus materiales. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
-  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'Arriba de todo en Progreso: tus días en la Palabra, planes terminados y oraciones respondidas.' },
-  { icon: <PencilIcon size={22} />, name: 'Mi camino', desc: 'Un diario por mes, con el pasaje que leíste y lo que Dios te fue hablando. Privado, solo tuyo.' },
+  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Progreso: tus días con la Biblia, los planes que terminaste y las oraciones con respuesta.' },
+  { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Progreso, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },
 ]
 
 // Los 13 planes sembrados (supabase/migrations, reading_plans). Uno activo a la vez.
@@ -108,8 +108,7 @@ const GRUPOS = [
   { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
   { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo. Con «Leer con el grupo», la lectura se suma a tu Hoy sin soltar tu propio plan. Si preferís que sea tu plan principal, tocá su nombre. Así leen lo mismo, el mismo día.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
-  { icon: <ChartIcon size={22} />, name: 'Pulso de lectura', desc: 'Si liderás, en el engranaje del grupo ves quién viene leyendo, con el historial de los últimos siete días de cada miembro. Para acompañar, no vigilar.' },
-  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Resumen para el líder', desc: 'Un panorama del grupo para saber por quién preguntar y a quién animar esta semana.' },
+  { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, en «Ver las personas» encontrás la última lectura de quienes la comparten y por qué piden oración. Para acercarte, no para controlar.' },
 ]
 
 const AJUSTES = [
@@ -117,10 +116,10 @@ const AJUSTES = [
   { icon: <SunIcon size={22} />, name: 'Claro y oscuro', desc: 'Sigue el modo de tu teléfono. De noche, un gris profundo que descansa la vista.' },
   { icon: <BookIcon size={22} />, name: 'Idioma', desc: 'Español, inglés o portugués. La app y sus avisos siguen el idioma que elijas; los materiales de lectura están en español.' },
   { icon: <BookIcon size={22} />, name: 'Tu Biblia', desc: 'Elegí si el botón de la lectura abre YouVersion o BibleGateway. La versión depende del idioma.' },
-  { icon: <CheckIcon size={22} strokeWidth={2} />, name: '¿En qué día vas?', desc: 'Si ya venías leyendo un plan, fijá el día en que vas y la app acomoda tus marcas de lectura.' },
+  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Voy en otro día', desc: 'Si ya venías leyendo un plan, entrá a tu plan y decile en qué día vas: la app acomoda tus marcas de lectura.' },
   { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },
-  { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Si lo activás, tu grupo ve que leíste hoy: solo lo positivo, nunca un «no leyó». Es recíproco: para ver la de los demás, compartís la tuya.' },
-  { icon: <PencilIcon size={22} />, name: 'Descargar tu camino', desc: 'Llevate las notas de tu diario en un archivo de texto cuando quieras.' },
+  { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Tus grupos ven cuántas personas leyeron hoy, sin nombres. Quien lidera ve además tu última lectura, para acompañarte. Nadie ve qué leés, y lo apagás cuando quieras.' },
+  { icon: <PencilIcon size={22} />, name: 'Descargar tus notas', desc: 'En Progreso › Tus notas, tocá «Descargar» y llevátelas en un archivo de texto.' },
   { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aún sin internet.' },
 ]
 
@@ -242,7 +241,7 @@ export default function Ayuda() {
             <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
               Todos tus días en la Palabra, cuánto llevás del plan y un mapa de las últimas cinco semanas: cada cuadrado
               pintado es un día que marcaste tu lectura. Los demás quedan suaves, sin avisos rojos. Ahí también está
-              «Mi camino».
+              «Tus notas».
             </p>
           </div>
           <div className="mt-10 shrink-0 lg:mt-0">

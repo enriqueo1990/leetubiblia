@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import FilterChips from '../components/FilterChips.jsx'
 import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
 import RoomRow from '../components/RoomRow.jsx'
@@ -119,12 +120,6 @@ export default function Oracion() {
   const [resume, rememberPlace] = useResumePlace(`oracion.${wanted}`)
   const [allAnswered, setAllAnswered] = useState(!!resume?.allAnswered)
   useResumeScroll(resume?.y, ready)
-  const filters = useRef(null)
-  useEffect(() => {
-    const row = filters.current
-    const on = row?.querySelector('[aria-pressed=true]')
-    if (on) row.scrollTo({ left: on.offsetLeft - row.offsetLeft - 24 })
-  }, [view, groups])
 
   const load = useCallback(async ({ animate = false } = {}) => {
     if (!user) return
@@ -251,21 +246,13 @@ export default function Oracion() {
 
       {/* Sin grupos no hay nada que filtrar: todo es mío. */}
       {groups.length > 0 && (
-        <div ref={filters} role="group" aria-label={t('oracion.filters')} className="scroll-row -mx-6 mt-5 flex gap-2 overflow-x-auto px-6 lg:mx-0 lg:flex-wrap lg:px-0">
-          {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={view === c.key}
-              onClick={() => setSearchParams(c.key === 'todos' ? {} : { ver: c.key }, { replace: true })}
-              className={`h-11 max-w-[15rem] shrink-0 truncate rounded-full border px-4 text-body font-semibold ${
-                view === c.key ? 'border-transparent bg-ink text-app' : 'border-control-border text-ink'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          className="mt-5"
+          options={chips}
+          value={view}
+          onChange={(key) => setSearchParams(key === 'todos' ? {} : { ver: key }, { replace: true })}
+          label={t('oracion.filters')}
+        />
       )}
 
       {/* Sin red pero con la copia de esta sesión: se muestran los datos y el aviso de

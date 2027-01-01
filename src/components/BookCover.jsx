@@ -8,10 +8,11 @@ import { MOTIFS, RING } from './coverMotifs.js'
 // size: 'hero' (la portada al abrir el libro en el lector: marco fino, el
 // emblema de la obra, y `meta` como pie), 'lg' (estante, con el
 // emblema, el año y la cantidad), 'sm' (para agregar, también con el emblema), 'xs' (la ficha de Hoy: solo el título,
-// chico), 'thumb' (solo color y lomo).
-export default function BookCover({ slug, size = 'lg', meta = null, className = '', style = null }) {
+// chico), 'mark' (fila de un plan: solo el emblema), 'thumb' (solo color y lomo).
+// `theme`: la tapa de un plan (planTheme.js) en vez de la de un material.
+export default function BookCover({ slug, theme = null, size = 'lg', meta = null, className = '', style = null }) {
   const { t } = usePreferences()
-  const th = materialTheme(slug)
+  const th = theme ?? materialTheme(slug)
 
   if (size === 'hero') return <HeroCover th={th} meta={meta} kind={th.kind ? t(`library.kind.${th.kind}`) : null} className={className} style={style} />
 
@@ -30,6 +31,11 @@ export default function BookCover({ slug, size = 'lg', meta = null, className = 
     >
       <span className="h-full shrink-0" style={{ width: '9%', backgroundColor: th.spine }} />
       <span className="absolute inset-y-0" style={{ left: '9%', width: 1.5, backgroundColor: 'rgba(255,255,255,.12)' }} />
+      {size === 'mark' && MOTIFS[th.motif] && (
+        <span className="flex min-w-0 flex-1 items-center justify-center">
+          <Emblem motif={MOTIFS[th.motif]} color={th.acc} simple style={{ width: '70%' }} />
+        </span>
+      )}
       {size === 'xs' && (
         <span
           lang="es"

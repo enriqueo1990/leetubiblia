@@ -3,7 +3,7 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { bookLabel } from '../i18n/books.js'
+import { passageLine } from '../lib/passageLine.js'
 import BackLink from '../components/BackLink.jsx'
 import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, unmarkDaysFrom, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
 import { firstUnreadDay } from '../lib/dateMath.js'
@@ -19,10 +19,17 @@ import { nextCyclePatch } from '../lib/planCycle.js'
 import { hasSecondPlanSupport, secondPlanOf } from '../lib/secondPlan.js'
 import { saveNewYearAnswer } from '../lib/newYear.js'
 import { flushQueue } from '../lib/offline.js'
-import { RowChevron } from '../components/icons.jsx'
+import planMinutes from '../data/planMinutes.json'
+import { CheckIcon } from '../components/icons.jsx'
+import RoomRow from '../components/RoomRow.jsx'
+import { ROWS } from '../components/rowStyles.js'
+import PlanCover from '../components/PlanCover.jsx'
+import PlanDaySheet from '../components/PlanDaySheet.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
 const WINDOW_SIZE = 31
+// Al entrar se ven pocos días: los de alrededor de hoy, o los primeros.
+const PEEK = 5
 
 // Avance de un plan que no es el activo: cuántos días tiene leídos, si está terminado
 // y el día donde se retoma (null si no empezó o ya terminó): el mismo que muestra Hoy.
@@ -42,6 +49,11 @@ export default function PlanDetail() {
   const { t, locale } = usePreferences()
   const r = useReading() // progreso del plan ACTIVO (para resaltar dónde vas leyendo)
   const navigate = useNavigate()
+  // La recarga del render en curso todavía usa el inicio de plan anterior: se pide la última.
+  const reloadReading = useRef(r.reload)
+  useEffect(() => {
+    reloadReading.current = r.reload
+  }, [r.reload])
 
   const [plan, setPlan] = useState(null)
   const [days, setDays] = useState(null)
@@ -64,6 +76,8 @@ export default function PlanDetail() {
   // Activó el plan, pero no acomodó los días leídos: { planId, day, rewind } para reintentar.
   const [previousFailed, setPreviousFailed] = useState(null)
   const [jumpInput, setJumpInput] = useState('')
+  const [allDays, setAllDays] = useState(false)
+  const [dayOpen, setDayOpen] = useState(false)
   const todayRef = useRef(null)
   const scrolled = useRef(false)
 
@@ -88,6 +102,7 @@ export default function PlanDetail() {
 
   useEffect(() => {
     setWindowStart(1)
+    setAllDays(false)
     scrolled.current = false
   }, [planId])
 
@@ -120,9 +135,15 @@ export default function PlanDetail() {
   const savedMap = !isActive && saved?.planId === planId ? saved.map : null
   const duration = days?.length ?? 0
   const { readCount, finished, nextDay, pickedDay } = placeFrom(savedMap)
-  const windowEnd = Math.min(duration, windowStart + WINDOW_SIZE - 1)
+  // El vistazo: dos días antes de donde va, o los tres primeros si todavía no empezó.
+  const place = currentDay ?? nextDay
+  const peekSize = place ? PEEK : 3
+  const peekStart = place ? Math.max(1, Math.min(place - 2, duration - PEEK + 1)) : 1
+  const collapsed = !allDays && duration > peekSize + 2
+  const firstShown = collapsed ? peekStart : windowStart
+  const windowEnd = Math.min(duration, firstShown + (collapsed ? peekSize : WINDOW_SIZE) - 1)
   const visibleDays = days?.filter(
-    (d) => d.day_number >= windowStart && d.day_number <= windowEnd
+    (d) => d.day_number >= firstShown && d.day_number <= windowEnd
   )
 
   useEffect(() => {
@@ -130,9 +151,9 @@ export default function PlanDetail() {
     setWindowStart(Math.max(1, Math.min(currentDay - 7, Math.max(1, days.length - WINDOW_SIZE + 1))))
   }, [days, currentDay])
 
-  // Al cargar los días, centrar en pantalla dónde vas leyendo (una sola vez).
+  // Al abrir la lista entera, centrar en pantalla dónde vas leyendo (una sola vez).
   useEffect(() => {
-    if (scrolled.current || !days || currentDay == null) return
+    if (scrolled.current || !allDays || !days || currentDay == null) return
     if (todayRef.current) {
       // Si tu día ya se ve entero (arriba de la tab bar), no mover la página: el
       // centrado le cortaba el título a quien va en los primeros días.
@@ -141,7 +162,7 @@ export default function PlanDetail() {
       if (!visible) todayRef.current.scrollIntoView({ block: 'center' })
       scrolled.current = true
     }
-  }, [days, currentDay, windowStart])
+  }, [days, currentDay, windowStart, allDays])
 
   // El avance guardado se busca al entrar, para que el botón diga dónde se retoma.
   useEffect(() => {
@@ -162,7 +183,7 @@ export default function PlanDetail() {
 
   // Dar por leídos 1..day−1 y, si se vuelve atrás, soltar lo marcado desde `day`: sin
   // eso Hoy iría al primer día sin leer y no al elegido (igual que «¿En qué día vas?»
-  // en Ajustes).
+  // en el plan activo, PlanDaySheet).
   async function fixDays({ planId: id, day, rewind }) {
     if (day > 1) await markDaysRead(user.id, id, day - 1)
     if (rewind) await unmarkDaysFrom(user.id, id, day)
@@ -313,8 +334,8 @@ export default function PlanDetail() {
     }
     // Elegir un día anterior a lo ya leído suelta marcas: se confirma siempre. Cambiar
     // de plan, también. Sin plan activo y sin nada que perder, va directo.
-    const place = placeFrom(map)
-    const start = { day: place.pickedDay, rewind: dayChosen && hasReadFrom(map, place.pickedDay), second }
+    const from = placeFrom(map)
+    const start = { day: from.pickedDay, rewind: dayChosen && hasReadFrom(map, from.pickedDay), second }
     // Sumar un segundo no cambia nada del principal: se pregunta solo si reemplaza a
     // otro segundo o si suelta marcas.
     const replacing = second && secondId != null
@@ -332,7 +353,7 @@ export default function PlanDetail() {
         ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg')].filter(Boolean).join(' ')
         : isSecond
           ? t('planes.swapMsg')
-          : confirmMessage(place, start, switching),
+          : confirmMessage(from, start, switching),
       label: switching ? t('planes.change') : replacing ? t('planes.addConfirm') : t('planes.rewindConfirm'),
       run: () => activate(start),
     })
@@ -360,31 +381,55 @@ export default function PlanDetail() {
     askRestart()
   })
 
-  const optionRow = 'flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-callout text-ink'
+  const minutes = plan ? planMinutes[plan.slug] : null
+  const from = { from: { to: `/planes/${planId}`, label: plan ? planName(t, plan) : t('common.plan') } }
+  const name = plan ? planName(t, plan) : t('common.plan')
 
   return (
     <div className="pt-2">
       <BackLink to="/planes" label={t('nav.planes')} />
 
-      <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">
-        {plan ? planName(t, plan) : t('common.plan')}
-      </h1>
-      {plan && (
-        <p className="mt-1 text-label text-ink-soft">
-          {[
-            durationLabel(t, plan.duration_days, { long: true }),
-            finished ? t('planes.alreadyFinished') : readCount > 0 && t('planes.daysRead', { count: readCount }),
-          ].filter(Boolean).join(' · ')}
-        </p>
-      )}
-      {plan?.description && (
-        <p className="mt-3 text-callout text-ink-soft">{planDescription(t, plan)}</p>
+      {isActive ? (
+        <>
+          <h1 className="mt-3 break-words text-display leading-[1.1] text-ink">{name}</h1>
+          {plan && r.displayDay != null && (
+            <p className="mt-2 text-row tabular-nums text-ink-soft">
+              {r.planFinished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: r.displayDay, total: plan.duration_days })}
+            </p>
+          )}
+          {plan && !r.loading && (
+            <div role="img" aria-label={t('planes.daysRead', { count: r.completedCount })} className="mt-4 h-2.5 overflow-hidden rounded-full bg-hairline">
+              <div className="h-full rounded-full bg-accent-action" style={{ width: `${r.completedCount ? Math.max(2, r.percent) : 0}%` }} />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mt-4 flex items-center gap-5">
+            {plan && <PlanCover plan={plan} className="w-[124px]" />}
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
+              {plan && (
+                <p className="mt-2 text-callout leading-snug text-ink-soft">
+                  <span className="block">{durationLabel(t, plan.duration_days)}</span>
+                  {minutes && <span className="block">{t('planes.minutesPerDay', { n: minutes })}</span>}
+                  {(finished || readCount > 0) && (
+                    <span className="block font-semibold text-accent-ink">
+                      {finished ? t('planes.alreadyFinished') : t('planes.daysRead', { count: readCount })}
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          {plan?.description && <p className="mt-6 text-row leading-relaxed text-ink">{planDescription(t, plan)}</p>}
+        </>
       )}
 
       {/* Engancharse a un plan ya empezado es la excepción: un enlace debajo del
           botón, que abre el día (abierto de entrada si se llega desde un grupo). */}
       {!isActive && !isSecond && plan && pickedDay != null && (
-        <div className="mt-5">
+        <div className="mt-6">
           <ResumeFromDay
             durationDays={plan.duration_days}
             day={pickedDay}
@@ -398,26 +443,28 @@ export default function PlanDetail() {
       )}
 
       {/* Acción */}
-      <button
-        type="button"
-        onClick={() => (isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
-        disabled={saving || checking}
-        aria-busy={saving || checking}
-        className={`btn btn-start mt-5 ${isActive ? 'btn-secondary' : 'btn-primary'}`}
-      >
-        {isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
-          ? t('planes.activating')
-          : nextDay && pickedDay == null
-            ? t('planes.resumeAt', { day: nextDay })
-            : t(canPair && profile?.active_plan_id && !fromGroup && !finished ? 'planes.makeMain' : 'planes.useThisPlan')}
-      </button>
+      {plan && (
+        <button
+          type="button"
+          onClick={() => (isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
+          disabled={saving || checking}
+          aria-busy={saving || checking}
+          className={`btn btn-start mt-6 ${isActive ? 'btn-tint' : 'btn-primary'}`}
+        >
+          {isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
+            ? t('planes.activating')
+            : nextDay && pickedDay == null
+              ? t('planes.resumeAt', { day: nextDay })
+              : t(canPair && profile?.active_plan_id && !fromGroup && !finished ? 'planes.makeMain' : 'planes.startToday')}
+        </button>
+      )}
       {/* Dos planes a la vez: se ofrece a quien ya tiene uno. */}
       {canPair && plan && profile?.active_plan_id && !isActive && !isSecond && !fromGroup && !finished && (
         <button
           type="button"
           onClick={() => onActivateClick(true)}
           disabled={saving || checking}
-          className="btn btn-start btn-secondary mt-3"
+          className="btn btn-start btn-tint mt-3"
         >
           {t('planes.addSecond')}
         </button>
@@ -434,7 +481,7 @@ export default function PlanDetail() {
           {readCount > 0 ? t('planes.pickAnotherDay') : t('resume.alreadyReadingQ')}
         </button>
       )}
-      {canRestart && !isSecond && (
+      {canRestart && !isSecond && !isActive && (
         <button type="button" onClick={askRestart} disabled={saving} className="text-action mt-1 text-ink-soft">
           {t('planes.restart')}
         </button>
@@ -454,41 +501,14 @@ export default function PlanDetail() {
           </button>
         </div>
       )}
-      {isActive && (
-        <p className="mt-2 text-center text-label text-accent-ink">
-          {t('planes.isYourActive')}
-        </p>
-      )}
 
-      {isSecond && (
-        <section className="mt-7">
-          <SectionLabel>{t('planes.yourSecond')}</SectionLabel>
-          <div className="card divide-y divide-hairline">
-            <button type="button" onClick={() => onActivateClick()} disabled={saving || checking} className={optionRow}>
-              {t('planes.makeMain')}
-              <RowChevron />
-            </button>
-            {canRestart && (
-              <button type="button" onClick={askRestart} disabled={saving} className={optionRow}>
-                {t('planes.restart')}
-                <RowChevron />
-              </button>
-            )}
-            <button type="button" onClick={dropSecond} disabled={saving} className={optionRow}>
-              {t('planes.dropSecond')}
-            </button>
-          </div>
-          <p className="mt-2 text-label text-ink-soft">{t('planes.secondHelp')}</p>
-        </section>
-      )}
-
-      {/* Listado día-por-día */}
+      {/* Los días: un vistazo; la lista entera, a un toque. */}
       <SectionLabel
-        className="mt-8"
+        className="mt-9"
         action={
           /* Planes largos (M'Cheyne, Cronológico, Oficio Diario...) no se recorren
              a mano: un salto directo al día evita scrollear cientos de filas. */
-          plan && plan.duration_days > 30 ? (
+          allDays && duration > 30 ? (
             <form onSubmit={jumpToDay} className="flex items-center gap-1.5">
               <input
                 type="text"
@@ -500,28 +520,28 @@ export default function PlanDetail() {
                 className="h-11 w-20 rounded-input px-3 text-body outline-none"
                 style={inputStyle}
               />
-              <button type="submit" className="min-h-11 px-2 text-body font-semibold text-accent-ink">
+              <button type="submit" className="min-h-11 min-w-11 px-2 text-body font-semibold text-accent-ink">
                 {t('planes.jumpGo')}
               </button>
             </form>
           ) : null
         }
       >
-        {t('planes.readingsPerDay')}
+        {t(collapsed && !place ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
       </SectionLabel>
-      {days === null && !loadError && <SkeletonRows count={6} />}
+      {days === null && !loadError && <SkeletonRows count={5} />}
       {loadError && <RetryError message={t('planes.detailLoadError')} onRetry={load} />}
-      {days && windowStart > 1 && (
+      {days && !collapsed && windowStart > 1 && (
         <button
           type="button"
-          className="btn btn-secondary mb-3"
+          className="btn btn-secondary my-3"
           onClick={() => setWindowStart(Math.max(1, windowStart - WINDOW_SIZE))}
         >
           {t('planes.previousDays')}
         </button>
       )}
-      {visibleDays && <ol className="card divide-y divide-hairline">
-        {visibleDays?.map((d) => {
+      {visibleDays && <ol className={ROWS}>
+        {visibleDays.map((d) => {
           const isCurrent = d.day_number === currentDay
           const read = isActive ? r.completed.has(d.day_number) : Boolean(savedMap?.has(d.day_number))
           return (
@@ -530,40 +550,30 @@ export default function PlanDetail() {
               id={`plan-day-${d.day_number}`}
               ref={isCurrent ? todayRef : undefined}
               tabIndex={-1}
-              className="flex gap-3 px-4 py-3"
-              style={
-                isCurrent
-                  ? { backgroundColor: 'var(--accent-tint)', boxShadow: 'inset 3px 0 0 var(--accent)' }
-                  : undefined
-              }
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`flex items-start gap-3 py-3.5 ${isCurrent ? '-mx-3 rounded-input bg-accent-tint px-3' : ''}`}
             >
-              <span
-                className="w-16 shrink-0 whitespace-nowrap pt-0.5 text-label font-semibold uppercase tabular-nums tracking-wide"
-                style={{ color: isCurrent || read ? 'var(--accent-ink)' : 'var(--text-soft)' }}
-              >
+              <span className={`w-16 shrink-0 whitespace-nowrap text-body leading-6 tabular-nums ${isCurrent ? 'font-semibold text-accent-ink' : 'text-ink-soft'}`}>
                 {t('planes.dayN', { n: d.day_number })}
               </span>
-              <span className="flex-1 text-body text-ink">
-                {d.refs.map((ref, i) => (
-                  <span key={i}>
-                    {bookLabel(ref, locale)}
-                    {i < d.refs.length - 1 && <span className="text-ink-soft"> · </span>}
-                  </span>
-                ))}
+              <span className={`min-w-0 flex-1 text-callout leading-6 text-ink ${isCurrent ? 'font-semibold' : ''}`}>
+                {passageLine(d.refs, locale, Infinity)}
               </span>
               {read && (
-                <span
-                  className="shrink-0 pt-0.5 text-body font-bold text-accent-ink"
-                  aria-label={t('hoy.read')}
-                >
-                  ✓
+                <span role="img" aria-label={t('hoy.read')} className="flex h-6 shrink-0 items-center text-accent-ink">
+                  <CheckIcon size={18} strokeWidth={2.6} />
                 </span>
               )}
             </li>
           )
         })}
       </ol>}
-      {days && windowEnd < duration && (
+      {days && collapsed && (
+        <button type="button" onClick={() => setAllDays(true)} className="mt-1 min-h-11 text-callout font-semibold text-accent-ink">
+          {t('planes.allDays')}
+        </button>
+      )}
+      {days && !collapsed && windowEnd < duration && (
         <button
           type="button"
           className="btn btn-secondary mt-3"
@@ -573,6 +583,26 @@ export default function PlanDetail() {
         </button>
       )}
 
+      {plan && (isActive || isSecond) && (
+        <section className="mt-9">
+          <SectionLabel className="mb-0">{t('planes.changeSomething')}</SectionLabel>
+          <div className={ROWS}>
+            {isActive && !r.planFinished && r.displayDay != null && (
+              <RoomRow title={t('planes.otherDay')} sub={t('planes.otherDayHelp')} onClick={() => setDayOpen(true)} />
+            )}
+            {isActive && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/planes" state={from} />}
+            {isActive && canPair && !secondId && (
+              <RoomRow title={t('planes.addAnother')} sub={t('planes.addAnotherHelp')} to="/planes" state={from} />
+            )}
+            {isSecond && <RoomRow title={t('planes.makeMain')} onClick={() => onActivateClick()} disabled={saving || checking} />}
+            {canRestart && <RoomRow title={t('planes.restart')} sub={t('planes.restartHelp')} onClick={askRestart} disabled={saving} />}
+            {isSecond && <RoomRow title={t('planes.dropSecond')} sub={t('planes.changeHelp')} onClick={dropSecond} disabled={saving} end={null} />}
+          </div>
+          {isSecond && <p className="mt-3 text-body leading-snug text-ink-soft">{t('planes.secondHelp')}</p>}
+        </section>
+      )}
+
+      {dayOpen && <PlanDaySheet plan={plan} day={r.displayDay} onSaved={() => reloadReading.current()} onClose={() => setDayOpen(false)} />}
       {confirm && (
         <ConfirmDialog
           title={confirm.title}

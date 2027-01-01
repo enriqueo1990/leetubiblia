@@ -37,7 +37,7 @@ const DATOS = [
   },
   {
     icon: <PencilIcon size={22} />,
-    title: 'Tu diario “Mi camino”',
+    title: 'Tus notas',
     desc: 'Las reflexiones que anotás. Son privadas: solo vos las ves. No se comparten con nadie, nunca.',
   },
   {

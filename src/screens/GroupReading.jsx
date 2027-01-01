@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { getGroupReadingDay, markRead, unmarkRead } from '../lib/db.js'
@@ -8,6 +8,7 @@ import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
 import InlineError from '../components/InlineError.jsx'
+import ReadingHead from '../components/ReadingHead.jsx'
 import { SkeletonPassages } from '../components/Skeleton.jsx'
 
 // La lectura del día con un grupo (plan seguido como lectura adicional) — misma
@@ -87,27 +88,14 @@ export default function GroupReading() {
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col pt-2">
       <BackLink to="/" label={t('nav.hoy')} />
-      <h1 className="sr-only">{data.groupName}</h1>
-
-      {/* Header de UNA línea, como Hoy: el día (tinta suave) + el grupo y su plan
-          (metadata más apagada), todo tocable hacia el detalle del grupo. */}
-      <Link
+      <ReadingHead
         to={`/grupos/${id}`}
-        className="mt-3 flex w-fit min-w-0 items-center gap-1.5 py-1 text-label font-medium text-ink-soft"
-      >
-        {!data.finished && (
-          <>
-            <span className="shrink-0">
-              {t('planes.dayN', { n: data.day })} {t('ajustes.ofTotal', { total: data.totalDays })}
-            </span>
-            <span aria-hidden="true" className="shrink-0" style={{ opacity: 0.45 }}>·</span>
-          </>
-        )}
-        <span className="truncate text-ink-soft">
-          {data.groupName} — {planName(t, { name: data.planName, slug: data.planSlug })}
-        </span>
-        <span aria-hidden="true" className="shrink-0" style={{ opacity: 0.5 }}>›</span>
-      </Link>
+        title={data.groupName}
+        sub={[
+          planName(t, { name: data.planName, slug: data.planSlug }),
+          !data.finished && t('lecturas.planMeta', { day: data.day, total: data.totalDays }),
+        ].filter(Boolean).join(' · ')}
+      />
 
       {data.finished ? (
         <>

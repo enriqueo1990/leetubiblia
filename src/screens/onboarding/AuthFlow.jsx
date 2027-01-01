@@ -13,9 +13,9 @@ import { ShareIcon } from '../../components/icons.jsx'
 import { isIOS, isIOSBrowser, isInAppBrowser, isStandalone } from '../../lib/platform.js'
 import { recordFunnel } from '../../lib/diag.js'
 import { parseLandingEntry, initialAuthStep, initialMode, saveLeaderIntent } from '../../lib/landingEntry.js'
-import BrandMark from '../../components/BrandMark.jsx'
 import InviteCodeForm from '../../components/InviteCodeForm.jsx'
 import { inputStyle } from '../../components/formStyles.js'
+import Step, { NumberedSteps } from './Step.jsx'
 
 // Bienvenida + auth por código de email (documento maestro §5.8, README pantalla 8).
 // Pasos locales: 'welcome' → ('install', solo iPhone en el navegador) →
@@ -29,23 +29,32 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // límite de envíos del servidor.
 const RESEND_COOLDOWN = 30
 
-// "‹ Volver" de la bienvenida: mismo target de 44 px que BackLink.
-const BACK_CLASS =
-  '-ml-2 mb-4 inline-flex min-h-11 items-center self-start px-2 text-body font-medium'
-
-// align="top": el paso del código. El teclado numérico de iOS no tiene tecla de
-// enviar y, con el contenido centrado, tapa «Entrar»: arriba queda a la vista.
-function Centered({ children, align = 'center' }) {
+// La portada: un campo entero de color con una sola frase. Azul como la tapa de Hoy; con
+// una invitación, en el verde de los grupos, así se ve que te llamó alguien.
+function Cover({ invite = false, children, foot }) {
   return (
-    <div
-      className={`mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10 ${
-        align === 'top' ? 'justify-start' : 'justify-center'
-      }`}
-    >
-      {children}
+    <div className={invite ? 'tone-green' : 'on-cover'} style={{ background: invite ? 'var(--tone-bg)' : 'var(--cover)', color: invite ? 'var(--tone-ink)' : '#FFFFFF' }}>
+      {/* Safari pinta la zona de la hora con lo que está pegado arriba (ver .today-top). */}
+      <div className="sticky top-0 h-1.5" style={{ backgroundColor: invite ? 'var(--tone-bg)' : 'var(--cover)' }} />
+      <div className="relative mx-auto -mt-1.5 flex min-h-[100dvh] max-w-content flex-col px-7 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        {!invite && (
+          <span
+            aria-hidden="true"
+            className="absolute left-7 top-0 w-7"
+            style={{ height: 'calc(env(safe-area-inset-top) + 76px)', background: 'var(--ribbon)', clipPath: 'polygon(0 0,100% 0,100% 100%,50% calc(100% - 13px),0 100%)' }}
+          />
+        )}
+        <div className="flex flex-1 flex-col justify-center pb-8 pt-28">
+          <p className="text-row font-semibold">Lee Tu Biblia</p>
+          {children}
+        </div>
+        <div className="space-y-2">{foot}</div>
+      </div>
     </div>
   )
 }
+
+const COVER_TITLE = 'mt-4 text-balance break-words text-[clamp(2.75rem,15vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.045em]'
 
 export default function AuthFlow() {
   const { signInWithEmail, verifyEmailCode, sessionExpired } = useAuth()
@@ -230,17 +239,11 @@ export default function AuthFlow() {
   // ---- Invitación con un código que no existe ----
   if (step === 'welcome' && inviteMissing) {
     return (
-      <Centered>
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <BrandMark size={64} />
-          <p className="mt-4 text-row font-semibold tracking-tight text-ink">Lee Tu Biblia</p>
-          <h1 className="mt-7 text-section font-semibold leading-snug text-ink">{t('grupos.notFound')}</h1>
-          <p className="mb-6 mt-2 text-body leading-relaxed text-ink-soft">
-            {t('join.linkExpired')} {t('join.askLeader')}
-          </p>
+      <Step title={t('grupos.notFound')} sub={`${t('join.linkExpired')} ${t('join.askLeader')}`}>
+        <div className="mt-8">
           <InviteCodeForm />
         </div>
-        <div className="mt-8 space-y-1">
+        <div className="mt-auto pt-10">
           <button type="button" className="btn btn-secondary" onClick={goToLogin}>
             {t('onboarding.auth.haveAccount')}
           </button>
@@ -255,132 +258,87 @@ export default function AuthFlow() {
             {t('onboarding.auth.startAlone')}
           </button>
         </div>
-      </Centered>
+      </Step>
     )
   }
 
   // ---- Bienvenida ----
   if (step === 'welcome') {
     return (
-      <Centered>
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <BrandMark size={88} />
-          <h1 className="mt-7 text-detail font-bold tracking-tight text-ink">
-            Lee Tu Biblia
-          </h1>
-          {invite ? (
-            <>
-              <p className="mt-2 max-w-[280px] text-row text-ink">
-                {t('onboarding.auth.inviteTitle', { group: invite.name })}
-              </p>
-              {invite.member_count >= 2 && (
-                <p className="mt-1.5 text-label text-ink-soft">
-                  {t('onboarding.auth.inviteMembers', { count: invite.member_count })}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="mt-2 max-w-[280px] text-row text-ink-soft">
-              {t('onboarding.auth.tagline')}
+      <Cover
+        invite={Boolean(inviteCode)}
+        foot={
+          // Con la sesión vencida es alguien que ya tiene cuenta: «Ingresá» es el botón
+          // grande y crear una cuenta queda en el secundario.
+          <>
+            <button type="button" className="btn btn-primary" onClick={sessionExpired ? goToLogin : startOnboarding}>
+              {sessionExpired ? t('onboarding.auth.login') : inviteCode ? t('onboarding.auth.inviteCta') : t('onboarding.auth.start')}
+            </button>
+            <button
+              type="button"
+              className="flex min-h-12 w-full items-center justify-center text-row font-semibold"
+              onClick={sessionExpired ? startOnboarding : goToLogin}
+            >
+              {sessionExpired
+                ? inviteCode
+                  ? t('onboarding.auth.inviteCta')
+                  : t('onboarding.auth.createAccount')
+                : t('onboarding.auth.haveAccount')}
+            </button>
+          </>
+        }
+      >
+        {inviteCode ? (
+          <>
+            {/* El nombre llega después (o no llega, sin red): la frase sirve igual sin él. */}
+            {invite && <p className="mt-8 text-section">{t('onboarding.auth.inviteLead')}</p>}
+            <h1 className={COVER_TITLE}>{invite ? invite.name : t('onboarding.auth.inviteGeneric')}</h1>
+            <p className="mt-5 text-section leading-relaxed">
+              {invite?.member_count >= 2 && `${t('onboarding.auth.inviteMembers', { count: invite.member_count })} `}
+              {t('onboarding.auth.inviteText')}
             </p>
-          )}
-          <p className="mt-3 max-w-[300px] text-label leading-relaxed text-ink-soft">
-            {t('onboarding.auth.physicalBibleNote')}
+          </>
+        ) : (
+          <>
+            <h1 className={COVER_TITLE}>{t('onboarding.auth.coverTitle')}</h1>
+            <p className="mt-6 text-section leading-relaxed">{t('onboarding.auth.coverText')}</p>
+          </>
+        )}
+        {/* Había una sesión en este dispositivo y ya no es válida. */}
+        {sessionExpired && (
+          <p className="mt-6 text-row font-semibold" role="status">
+            {t('onboarding.auth.sessionExpired')}
           </p>
-          {/* Había una sesión en este dispositivo y ya no es válida. */}
-          {sessionExpired && (
-            <p className="mt-4 max-w-[300px] text-meta font-medium text-ink" role="status">
-              {t('onboarding.auth.sessionExpired')}
-            </p>
-          )}
-        </div>
-        {/* Con la sesión vencida es alguien que ya tiene cuenta: «Ingresá» es el botón
-            grande y crear una cuenta queda en el secundario. */}
-        <div className="space-y-3">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={sessionExpired ? goToLogin : startOnboarding}
-          >
-            {sessionExpired
-              ? t('onboarding.auth.login')
-              : inviteCode
-                ? t('onboarding.auth.inviteCta')
-                : t('onboarding.auth.start')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary text-accent-ink border-accent-ink"
-            onClick={sessionExpired ? startOnboarding : goToLogin}
-          >
-            {sessionExpired
-              ? inviteCode
-                ? t('onboarding.auth.inviteCta')
-                : t('onboarding.auth.createAccount')
-              : t('onboarding.auth.haveAccount')}
-          </button>
-        </div>
-      </Centered>
+        )}
+      </Cover>
     )
   }
 
   // ---- Instalar primero (iPhone en el navegador) ----
   if (step === 'install') {
-    const inApp = isInAppBrowser()
-    const steps = [
-      t('onboarding.extras.step1'),
-      t('onboarding.extras.step2'),
-      t('onboarding.install.step3'),
-    ]
     return (
-      <Centered>
-        <button
-          type="button"
-          className={`${BACK_CLASS} text-accent-ink`}
-          onClick={() => setStep('welcome')}
-        >
-          ‹ {t('common.back')}
-        </button>
-        <h1 className="text-screen font-bold tracking-tight text-ink">
-          {t('onboarding.install.title')}
-        </h1>
-        <p className="mt-2 text-callout text-ink-soft">{t('onboarding.install.text')}</p>
-
-        <div className="card mt-7 p-4">
-          {inApp ? (
-            <p className="text-body text-ink">{t('onboarding.install.inApp')}</p>
-          ) : (
-            <ol className="space-y-3">
-              {steps.map((label, i) => (
-                <li key={i} className="flex items-center gap-3">
-                  <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label font-semibold text-on-accent bg-accent-action"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="text-body text-ink">{label}</span>
-                  {i === 0 && (
-                    <span className="ml-auto text-accent-ink">
-                      <ShareIcon size={20} />
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
+      <Step title={t('onboarding.install.title')} sub={t('onboarding.install.text')} onBack={() => setStep('welcome')}>
+        {isInAppBrowser() ? (
+          <p className="mt-8 rounded-[22px] bg-accent-tint p-5 text-row leading-relaxed text-ink">{t('onboarding.install.inApp')}</p>
+        ) : (
+          <NumberedSteps
+            steps={[t('onboarding.extras.step1'), t('onboarding.extras.step2'), t('onboarding.install.step3')]}
+            icon={<ShareIcon size={22} />}
+          />
+        )}
+        <div className="mt-auto pt-10">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              recordFunnel('ob_install_skip')
+              setStep('explore')
+            }}
+          >
+            {t('onboarding.install.continue')}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-secondary mt-6 text-accent-ink border-accent-ink"
-          onClick={() => {
-            recordFunnel('ob_install_skip')
-            setStep('explore')
-          }}
-        >
-          {t('onboarding.install.continue')}
-        </button>
-      </Centered>
+      </Step>
     )
   }
 
@@ -390,19 +348,7 @@ export default function AuthFlow() {
     // elegido (se guardó al tocar «Continuar»).
     const picked = readPendingPlan()
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-content flex-col px-7 py-10">
-        <button
-          type="button"
-          className={`${BACK_CLASS} text-accent-ink`}
-          onClick={() => setStep('welcome')}
-        >
-          ‹ {t('common.back')}
-        </button>
-        <h1 className="text-screen font-bold tracking-tight text-ink">
-          {t('onboarding.auth.exploreTitle')}
-        </h1>
-        <p className="mt-2 text-callout text-ink-soft">{t('onboarding.choosePlan.subtitle')}</p>
-
+      <Step title={t('planes.ask')} sub={t('onboarding.choosePlan.subtitle')} onBack={() => setStep('welcome')}>
         <PlanCatalog
           onStart={(plan, resumeDay) => {
             savePendingPlan({ planId: plan.id, resumeDay, name: planName(t, plan) })
@@ -427,46 +373,32 @@ export default function AuthFlow() {
         >
           {t('onboarding.auth.exploreLater')}
         </button>
-      </div>
+      </Step>
     )
   }
 
   // ---- Ingresar código ----
   if (step === 'code') {
     return (
-      <Centered align="top">
-        <button
-          type="button"
-          className={`${BACK_CLASS} text-accent-ink`}
-          onClick={backToForm}
-        >
-          ‹ {t('common.back')}
-        </button>
-        <h1 className="text-detail font-bold tracking-tight text-ink">{t('onboarding.auth.checkEmail')}</h1>
-        <p className="mt-2 text-callout text-ink-soft">
-          {t('onboarding.auth.sentCodePre')}
-          <span className="text-ink">{email.trim()}</span>{t('onboarding.auth.sentCodePost')}
-        </p>
-        <p className="mt-1.5 text-label text-ink-soft">
-          {t('onboarding.auth.spamHintPre')}
-          <button
-            type="button"
-            onClick={backToForm}
-            className="inline-flex min-h-11 items-center px-1 font-medium text-accent-ink"
-          >
-            {t('onboarding.auth.useAnotherEmail')}
-          </button>
-          .
-        </p>
-
+      <Step
+        title={t('onboarding.auth.checkEmail')}
+        sub={
+          <p>
+            {t('onboarding.auth.sentCodePre')}
+            <span className="break-words font-semibold text-ink">{email.trim()}</span>
+            {t('onboarding.auth.sentCodePost')}
+          </p>
+        }
+        onBack={backToForm}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault()
             handleVerify()
           }}
-          className="mt-7"
+          className="mt-8"
         >
-          <label htmlFor="auth-code" className="mb-2 block text-meta font-medium text-ink">
+          <label htmlFor="auth-code" className="mb-2 block text-callout font-semibold text-ink">
             {t('onboarding.auth.codeLabel')}
           </label>
           <input
@@ -479,10 +411,10 @@ export default function AuthFlow() {
             placeholder={t('onboarding.auth.codePlaceholder')}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            className="w-full rounded-input px-4 py-3.5 text-center text-[1.625rem] font-bold tracking-[6px] outline-none placeholder:text-callout placeholder:font-normal placeholder:tracking-normal"
+            className="w-full rounded-input px-4 py-4 text-center text-[2.125rem] font-bold tracking-[0.18em] outline-none placeholder:text-section placeholder:font-normal placeholder:tracking-normal"
             style={inputStyle}
           />
-          {error && <p className="mt-2 text-label text-danger" role="alert">{error}</p>}
+          {error && <p className="mt-2 text-body text-danger" role="alert">{error}</p>}
 
           <button
             type="submit"
@@ -494,30 +426,27 @@ export default function AuthFlow() {
           </button>
         </form>
 
-        {resent && (
-          <p className="mt-5 text-center text-label text-ink-soft" role="status">
-            {t('onboarding.auth.resent')}
+        {/* No llegó: pedir otro, mirar en spam o corregir el correo. */}
+        <section className="mt-8">
+          <h2 className="text-row font-semibold text-ink">{t('onboarding.auth.notArrived')}</h2>
+          <p className="mt-1 text-body leading-relaxed text-ink-soft" role="status">
+            {resent ? t('onboarding.auth.resent') : t('onboarding.auth.spamHint')}
           </p>
-        )}
-        <button
-          type="button"
-          className="mt-3 min-h-11 text-center text-body text-ink-soft"
-          onClick={() => handleSend({ resend: true })}
-          disabled={sending || cooldown > 0}
-          style={{ opacity: cooldown > 0 && !sending ? 0.6 : 1 }}
-        >
-          {sending
-            ? t('onboarding.auth.resending')
-            : cooldown > 0
-              ? t('onboarding.auth.resendIn', { n: cooldown })
-              : (
-                <>
-                  {t('onboarding.auth.notArrived')}
-                  <span className="text-accent-ink">{t('onboarding.auth.resendCode')}</span>
-                </>
-              )}
-        </button>
-      </Centered>
+          <div className="mt-1 flex flex-wrap gap-x-6">
+            <button
+              type="button"
+              className="min-h-11 text-body font-semibold text-accent-ink disabled:text-ink-soft"
+              onClick={() => handleSend({ resend: true })}
+              disabled={sending || cooldown > 0}
+            >
+              {sending ? t('onboarding.auth.resending') : cooldown > 0 ? t('onboarding.auth.resendIn', { n: cooldown }) : t('onboarding.auth.resendCode')}
+            </button>
+            <button type="button" onClick={backToForm} className="min-h-11 text-body font-semibold text-accent-ink">
+              {t('onboarding.auth.useAnotherEmail')}
+            </button>
+          </div>
+        </section>
+      </Step>
     )
   }
 
@@ -532,29 +461,19 @@ export default function AuthFlow() {
         : null
     : null
   return (
-    <Centered>
-      <button
-        type="button"
-        className={`${BACK_CLASS} text-accent-ink`}
-        onClick={() => setStep(formOrigin)}
-      >
-        ‹ {t('common.back')}
-      </button>
-      <h1 className="text-screen font-bold tracking-tight text-ink">
-        {isSignup ? t('onboarding.auth.createTitle') : t('onboarding.auth.login')}
-      </h1>
-      {signupContext && (
-        <p className="mt-2 text-body text-ink-soft">{signupContext}</p>
-      )}
-
+    <Step
+      title={isSignup ? t('onboarding.auth.emailAsk') : t('onboarding.auth.loginTitle')}
+      sub={[signupContext, t('onboarding.auth.passwordlessNote')].filter(Boolean).join(' ')}
+      onBack={() => setStep(formOrigin)}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault()
           handleSend()
         }}
-        className="mt-7"
+        className="mt-8"
       >
-        <label htmlFor="auth-email" className="mb-2 block text-meta font-medium text-ink">
+        <label htmlFor="auth-email" className="mb-2 block text-callout font-semibold text-ink">
           {t('onboarding.auth.emailLabel')}
         </label>
         <input
@@ -566,10 +485,10 @@ export default function AuthFlow() {
           placeholder={t('onboarding.auth.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-input px-4 py-3.5 text-callout outline-none"
+          className="w-full rounded-input px-4 py-4 text-section outline-none"
           style={inputStyle}
         />
-        {error && <p className="mt-2 text-label text-danger" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-body text-danger" role="alert">{error}</p>}
 
         <button
           type="submit"
@@ -581,23 +500,19 @@ export default function AuthFlow() {
         </button>
       </form>
 
-      <p className="mt-3 text-label text-ink-soft">
-        {t('onboarding.auth.passwordlessNote')}
-      </p>
-
       <button
         type="button"
-        className="mt-8 min-h-11 text-center text-body text-ink-soft"
+        className="mt-6 min-h-11 text-center text-callout text-ink-soft"
         onClick={() => {
           setError(null)
           setMode(isSignup ? 'login' : 'signup')
         }}
       >
         {isSignup ? t('onboarding.auth.haveAccountQ') : t('onboarding.auth.newQ')}
-        <span className="text-accent-ink">
+        <span className="font-semibold text-accent-ink">
           {isSignup ? t('onboarding.auth.login') : t('onboarding.auth.createOne')}
         </span>
       </button>
-    </Centered>
+    </Step>
   )
 }

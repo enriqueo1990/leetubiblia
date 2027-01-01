@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Lee Tu Biblia" />
     <!-- theme_color inicial; useTheme lo actualiza en vivo según el modo -->
-    <meta name="theme-color" content="#FAF8F4" />
+    <meta name="theme-color" content="#F6F8FB" />
     <!-- ltb:supabase-preconnect — acá se inyecta el preconnect a
          Supabase (vite.config.js, ltb-supabase-preconnect), solo si hay
          VITE_SUPABASE_URL. Las landings lo quitan (ltb-landing-html). -->
@@ -28,7 +28,7 @@
         if (p === 'dark' || p === 'light') {
           document.documentElement.classList.add(p);
           var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute('content', p === 'dark' ? '#131517' : '#FAF8F4');
+          if (m) m.setAttribute('content', p === 'dark' ? '#10171F' : '#F6F8FB');
         }
       } catch (e) {}
     </script>
@@ -36,12 +36,12 @@
       /* Fondo en html/body para que no haya flash blanco mientras React monta */
       html, body {
         margin: 0;
-        background: #FAF8F4;
+        background: #F6F8FB;
       }
       @media (prefers-color-scheme: dark) {
-        html:not(.light), html:not(.light) body { background: #131517; }
+        html:not(.light), html:not(.light) body { background: #10171F; }
       }
-      html.dark, html.dark body { background: #131517; }
+      html.dark, html.dark body { background: #10171F; }
       #ltb-splash {
         position: fixed;
         inset: 0;
@@ -51,7 +51,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: #FAF8F4;
+        background: #F6F8FB;
         font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
         opacity: 1;
         transition: opacity 0.35s ease;
@@ -78,7 +78,7 @@
         font-size: clamp(19px, 5.5vw, 21px);
         font-style: italic;
         line-height: 1.5;
-        color: #1F1B16;
+        color: #14202E;
       }
       #ltb-splash-rule { margin-top: 24px; width: 32px; height: 1px; background: #5B9FDF; }
       #ltb-splash-ref {
@@ -116,14 +116,14 @@
         to   { opacity: 1; transform: translateY(0); }
       }
       @media (prefers-color-scheme: dark) {
-        html:not(.light) #ltb-splash { background: #131517; }
+        html:not(.light) #ltb-splash { background: #10171F; }
         html:not(.light) #ltb-splash svg g { stroke: #8FBFEC; }
         html:not(.light) #ltb-splash-verse { color: #F1F1EE; }
         html:not(.light) #ltb-splash-rule { background: #8FBFEC; }
         html:not(.light) #ltb-splash-ref { color: #767C83; }
         html:not(.light) #ltb-splash-brand { color: #B6D3ED; } /* accent-ink oscuro precalculado */
       }
-      html.dark #ltb-splash { background: #131517; }
+      html.dark #ltb-splash { background: #10171F; }
       html.dark #ltb-splash svg g { stroke: #8FBFEC; }
       html.dark #ltb-splash-verse { color: #F1F1EE; }
       html.dark #ltb-splash-rule { background: #8FBFEC; }
