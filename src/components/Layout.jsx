@@ -7,6 +7,8 @@ import WhatsNewGate from './WhatsNewGate.jsx'
 import RouteFallback from './RouteFallback.jsx'
 import { NAV_ITEMS, matchesExtra } from './nav.js'
 import { prefetchTabsWhenIdle } from '../lib/routeImports.js'
+import { useAuth } from '../lib/auth.jsx'
+import { flushQueue } from '../lib/offline.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
 // Cascarón responsive (documento maestro §4.7 / README — Responsive):
@@ -61,13 +63,18 @@ export default function Layout() {
   useEffect(() => {
     prefetchTabsWhenIdle()
   }, [])
+  // Lo marcado y escrito sin señal sube desde cualquier pantalla, no solo desde Hoy.
+  const uid = useAuth().user?.id
+  useEffect(() => {
+    if (online && uid) flushQueue(uid)
+  }, [online, uid])
   const focusMode = pathname === '/orar'
   const networkDependent =
     pathname === '/oracion' ||
     pathname === '/orar' ||
     pathname.startsWith('/oracion/') ||
     pathname === '/grupos' ||
-    pathname.startsWith('/grupos/')
+    (pathname.startsWith('/grupos/') && !pathname.endsWith('/lectura'))
   const managementWide =
     pathname === '/ajustes' ||
     pathname.startsWith('/ajustes/') ||

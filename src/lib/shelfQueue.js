@@ -13,6 +13,10 @@
 // La escritura abandonada puede llegar igual al servidor, más tarde: como también
 // lleva `ifShelf`, si después hubo otro cambio no encuentra su lista y no pisa nada.
 //
+// Sin red (o sin respuesta), el cambio queda guardado en el teléfono y cuenta como
+// hecho: `pending`. Sube antes que el cambio siguiente, o solo al volver la señal
+// (flushShelf), y se aplica sobre la lista que haya entonces en el servidor.
+//
 // Quien llama dice QUÉ quiso hacer (`op`), no la lista que quiere dejar; qué gana
 // cuando el otro dispositivo también cambió depende de eso:
 //  - mark: nunca retrocede. Queda la posición más avanzada y la fecha más nueva.
@@ -42,6 +46,24 @@ export function setShelfReader(fn) {
   readShelf = fn
 }
 
+// Dónde quedan los cambios sin subir: { read(uid), write(uid, ops) }. Lo registra
+// auth.jsx; sin él (o si no se puede escribir), un cambio sin red falla.
+let parkedStore = null
+export function setParkedStore(store) {
+  parkedStore = store
+}
+const parkedOf = (uid) => parkedStore?.read(uid) ?? []
+
+// Cómo guardar y cómo mostrar lo guardado acá, mientras hay alguien adentro.
+const links = new Map() // uid → { updateProfile, onLocal }
+export function connectShelf(uid, link) {
+  links.set(uid, link)
+  return () => links.get(uid) === link && links.delete(uid)
+}
+
+const offline = () => globalThis.navigator?.onLine === false
+const isNetworkError = (e) => !e?.code || /fetch|network/i.test(e.message || '')
+
 const FAILED = (list) => ({ ok: false, list })
 const listOf = (base) => (Array.isArray(base?.active_materials) ? base.active_materials : [])
 const withList = (base, list) => ({ ...base, active_materials: list })
@@ -64,6 +86,9 @@ function applyToItem(op, item) {
       const mark = marks.get(op.of) // sin registro, la marca no llegó a guardarse
       return mark && same(item, mark.wrote) ? mark.had : item
     }
+    // «Deshacer» guardado sin red: ya con lo que había y lo que dejó la marca.
+    case 'revert':
+      return same(item, op.wrote) ? op.had : item
     case 'unmark':
       return place(item, item.position, op.readOn)
     case 'restart':
@@ -78,6 +103,49 @@ export function applyShelfOp(op, list) {
   if (op.type === 'add') return withMaterialActivated({ active_materials: list }, op.slug)
   if (op.type === 'remove') return withMaterialDeactivated({ active_materials: list }, op.slug)
   return list.map((m) => (m.slug === op.slug ? applyToItem(op, m) : m))
+}
+
+const applyAll = (ops, list) => ops.reduce((l, op) => applyShelfOp(op, l), list)
+
+// El perfil del servidor con los cambios que todavía no subieron.
+export function withParked(uid, profile) {
+  const ops = profile ? parkedOf(uid) : []
+  return ops.length ? withList(profile, applyAll(ops, listOf(profile))) : profile
+}
+
+// Cuántas obras tienen cambios sin subir.
+export const parkedCount = (uid) => new Set(parkedOf(uid).map((op) => op.slug)).size
+
+// Guarda el cambio en el teléfono. null si no se pudo.
+function park(uid, shelf, op) {
+  if (!parkedStore || op.type === 'sync' || shelves.get(uid) !== shelf) return null
+  const parked = parkedOf(uid)
+  const current = applyAll(parked, listOf(shelf.base))
+  const had = find(current, op.slug) ?? null
+  let entry = op
+  if (op.type === 'undo') {
+    const mark = marks.get(op.of)
+    if (!mark) return { ok: true, list: current, had }
+    entry = { type: 'revert', slug: op.slug, had: mark.had, wrote: mark.wrote }
+  }
+  try {
+    parkedStore.write(uid, [...parked, entry])
+  } catch {
+    return null
+  }
+  const list = applyShelfOp(entry, current)
+  const wrote = find(list, op.slug)
+  if (op.type === 'mark' && had && wrote) marks.set(op, { had, wrote })
+  shelf.base = withList(shelf.base, list)
+  links.get(uid)?.onLocal(list)
+  return { ok: true, pending: true, list, had }
+}
+
+// Sube lo que quedó en el teléfono.
+export function flushShelf(uid) {
+  const link = links.get(uid)
+  if (!link || offline() || !parkedOf(uid).length) return Promise.resolve()
+  return saveShelf({ uid, profile: null, updateProfile: link.updateProfile, op: { type: 'sync' } })
 }
 
 // `base`: lo último que se sabe del servidor; es a lo que se vuelve si algo falla.
@@ -111,12 +179,17 @@ export function saveShelf({ uid, profile, updateProfile, op, limitMs = SAVE_LIMI
     const limit = new Promise((resolve) => {
       timer = setTimeout(() => {
         controller.abort()
-        resolve(null)
+        resolve({ network: true })
       }, limitMs)
     })
     try {
-      const work = attempt({ uid, shelf, updateProfile, op, signal: controller.signal })
-      return (await Promise.race([work.catch(() => null), limit])) ?? FAILED(listOf(shelf.base))
+      const work =
+        parkedStore && offline()
+          ? { network: true }
+          : attempt({ uid, shelf, updateProfile, op, signal: controller.signal }).catch((e) => ({ network: isNetworkError(e) }))
+      const result = await Promise.race([work, limit])
+      if (result?.ok) return result
+      return (result?.network && park(uid, shelf, op)) || FAILED(applyAll(parkedOf(uid), listOf(shelf.base)))
     } finally {
       clearTimeout(timer)
       shelf.pending.splice(shelf.pending.indexOf(op), 1)
@@ -126,7 +199,8 @@ export function saveShelf({ uid, profile, updateProfile, op, limitMs = SAVE_LIMI
   return run
 }
 
-// Leer, aplicar y escribir. null = no se guardó.
+// Leer, aplicar (antes, lo que esperaba en el teléfono) y escribir. Sin `ok`, no se
+// guardó; `network`: por la red.
 async function attempt({ uid, shelf, updateProfile, op, signal }) {
   // Se cerró la sesión, o se pasó el límite: ya no hay que tocar nada.
   const stop = () => shelves.get(uid) !== shelf || signal.aborted
@@ -136,17 +210,21 @@ async function attempt({ uid, shelf, updateProfile, op, signal }) {
     if (stop()) return null
     const remote = Array.isArray(raw) ? raw : []
     shelf.base = withList(shelf.base, remote)
-    const list = applyShelfOp(op, remote)
+    const parked = parkedOf(uid)
+    const before = applyAll(parked, remote)
+    const list = applyShelfOp(op, before)
     // Una marca anterior que quedó sin respuesta pudo haberse guardado: si es así,
     // lo que había «antes» es lo de antes de aquella, para que Deshacer sirva.
-    const found = find(remote, op.slug)
+    const found = find(before, op.slug)
     const late = shelf.unsure.get(op.slug)
     const had = (late && found && same(late.wrote, found) ? late.had : found) ?? null
     const wrote = find(list, op.slug)
     if (op.type === 'mark' && had && wrote) shelf.unsure.set(op.slug, { had, wrote })
     const { data, error } = await updateProfile({ active_materials: list }, { ifShelf: remote, signal })
-    if (stop() || error) return null
+    if (stop()) return null
+    if (error) return { network: isNetworkError(error) }
     if (!data) continue // cambió entre la lectura y la escritura
+    if (parked.length) parkedStore.write(uid, parkedOf(uid).slice(parked.length))
     shelf.unsure.delete(op.slug)
     shelf.seen.add(data)
     shelf.base = data
@@ -161,7 +239,7 @@ async function attempt({ uid, shelf, updateProfile, op, signal }) {
 export function expectedShelf(uid, profile) {
   if (!uid) return profile
   const shelf = shelfOf(uid, profile)
-  return withList(shelf.base, shelf.pending.reduce((list, op) => applyShelfOp(op, list), listOf(shelf.base)))
+  return withList(shelf.base, applyAll([...parkedOf(uid), ...shelf.pending], listOf(shelf.base)))
 }
 
 // Al cerrar sesión: lo que esperaba turno ya no se escribe.

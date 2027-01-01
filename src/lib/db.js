@@ -7,6 +7,7 @@ import { PLAN_ORDER } from './planCatalog.js'
 import { dropCache } from './memCache.js'
 import { beginTap } from './prayerTaps.js'
 import { secondPlanDay } from './secondPlan.js'
+import { KEEP_DAYS } from './keptReadings.js'
 
 // Copias en memoria donde se ve un pedido: Oración, el mazo de «Orar ahora» y la
 // sala del grupo.
@@ -312,15 +313,24 @@ export async function restartPlan(planId, { second = false } = {}) {
   dropCache('reading:')
 }
 
-// La lectura de hoy del segundo plan. `atDay`: ver un día puntual (leer el siguiente).
-// `day` null: terminado.
-export async function getSecondReading(userId, planId, atDay = null) {
+// El segundo plan con su avance y los pasajes de los próximos días (keptReadings.js arma
+// la lectura y offlineReadings.js la guarda). `atDay`: desde un día puntual.
+export async function fetchSecondReading(userId, planId, atDay = null) {
   const [plan, map] = await Promise.all([getPlan(planId), getCompletionMap(userId, planId)])
-  const { day, read } = atDay
-    ? { day: atDay, read: map.has(atDay) }
-    : secondPlanDay(map, plan.duration_days, todayLocalISO())
-  const refs = day == null ? [] : (await getPlanDay(planId, day))?.refs ?? []
-  return { planId, plan, map, day, read, refs, totalDays: plan.duration_days }
+  const from = atDay ?? secondPlanDay(map, plan.duration_days, todayLocalISO()).day
+  const refs = {}
+  if (from != null) {
+    const { data, error } = await supabase
+      .from('plan_days')
+      .select('day_number, refs')
+      .eq('plan_id', planId)
+      .gte('day_number', from)
+      .lt('day_number', from + KEEP_DAYS)
+    if (error) throw dbError(error)
+    refs[from] = [] // un día sin pasajes cargados no es lo mismo que uno que no se guardó
+    for (const d of data) refs[d.day_number] = d.refs
+  }
+  return { plan, map: [...map], refs }
 }
 
 // Planes terminados (logros), más recientes primero. Cada registro es una vez que
@@ -1097,7 +1107,9 @@ async function hasReadDay(userId, planId, dayNumber) {
 // ya lo marqué. Los planes terminados no vienen: en Hoy serían ruido (el cierre
 // se ve en el detalle del grupo). Incluye las refs del día para que la fila de
 // Hoy diga QUÉ leer sin abrir la vista de lectura.
-export async function getFollowedGroupReadings(userId) {
+// Trae de hoy a unos días más, para que también se pueda leer sin señal: la forma está
+// en keptReadings.js, que arma las filas.
+export async function fetchGroupReadings(userId) {
   const { data, error } = await supabase
     .from('group_members')
     .select('group:groups(id, name, plan_id, plan_start_date)')
@@ -1105,50 +1117,32 @@ export async function getFollowedGroupReadings(userId) {
     .eq('follow_plan', true)
   if (error) throw dbError(error)
 
-  const groups = (data ?? [])
-    .map((r) => r.group)
-    .filter((g) => g && g.plan_id && g.plan_start_date)
-  if (!groups.length) return []
+  const groups = (data ?? []).map((r) => r.group).filter((g) => g && g.plan_id && g.plan_start_date)
+  if (!groups.length) return { groups, plans: {}, refs: {}, read: [] }
 
-  const days = groups.map((g) => ({ group: g, day: dayNumberFor(g.plan_start_date) }))
   const planIds = [...new Set(groups.map((g) => g.plan_id))]
-  const dayNumbers = [...new Set(days.map((d) => d.day))]
-  const [{ data: plans, error: pe }, { data: progress, error: re }, { data: planDays, error: de }] = await Promise.all([
-    supabase
-      .from('reading_plans')
-      .select('id, duration_days')
-      .in('id', planIds),
+  const dayNumbers = [
+    ...new Set(groups.flatMap((g) => Array.from({ length: KEEP_DAYS }, (_, i) => dayNumberFor(g.plan_start_date) + i))),
+  ]
+  const [plans, progress, days] = await Promise.all([
+    supabase.from('reading_plans').select('id, name, slug, duration_days').in('id', planIds),
     supabase
       .from('reading_progress')
       .select('plan_id, day_number')
       .eq('user_id', userId)
       .in('plan_id', planIds)
       .in('day_number', dayNumbers),
-    supabase
-      .from('plan_days')
-      .select('plan_id, day_number, refs')
-      .in('plan_id', planIds)
-      .in('day_number', dayNumbers),
+    supabase.from('plan_days').select('plan_id, day_number, refs').in('plan_id', planIds).in('day_number', dayNumbers),
   ])
-  if (pe) throw dbError(pe)
-  if (re) throw dbError(re)
-  if (de) throw dbError(de)
-  const refsByDay = new Map((planDays ?? []).map((d) => [`${d.plan_id}:${d.day_number}`, d.refs]))
-  const durations = Object.fromEntries((plans ?? []).map((p) => [p.id, p.duration_days]))
-  const read = new Set((progress ?? []).map((p) => `${p.plan_id}:${p.day_number}`))
-
-  return days
-    .filter(({ group: g, day }) => day >= 1 && day <= (durations[g.plan_id] ?? 0))
-    .map(({ group: g, day }) => ({
-      groupId: g.id,
-      groupName: g.name,
-      planId: g.plan_id,
-      planStartDate: g.plan_start_date,
-      day,
-      totalDays: durations[g.plan_id],
-      read: read.has(`${g.plan_id}:${day}`),
-      refs: refsByDay.get(`${g.plan_id}:${day}`) ?? [],
-    }))
+  const failed = plans.error ?? progress.error ?? days.error
+  if (failed) throw dbError(failed)
+  const key = (r) => `${r.plan_id}:${r.day_number}`
+  return {
+    groups,
+    plans: Object.fromEntries(plans.data.map((p) => [p.id, p])),
+    refs: Object.fromEntries(days.data.map((d) => [key(d), d.refs])),
+    read: progress.data.map(key),
+  }
 }
 
 // La lectura del día de UN grupo, para su vista de lectura (/grupos/:id/lectura):

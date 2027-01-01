@@ -4,8 +4,9 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
 import { splitFeaturedGroup } from '../lib/todayExtrasRows.js'
-import { followGroupPlan, getGroupReadingDay, getMyGroups, markRead, todayLocalISO, unmarkRead } from '../lib/db.js'
+import { followGroupPlan, getGroupReadingDay, getMyGroups, todayLocalISO } from '../lib/db.js'
 import { isOnline } from '../lib/offline.js'
+import { saveDayRead } from '../lib/offlineReadings.js'
 import { cycleOf } from '../lib/planCycle.js'
 import { planName } from '../lib/planLabels.js'
 import { ribbonPlaces } from '../lib/biblePlace.js'
@@ -198,7 +199,7 @@ function GroupCover({ reading, name, children }) {
     setAsk(next ? 'mark' : null)
     setOpen(false)
     try {
-      await (next ? markRead : unmarkRead)(user.id, planId, day)
+      await saveDayRead(user.id, planId, day, next)
     } catch {
       setRead(!next)
       setJustMarked(false)
@@ -292,6 +293,7 @@ function GroupCover({ reading, name, children }) {
         />
       )}
     </div>
+    {!isOnline() && !asking && <p role="status" className="-mb-4 mt-8 text-label text-ink-soft">{t('hoy.offline.fresh')}</p>}
     {asking ? (
       <div className="mt-12">
         <NoteQuestion

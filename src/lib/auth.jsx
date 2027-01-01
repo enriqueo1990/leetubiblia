@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo, u
 import { supabase } from './supabase.js'
 import { recordDiag } from './diag.js'
 import { isPushSupported } from './push.js'
-import { closePersonalData, openPersonalData, removeStoredSession, within } from './personalData.js'
+import { closePersonalData, isPersonalDataClosed, openPersonalData, removeStoredSession, within } from './personalData.js'
 import { clearSessionFlags } from './sessionFlags.js'
 import { clearCache } from './memCache.js'
-import { clearShelfQueue, setShelfReader } from './shelfQueue.js'
+import { clearShelfQueue, connectShelf, flushShelf, setParkedStore, setShelfReader, withParked } from './shelfQueue.js'
 
 // Contexto de autenticación. Expone la sesión, el perfil del usuario y las
 // acciones de auth (magic link, sign out). El onboarding decide qué pantalla
@@ -22,6 +22,21 @@ setShelfReader(async (uid, signal) => {
     .single()
   if (error) throw error
   return data.active_materials
+})
+
+// Los cambios del estante hechos sin señal esperan en el teléfono.
+const shelfKey = (uid) => `ltb.shelf.${uid}`
+setParkedStore({
+  read(uid) {
+    try {
+      return JSON.parse(localStorage.getItem(shelfKey(uid)) || '[]')
+    } catch {
+      return []
+    }
+  },
+  write(uid, ops) {
+    if (!isPersonalDataClosed(uid)) localStorage.setItem(shelfKey(uid), JSON.stringify(ops))
+  },
 })
 
 // Caché del perfil en localStorage, por usuario. Permite abrir la PWA sin conexión
@@ -141,6 +156,7 @@ export function AuthProvider({ children }) {
   // carga en curso al cerrar sesión) no puede volver a poner el perfil en pantalla
   // ni en el dispositivo: en un teléfono compartido lo vería la próxima persona.
   const sessionUid = useRef(null)
+  const fromCache = useRef(false) // el perfil a la vista es la copia del teléfono
   const applySession = useCallback((next) => {
     sessionUid.current = next?.user?.id ?? null
     if (sessionUid.current) openPersonalData(sessionUid.current)
@@ -152,6 +168,15 @@ export function AuthProvider({ children }) {
   const loadProfile = useCallback(async (userId) => {
     if (!userId) {
       setProfile(null)
+      setProfileError(false)
+      return
+    }
+    // Sin señal no se espera a que la red falle: se entra con lo guardado, y al volver
+    // la señal se pide de nuevo.
+    const known = navigator.onLine === false && readCachedProfile(userId)
+    fromCache.current = !!known
+    if (known) {
+      setProfile(known)
       setProfileError(false)
       return
     }
@@ -175,10 +200,11 @@ export function AuthProvider({ children }) {
       const { data, error } = queryResult
       if (sessionUid.current !== userId) return
       if (error) throw error
-      setProfile(data ?? null)
+      const row = withParked(userId, data ?? null)
+      setProfile(row)
       setProfileError(false)
-      if (data) {
-        writeCachedProfile(userId, data)
+      if (row) {
+        writeCachedProfile(userId, row)
         writeLastUser(userId)
       }
     } catch (e) {
@@ -186,6 +212,7 @@ export function AuthProvider({ children }) {
       // Sin conexión, timeout o error transitorio: usar la última copia conocida.
       const cached = readCachedProfile(userId)
       if (cached) {
+        fromCache.current = true
         setProfile(cached)
         setProfileError(false)
       } else {
@@ -418,13 +445,48 @@ export function AuthProvider({ children }) {
       if (signal) query = query.abortSignal(signal)
       const { data, error } = await (ifShelf ? query.select().maybeSingle() : query.select().single())
       if (!error && data && sessionUid.current === uid) {
-        setProfile(data)
-        writeCachedProfile(uid, data)
+        // La fila del estante ya trae lo que esperaba en el teléfono; las demás, no.
+        const row = ifShelf ? data : withParked(uid, data)
+        setProfile(row)
+        writeCachedProfile(uid, row)
       }
       return { data, error }
     },
     [uid]
   )
+
+  useEffect(() => {
+    const refresh = () => uid && fromCache.current && !offlineAuthRef.current && loadProfile(uid)
+    window.addEventListener('online', refresh)
+    return () => window.removeEventListener('online', refresh)
+  }, [uid, loadProfile])
+
+  // Lo que quedó sin subir del estante: se muestra ya, y sube al entrar, al volver la
+  // señal o al volver a la app.
+  const ready = !!profile
+  useEffect(() => {
+    if (!uid || !ready) return
+    const disconnect = connectShelf(uid, {
+      updateProfile,
+      onLocal: (list) => {
+        if (sessionUid.current !== uid) return
+        setProfile((p) => {
+          const row = p && { ...p, active_materials: list }
+          writeCachedProfile(uid, row)
+          return row
+        })
+      },
+    })
+    const flush = () => document.visibilityState === 'visible' && flushShelf(uid)
+    flush()
+    window.addEventListener('online', flush)
+    document.addEventListener('visibilitychange', flush)
+    return () => {
+      disconnect()
+      window.removeEventListener('online', flush)
+      document.removeEventListener('visibilitychange', flush)
+    }
+  }, [uid, ready, updateProfile])
 
   const refreshProfile = useCallback(() => loadProfile(uid), [loadProfile, uid])
 

@@ -5,11 +5,12 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { fmtWeekdayDayMonth, fmtDate, fmtISODate, capitalize } from '../i18n/dates.js'
 import {
   getReflectionJournal,
-  upsertReflection,
-  deleteReflection,
   localDateISO,
   todayLocalISO,
 } from '../lib/db.js'
+import { flushQueue, getCachedReading, isOnline, pendingNotes, removeNote, saveNote } from '../lib/offline.js'
+import { kept } from '../lib/offlineReadings.js'
+import { withPendingNotes } from '../lib/journal.js'
 import { passageLine } from '../lib/passageLine.js'
 import { mergePage, nextPage } from '../lib/loadMore.js'
 import { planName } from '../lib/planLabels.js'
@@ -28,6 +29,7 @@ import { ROWS } from '../components/rowStyles.js'
 // se las lleva en un archivo de texto. Las notas de hoy se editan/borran; las
 // pasadas quedan selladas (solo lectura). Cross-plan, más recientes primero.
 const PAGE = 30
+const keepFirstPage = (userId) => kept(userId, 'journal', () => getReflectionJournal(userId, { limit: PAGE }))
 
 export default function Diario() {
   const { user } = useAuth()
@@ -72,9 +74,15 @@ export default function Diario() {
     setMore(null)
     setError(false)
     try {
-      const rows = await getReflectionJournal(user.id, { limit: PAGE })
+      // Sin señal, las últimas que se vieron acá, más lo escrito en este teléfono.
+      if (isOnline()) await flushQueue(user.id)
+      const rows = await keepFirstPage(user.id).catch((e) => {
+        // Nunca se abrieron con señal: al menos, lo escrito acá.
+        if (e?.isNetworkError && pendingNotes(user.id).length) return []
+        throw e
+      })
       if (mine !== run.current) return
-      setEntries(rows)
+      setEntries(withPendingNotes(rows, pendingNotes(user.id), getCachedReading(user.id)))
       setHasMore(rows.length === PAGE)
     } catch {
       if (mine === run.current) setError(true)
@@ -83,6 +91,8 @@ export default function Diario() {
 
   useEffect(() => {
     load()
+    window.addEventListener('online', load)
+    return () => window.removeEventListener('online', load)
   }, [load])
 
   async function loadMore() {
@@ -159,6 +169,7 @@ export default function Diario() {
   return (
     <div className="pt-2">
       {head}
+      {!isOnline() && <p className="mt-3 text-label text-ink-soft">{t('diario.offline')}</p>}
       {months.map((m) => (
         <section key={m.key} className="mt-8">
           <SectionLabel className="mb-0 first-letter:uppercase">{monthLabel(m.key)}</SectionLabel>
@@ -232,11 +243,12 @@ export default function Diario() {
           // volvía a la primera página y perdía lo traído con "Cargar más".
           // La hoja se cierra sola, con su salida, y después llama a onClose.
           onSave={async (body) => {
-            const row = await upsertReflection(user.id, sheet.plan_id, sheet.day_number, body, sheet.cycle ?? 0)
+            const row = await saveNote(user.id, sheet.plan_id, sheet.day_number, body, sheet.cycle ?? 0, sheet)
             setEntries((list) => list.map((x) => (x.id === sheet.id ? { ...x, body: row?.body ?? body.trim() } : x)))
           }}
           onDelete={async () => {
-            await deleteReflection(user.id, sheet.plan_id, sheet.day_number, sheet.cycle ?? 0)
+            await removeNote(user.id, sheet.plan_id, sheet.day_number, sheet.cycle ?? 0)
+            keepFirstPage(user.id).catch(() => {}) // que la copia sin conexión tampoco la tenga
             setEntries((list) => list.filter((x) => x.id !== sheet.id))
           }}
         />

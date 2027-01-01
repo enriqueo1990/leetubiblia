@@ -506,7 +506,9 @@ export default defineConfig({
                       : null,
                 },
               ],
-              expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              // Acá también quedan las obras de la Biblioteca: con pocas entradas, cada
+              // versión nueva desalojaba la que alguien estaba leyendo.
+              expiration: { maxEntries: 200, maxAgeSeconds: 90 * 24 * 60 * 60 },
             },
           },
           // Newsreader, solo en las landings (/fonts): no entra en la instalación; se

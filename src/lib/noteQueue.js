@@ -42,5 +42,5 @@ export function createNoteQueue({ read, write, send, isOnline }) {
     return flushing.get(userId)
   }
 
-  return { find, put, discard, flush, count: (userId) => read(userId).length }
+  return { find, put, discard, flush, count: (userId) => read(userId).length, list: read }
 }

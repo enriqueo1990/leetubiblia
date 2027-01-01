@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useLocation, useNavigate, Navigate } from 'react-router-dom'
+import { Link, useParams, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import {
   loadMaterialContent,
@@ -29,6 +29,8 @@ import BookCover from '../components/BookCover.jsx'
 import { bookAccentVars, materialTheme } from '../lib/materialTheme.js'
 import { paragraphs } from '../lib/paragraphs.js'
 import { useLocalDay } from '../hooks/useLocalDay.js'
+import { useReadingPlace } from '../hooks/useReadingPlace.js'
+import { isOnline } from '../lib/offline.js'
 import { useReaderScale } from '../hooks/useReaderScale.js'
 import ReaderTextSheet from '../components/ReaderTextSheet.jsx'
 import BackLink from '../components/BackLink.jsx'
@@ -180,6 +182,9 @@ function Reader({ slug }) {
   const [readOn, setReadOn] = useState(null) // último día marcado (optimista, como pos)
   const readToday = calendar && readOn != null && readOn >= day
   const markedAt = useRef(-Infinity) // cuándo se marcó, para ignorar el doble toque
+  const [savedHere, setSavedHere] = useState(false) // el último avance espera señal
+  const pageRef = useRef(null)
+  const place = useReadingPlace({ root: pageRef, uid: user?.id, slug, n, on: n > 0 && !pick && !marked })
   const [leaving, setLeaving] = useState(false) // esperando el guardado para seguir
   const doneRef = useRef(null) // la tarjeta «Listo por hoy»
   const markRef = useRef(null) // el botón «Marcar como leído»
@@ -251,8 +256,15 @@ function Reader({ slug }) {
   // Al cambiar de pregunta, volver arriba: si la anterior era larga y quedaste
   // scrolleado, la ficha nueva se lee desde el título (salto instantáneo, sin
   // animación de scroll — es lectura, no espectáculo).
+  // La primera que se abre vuelve al renglón donde se dejó.
+  const opened = useRef(false)
+  const { restore } = place
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (n == null) return
+    const first = !opened.current
+    opened.current = true
+    if (!(first && restore())) window.scrollTo(0, 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n])
 
   // Al marcar, arriba y con el foco en la tarjeta: ahí está lo que se puede hacer
@@ -282,7 +294,7 @@ function Reader({ slug }) {
     return (
       <div className="pt-2">
         <BackLink to="/materiales" label={t('nav.materiales')} />
-        <RetryError message={t('common.loadError')} onRetry={() => setAttempt((x) => x + 1)} />
+        <RetryError message={t(isOnline() ? 'common.loadError' : 'materialReader.needsNetwork')} onRetry={() => setAttempt((x) => x + 1)} />
       </div>
     )
   }
@@ -307,6 +319,8 @@ function Reader({ slug }) {
   const canNext = n < maxN
   // La tarjeta «Listo por hoy»: después de marcar, en la ficha a la que se llegó.
   const showDone = !calendar && !pick && marked?.at === n
+  // Marcó la última: la obra se cierra, en vez de repetir la lectura.
+  const finished = showDone && completed
   // Qué sigue, solo para quien viene de Hoy.
   const fromToday = from?.to === '/'
   const nextUp = fromToday ? nextMaterialToday(expectedShelf(user?.id, profile), slug) : null
@@ -334,7 +348,7 @@ function Reader({ slug }) {
     const id = ++lastSave.current
     const save = saveShelf({ uid: user?.id, profile, updateProfile, op })
     saving.current = save
-    const { ok, list, had } = await save
+    const { ok, pending, list, had } = await save
     if (saving.current === save) saving.current = null
     if (ok && op.type === 'mark' && had) {
       const before = { pos: had.position, readOn: had.readOn ?? null }
@@ -342,6 +356,7 @@ function Reader({ slug }) {
     }
     // Si después hubo otro toque, manda el resultado de ese.
     if (id !== lastSave.current) return
+    setSavedHere(!!pending)
     const saved = { active_materials: list }
     if (ok && !isMaterialActive(saved, slug)) return // se quitó en otro dispositivo
     const pos0 = positionOf(saved, slug) ?? 1
@@ -363,6 +378,7 @@ function Reader({ slug }) {
 
   function markRead() {
     markedAt.current = performance.now()
+    place.forget()
     const at = calendar ? n : Math.min(n + 1, total) // la última no avanza: queda completado
     const next = { pos: calendar ? pos : n + 1, readOn: calendar ? day : localDateKey() }
     const op = { type: 'mark', slug, position: next.pos, readOn: next.readOn }
@@ -588,6 +604,7 @@ function Reader({ slug }) {
         e.preventDefault()
         e.stopPropagation()
       }}
+      ref={pageRef}
       className="book relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2"
       style={{ ...bookAccentVars(slug), '--reader-scale': readerScale.scale }}
     >
@@ -646,9 +663,41 @@ function Reader({ slug }) {
       </p>
 
       {saveError === 'top' && <div className="mt-3">{saveErrorNote}</div>}
+      {savedHere && !saveError && <p role="status" className="mt-3 text-label text-ink-soft">{t('common.savedHere')}</p>}
+
+      {finished && (
+        <section
+          ref={doneRef}
+          tabIndex={-1}
+          aria-labelledby="obra-terminada"
+          className="moment-in-now flex flex-1 flex-col items-center justify-center py-8 text-center outline-none lg:flex-none"
+        >
+          <BookCover slug={slug} size="hero" meta={coverByline} className="w-[172px]" />
+          <p className="mt-8 text-row text-ink-soft">{t('materialReader.finished')}</p>
+          <h1 id="obra-terminada" className="mt-1 text-balance text-screen font-bold text-ink">
+            {content.name}
+          </h1>
+          <p className="mt-3 max-w-[30ch] text-row leading-relaxed text-ink-soft">{t('materialReader.finishedText')}</p>
+          <div className="mt-8 w-full lg:max-w-[340px]">
+            {goOnButton || (
+              <Link to="/materiales" className="btn btn-primary block">
+                {t('materialReader.chooseNext')}
+              </Link>
+            )}
+            {goOnButton && (
+              <Link to="/materiales" className="text-action mt-2 text-accent-ink">
+                {t('materialReader.chooseNext')}
+              </Link>
+            )}
+            <button type="button" onClick={undoMark} disabled={leaving} className="text-action text-ink-soft">
+              {t('common.undo')}
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Lo de hoy terminó: se dice antes del texto, que ya es el de la próxima. */}
-      {showDone && (
+      {showDone && !finished && (
         <section
           ref={doneRef}
           tabIndex={-1}
@@ -675,7 +724,7 @@ function Reader({ slug }) {
         </section>
       )}
 
-      {isIntro ? (
+      {finished ? null : isIntro ? (
         /* Ficha 0 — portada: contexto histórico. No es una pregunta: no se marca,
            no mueve el marcador. Acá vive el nombre completo del material. */
         <div key="intro" className="screen-enter mt-5">
@@ -873,7 +922,7 @@ function Reader({ slug }) {
       </div>
       )}
 
-      {completed && !isIntro && (
+      {completed && !isIntro && !finished && (
         <p className="mt-6 text-meta text-ink-soft">
           <span aria-hidden="true" className="text-accent-ink">✓ </span>
           {t('materialReader.completed')}
@@ -882,7 +931,7 @@ function Reader({ slug }) {
 
       {/* En móvil crece para que, en una entrada corta, la acción quede al pie de
           la pantalla; en desktop no crece y la acción queda pegada al texto. */}
-      <div className="flex-1 lg:hidden" />
+      {!finished && <div className="flex-1 lg:hidden" />}
 
       {/* Zona de acción, en una sola fila ‹ · acción · ›:
           — frontera: marcar como leído
@@ -894,7 +943,7 @@ function Reader({ slug }) {
           una entrada corta el espaciador de arriba la deja al pie igual. Solo
           "Elegir una frase" la fija abajo: ahí la acción se usa mientras se
           recorre el texto. */}
-      <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
+      {!finished && <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
         {saveError === 'bottom' && saveErrorNote}
         {shareError && <InlineError message={t('materialReader.shareError')} className="pb-1" />}
         {pick ? (
@@ -1000,7 +1049,26 @@ function Reader({ slug }) {
             {calendar && n === today && readToday && goOnButton && <div className="pt-2">{goOnButton}</div>}
           </>
         )}
-      </div>
+      </div>}
+
+      {/* Volvió al renglón donde había dejado: se dice, y se puede ir al principio. */}
+      {place.resumed && !marked && (
+        <div className="moment-in-now pointer-events-none fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-8">
+          <div role="status" className="pointer-events-auto flex items-center gap-1 rounded-full bg-surface pl-5 pr-2" style={{ boxShadow: 'var(--shadow-overlay)' }}>
+            <span className="text-body text-ink">{t('materialReader.resumed')}</span>
+            <button
+              type="button"
+              onClick={() => {
+                place.forget()
+                window.scrollTo(0, 0)
+              }}
+              className="min-h-11 whitespace-nowrap px-3 text-body font-semibold text-accent-ink"
+            >
+              {t('materialReader.toStart')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Hoja de compartir: mini-compositor de dos decisiones (estilo y
           formato) con vista previa real — la imagen que ves es la que sale. */}

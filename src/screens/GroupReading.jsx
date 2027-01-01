@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getGroupReadingDay, markRead, unmarkRead } from '../lib/db.js'
+import { getGroupReadingDay } from '../lib/db.js'
+import { loadGroupReadings, saveDayRead, withPendingRead } from '../lib/offlineReadings.js'
+import { isOnline } from '../lib/offline.js'
 import { planName } from '../lib/planLabels.js'
 import BackLink from '../components/BackLink.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -32,7 +34,9 @@ export default function GroupReading() {
   const load = useCallback(async () => {
     setError(false)
     try {
-      const d = await getGroupReadingDay(Number(id), user?.id)
+      // Sin señal, la copia que dejó «También hoy».
+      const saved = isOnline() ? null : (await loadGroupReadings(user?.id)).find((r) => r.groupId === Number(id))
+      const d = saved ?? withPendingRead(user?.id, await getGroupReadingDay(Number(id), user?.id))
       if (!d) setNoPlan(true)
       else setData(d)
     } catch {
@@ -74,8 +78,7 @@ export default function GroupReading() {
     setData((d) => ({ ...d, read: next }))
     setSaveError(false)
     try {
-      if (next) await markRead(user.id, data.planId, data.day)
-      else await unmarkRead(user.id, data.planId, data.day)
+      await saveDayRead(user.id, data.planId, data.day, next)
     } catch {
       setData((d) => ({ ...d, read: !next }))
       setSaveError(true)
@@ -144,6 +147,7 @@ export default function GroupReading() {
                 >
                   ✓ {t('hoy.read')}
                 </p>
+                {!isOnline() && <p className="pb-2 text-center text-label text-ink-soft">{t('common.savedHere')}</p>}
                 <button
                   type="button"
                   onClick={toggle}

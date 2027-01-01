@@ -6,7 +6,7 @@ import LeaderIntentRedirect from './components/LeaderIntentRedirect.jsx'
 import Layout from './components/Layout.jsx'
 import RouteFallback from './components/RouteFallback.jsx'
 import { usePreferences } from './lib/preferences.jsx'
-import { importHoy, importOracion, importGrupos, importProgreso, importLecturas } from './lib/routeImports.js'
+import { importHoy, importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupReading } from './lib/routeImports.js'
 
 // Arranque en «/»: el chunk de Hoy se pide YA, en paralelo con la sesión y el
 // perfil, en vez de esperar a que el Gate deje pasar y recién ahí descubrirlo.
@@ -27,12 +27,12 @@ const GroupPeople = lazy(() => import('./screens/GroupPeople.jsx'))
 const GroupPerson = lazy(() => import('./screens/GroupPerson.jsx'))
 const GroupManage = lazy(() => import('./screens/GroupManage.jsx'))
 const GroupTestimonies = lazy(() => import('./screens/GroupTestimonies.jsx'))
-const PlanReading = lazy(() => import('./screens/PlanReading.jsx'))
-const GroupReading = lazy(() => import('./screens/GroupReading.jsx'))
+const PlanReading = lazy(importPlanReading)
+const GroupReading = lazy(importGroupReading)
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Ajustes = lazy(() => import('./screens/Ajustes.jsx'))
 const Materiales = lazy(() => import('./screens/Materiales.jsx'))
-const MaterialReader = lazy(() => import('./screens/MaterialReader.jsx'))
+const MaterialReader = lazy(importMaterialReader)
 const Admin = lazy(() => import('./screens/Admin.jsx'))
 
 function NotFound() {

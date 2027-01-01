@@ -11,14 +11,13 @@ import {
   getGroupReadingCounts,
   getGroupTestimonies,
   followGroupPlan,
-  markRead,
-  unmarkRead,
   todayLocalISO,
 } from '../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 import { wasShareReadingAskDismissed } from '../lib/shareReadingAsk.js'
 import { groupTone } from '../lib/groupTone.js'
 import { passageSummary } from '../lib/passageGroups.js'
+import { saveDayRead, withPendingRead } from '../lib/offlineReadings.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { useContentIn } from '../lib/motion.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
@@ -95,7 +94,7 @@ export default function GroupDetail() {
     if (!groupId) return
     const since = cacheEpoch()
     const [dayRes, readRes, prayRes, testRes] = await Promise.allSettled([
-      getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }),
+      getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }).then((d) => withPendingRead(userId, d)),
       getGroupReadingCounts([groupId]).then((counts) => counts[groupId] ?? 0),
       fetchPrayers(groupId),
       getGroupTestimonies(groupId, userId, { limit: 10 }),
@@ -204,8 +203,7 @@ export default function GroupDetail() {
     setJustRead(next)
     setReadingError(null)
     try {
-      if (next) await markRead(userId, day.planId, day.day)
-      else await unmarkRead(userId, day.planId, day.day)
+      await saveDayRead(userId, day.planId, day.day, next)
     } catch {
       setDay((d) => ({ ...d, read: !next }))
       setReadingError(t('materialReader.saveError'))

@@ -1177,5 +1177,13 @@
   },
   "prayerSheet.confirmShareUpdatesMaybe": "Si escribiste novedades, también las van a poder leer.",
   "planes.backTo": "Hoy vuelve al día {day}. Los días que ya leíste siguen contando en Progreso.",
-  "planes.backKeepsDays": "Los días que ya leíste siguen contando en Progreso."
+  "planes.backKeepsDays": "Los días que ya leíste siguen contando en Progreso.",
+  "common.savedHere": "Sin conexión. Quedó guardado en este teléfono y se sube solo.",
+  "diario.offline": "Sin conexión. Estas son las últimas que viste en este teléfono.",
+  "materialReader.needsNetwork": "Necesitás conexión para abrirla la primera vez.",
+  "materialReader.finished": "Terminaste",
+  "materialReader.finishedText": "Queda en tu estante para volver a leerla cuando quieras.",
+  "materialReader.chooseNext": "Elegir otra lectura",
+  "materialReader.resumed": "Seguís donde quedaste",
+  "materialReader.toStart": "Ir al principio"
 }

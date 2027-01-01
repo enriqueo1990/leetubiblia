@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from './auth.jsx'
 import { usePreferences } from './preferences.jsx'
-import { getFollowedGroupReadings, getSecondReading } from './db.js'
+import { loadGroupReadings, loadSecondReading } from './offlineReadings.js'
 import { planName } from './planLabels.js'
 import { secondPlanOf } from './secondPlan.js'
 import { activeMaterials, loadMaterialContent } from './materials.js'
@@ -30,7 +30,7 @@ export function useTodayExtras() {
     let on = true
     setGroupReadings(null)
     setGroupsFailed(false)
-    getFollowedGroupReadings(uid)
+    loadGroupReadings(uid)
       .then((list) => on && setGroupReadings(list))
       .catch(() => {
         if (!on) return
@@ -54,7 +54,7 @@ export function useTodayExtras() {
     }
     let on = true
     setSecond(undefined)
-    getSecondReading(uid, secondId)
+    loadSecondReading(uid, secondId)
       .then((reading) => on && setSecond(reading))
       .catch(() => {
         if (!on) return

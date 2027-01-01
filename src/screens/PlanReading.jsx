@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { firstUnreadDay, getSecondReading, longestStreak, markRead, recordPlanCompletion, todayLocalISO, unmarkRead } from '../lib/db.js'
+import { firstUnreadDay, longestStreak, recordPlanCompletion, todayLocalISO } from '../lib/db.js'
+import { loadSecondReading, saveDayRead } from '../lib/offlineReadings.js'
+import { isOnline } from '../lib/offline.js'
 import { planName } from '../lib/planLabels.js'
 import { secondPlanOf } from '../lib/secondPlan.js'
 import BackLink from '../components/BackLink.jsx'
@@ -32,7 +34,7 @@ export default function PlanReading() {
       setSaveError(false)
       setData(null)
       try {
-        setData(await getSecondReading(userId, planId, atDay))
+        setData(await loadSecondReading(userId, planId, atDay))
       } catch {
         setError(true)
       }
@@ -81,7 +83,7 @@ export default function PlanReading() {
     setSaveError(false)
     setData({ ...data, read: !read, map: nextMap })
     try {
-      await (read ? unmarkRead : markRead)(userId, planId, day)
+      await saveDayRead(userId, planId, day, !read)
     } catch {
       setData(before)
       setSaveError(true)
@@ -131,6 +133,7 @@ export default function PlanReading() {
                 <p role="status" className="min-h-11 py-2 text-center text-body font-semibold text-accent-ink">
                   ✓ {t('hoy.read')}
                 </p>
+                {!isOnline() && <p className="pb-2 text-center text-label text-ink-soft">{t('common.savedHere')}</p>}
                 {!finished && (
                   <button type="button" onClick={() => load(next)} disabled={saving} className="btn btn-secondary">
                     {t('planes.readDay', { day: next })}

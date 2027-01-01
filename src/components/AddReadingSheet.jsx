@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getPlans, getSecondReading } from '../lib/db.js'
+import { getPlans } from '../lib/db.js'
+import { loadSecondReading } from '../lib/offlineReadings.js'
 import { canAddSecondPlan, suggestedSecondPlans } from '../lib/secondPlan.js'
 import { suggestedMaterials } from '../lib/libraryOffer.js'
 import { getMaterial } from '../lib/materials.js'
@@ -59,7 +60,7 @@ export default function AddReadingSheet({ onClose, onAdded }) {
 
   async function savePlan(plan) {
     // Uno ya terminado no tendría nada para mostrar en Hoy: su ficha ofrece releerlo.
-    const { day } = await getSecondReading(user.id, plan.id)
+    const { day } = await loadSecondReading(user.id, plan.id)
     if (day == null) {
       close(() => navigate(`/planes/${plan.id}`, { state: { from } }))
       return 'finished'

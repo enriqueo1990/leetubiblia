@@ -1,6 +1,7 @@
 import { deleteReflection, markRead, unmarkRead, upsertReflection } from './db.js'
 import { createNoteQueue } from './noteQueue.js'
 import { createReadingQueue } from './readingQueue.js'
+import { flushShelf, parkedCount } from './shelfQueue.js'
 import { isPersonalDataClosed, within } from './personalData.js'
 
 // Capa offline para la lectura (documento maestro Tarea 8): el marcado se encola
@@ -91,6 +92,8 @@ export async function saveNote(userId, planId, dayNumber, body, cycle = 0, curre
   }
 }
 
+export const pendingNotes = (userId) => notes.list(userId)
+
 export async function removeNote(userId, planId, dayNumber, cycle = 0) {
   await deleteReflection(userId, planId, dayNumber, cycle)
   notes.discard(userId, { planId, dayNumber, cycle })
@@ -117,13 +120,14 @@ export function trackWrite(userId, planId, dayNumber) {
 const writingOf = (userId) => [...writing].filter((w) => w.userId === userId)
 
 // Antes de cerrar sesión: darle a lo pendiente la oportunidad de subir, sin quedarse
-// esperando a una red que no contesta. Devuelve cuántas lecturas y notas siguen sin guardar.
+// esperando a una red que no contesta. Devuelve cuántas lecturas (también de la Biblioteca)
+// y notas siguen sin guardar.
 const SETTLE_MS = 4000
 export async function settlePending(userId) {
   const writes = Promise.all(writingOf(userId).map((w) => w.done))
-  await within(writes.then(() => flushQueue(userId)), SETTLE_MS)
+  await within(Promise.all([writes.then(() => flushQueue(userId)), flushShelf(userId)]), SETTLE_MS)
   const days = readQueue(userId).map((op) => `${op.planId}:${op.dayNumber}`)
-  return new Set([...days, ...writingOf(userId).map((w) => w.day)]).size + notes.count(userId)
+  return new Set([...days, ...writingOf(userId).map((w) => w.day)]).size + notes.count(userId) + parkedCount(userId)
 }
 
 // ---- Snapshot del estado de lectura (para Hoy offline) ----
