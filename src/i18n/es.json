@@ -1122,7 +1122,10 @@
   "progreso.thisWeek": "Esta semana",
   "progreso.see5weeks": "Ver las últimas 5 semanas",
   "progreso.onlyWeek": "Ver solo esta semana",
-  "progreso.weekSummary": "{read} días con lectura esta semana",
+  "progreso.weekSummary": {
+    "one": "{read} día con lectura esta semana",
+    "other": "{read} días con lectura esta semana"
+  },
   "progreso.behindNote": {
     "one": "Quedó {count} día sin marcar. Sin apuro.",
     "other": "Quedaron {count} días sin marcar. Sin apuro."

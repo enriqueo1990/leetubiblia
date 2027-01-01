@@ -156,7 +156,7 @@ export function WeekSoFar({ readDates, total }) {
           <RowChevron />
         </span>
       </span>
-      <span className="sr-only">{t('progreso.weekSummary', { read })}</span>
+      <span className="sr-only">{t('progreso.weekSummary', { read, count: read })}</span>
       <span aria-hidden="true" className="mt-3 grid max-w-[380px] grid-cols-7 gap-1.5">
         {days.map((iso, i) => {
           const done = readDates.has(iso)

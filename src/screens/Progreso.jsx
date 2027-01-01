@@ -177,6 +177,7 @@ function Journey() {
           <p className="sr-only">
             {t(monthOpen ? 'progreso.heatmapSummary' : 'progreso.weekSummary', {
               read: readIn(monthOpen ? grid : week),
+              count: readIn(monthOpen ? grid : week),
               total: grid.filter((iso) => iso <= todayISO).length,
             })}
           </p>
