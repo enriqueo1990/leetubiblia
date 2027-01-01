@@ -203,7 +203,7 @@ export default function GroupDetail() {
     setJustRead(next)
     setReadingError(null)
     try {
-      await saveDayRead(userId, day.planId, day.day, next)
+      await saveDayRead(userId, day.planId, day.day, next, day.planStartDate)
     } catch {
       setDay((d) => ({ ...d, read: !next }))
       setReadingError(t('materialReader.saveError'))

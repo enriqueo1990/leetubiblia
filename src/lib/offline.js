@@ -1,4 +1,4 @@
-import { deleteReflection, markRead, unmarkRead, upsertReflection } from './db.js'
+import { deleteReflection, markRead, markReadSince, unmarkRead, unmarkReadSince, upsertReflection } from './db.js'
 import { createNoteQueue } from './noteQueue.js'
 import { createReadingQueue } from './readingQueue.js'
 import { flushShelf, parkedCount } from './shelfQueue.js'
@@ -35,14 +35,19 @@ function writeQueue(userId, ops) {
   }
 }
 
+// Una marca o desmarca al servidor. `since`: la lectura de un grupo (ver saveDayRead).
+export function sendReading(userId, { type, planId, dayNumber, completedOn, since }) {
+  if (type === 'mark') {
+    return since ? markReadSince(userId, planId, dayNumber, completedOn, since) : markRead(userId, planId, dayNumber, completedOn)
+  }
+  return since ? unmarkReadSince(userId, planId, dayNumber, since) : unmarkRead(userId, planId, dayNumber)
+}
+
 const queue = createReadingQueue({
   read: readQueue,
   write: writeQueue,
   isOnline,
-  send: (userId, op) =>
-    op.type === 'mark'
-      ? markRead(userId, op.planId, op.dayNumber, op.completedOn)
-      : unmarkRead(userId, op.planId, op.dayNumber),
+  send: sendReading,
 })
 // Encolar, descartar lo pendiente de un día y sincronizar: ver readingQueue.js.
 export const enqueue = queue.enqueue

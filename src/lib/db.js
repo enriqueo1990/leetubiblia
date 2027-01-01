@@ -2,7 +2,7 @@ import { createWriteOrder } from './writeOrder.js'
 import { supabase } from './supabase.js'
 import { todayLocalISO, addDaysISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
 import { totalDaysRead } from './stats.js'
-import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck } from './prayerExpiry.js'
+import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck, orderOthersDeck } from './prayerExpiry.js'
 import { PLAN_ORDER } from './planCatalog.js'
 import { dropCache } from './memCache.js'
 import { beginTap } from './prayerTaps.js'
@@ -197,6 +197,26 @@ export const markRead = (userId, planId, dayNumber, completedOn = todayLocalISO(
   inOrder(dayKey(userId, planId, dayNumber), () => sendMark(userId, planId, dayNumber, completedOn))
 export const unmarkRead = (userId, planId, dayNumber) =>
   inOrder(dayKey(userId, planId, dayNumber), () => sendUnmark(userId, planId, dayNumber))
+
+// Lo mismo, para la lectura de un grupo que empezó el plan el `since`: una marca de antes
+// no cuenta como la de hoy, y deshacer la devuelve (RPC de la migración 0052; sin ella,
+// como siempre).
+export const markReadSince = (userId, planId, dayNumber, completedOn, since) =>
+  inOrder(dayKey(userId, planId, dayNumber), async () => {
+    const args = { p_plan_id: planId, p_day: dayNumber, p_since: since, p_on: completedOn }
+    const { error } = await supabase.rpc('mark_day_since', args)
+    if (missingRpc(error)) return sendMark(userId, planId, dayNumber, completedOn)
+    if (error) throw dbError(error)
+    dropCache('reading:')
+  })
+export const unmarkReadSince = (userId, planId, dayNumber, since) =>
+  inOrder(dayKey(userId, planId, dayNumber), async () => {
+    const { error } = await supabase.rpc('unmark_day_since', { p_plan_id: planId, p_day: dayNumber, p_since: since })
+    if (missingRpc(error)) return sendUnmark(userId, planId, dayNumber)
+    if (error) throw dbError(error)
+    dropCache('reading:')
+  })
+const missingRpc = (error) => error?.code === 'PGRST202' || error?.code === '42883'
 
 async function sendMark(userId, planId, dayNumber, completedOn) {
   let { error } = await supabase
@@ -927,26 +947,39 @@ export async function getPrayersToReview(userId, days = 30) {
   return data.filter((p) => needsReview(p, Date.now(), days))
 }
 
-// Mazo de "Orar ahora": pedidos activos para recorrer uno a uno. Primero los de
-// OTROS (compartidos a mis grupos — ahí mi oración se registra como intercesión),
-// ordenados por los que menos gente sostiene (más necesitan compañía) y, a
-// igualdad, los más antiguos; después los MÍOS. Los respondidos no entran. Cada
-// item lleva su última actualización ("cómo sigue") si existe. No agrega tablas:
-// reutiliza getGroupPrayers / getMyPrayers.
+// Cuándo oré por última vez por cada pedido (migración 0052): Map id → fecha. Sin la
+// tabla, vacío: la ronda queda en el orden de antes.
+async function getLastPrayed(userId) {
+  const { data } = await supabase.from('prayer_prayed').select('prayer_id, last_prayed_at').eq('user_id', userId)
+  return new Map((data ?? []).map((r) => [r.prayer_id, r.last_prayed_at]))
+}
+
+// «Amén»: hoy oré por este pedido. No es haberlo revisado: «¿Cómo sigue?» sigue ahí.
+export async function recordPrayed(userId, prayerId) {
+  const { error } = await supabase
+    .from('prayer_prayed')
+    .upsert(
+      { user_id: userId, prayer_id: prayerId, last_prayed_at: new Date().toISOString() },
+      { onConflict: 'user_id,prayer_id' }
+    )
+  if (error && error.code !== 'PGRST205' && error.code !== '42P01') throw dbError(error)
+  dropCache('deck:')
+}
+
+// Mazo de "Orar ahora": pedidos activos para recorrer uno a uno. Los de OTROS
+// (compartidos a mis grupos — ahí mi oración se registra como intercesión) y los
+// MÍOS, cada lado empezando por los que hace más que no oro (ver prayerExpiry.js).
+// Los respondidos no entran. Cada item lleva su última actualización ("cómo
+// sigue") si existe.
 export async function getPrayerDeck(userId) {
-  const [others, mineAll] = await Promise.all([
+  const [others, mineAll, prayed] = await Promise.all([
     getGroupPrayers(userId),
     getMyPrayers(userId),
+    getLastPrayed(userId),
   ])
-  // Míos: primero los que piden volver a mirarlos, después los menos mirados.
-  const mine = orderMyDeck(mineAll.filter((p) => p.status === 'active'))
-
-  const othersSorted = [...others].sort((a, b) => {
-    const ca = a.intercessor_count ?? 0
-    const cb = b.intercessor_count ?? 0
-    if (ca !== cb) return ca - cb
-    return new Date(a.created_at) - new Date(b.created_at)
-  })
+  const dated = (list) => list.map((p) => ({ ...p, last_prayed_at: prayed.get(p.id) ?? null }))
+  const mine = orderMyDeck(dated(mineAll.filter((p) => p.status === 'active')))
+  const othersSorted = orderOthersDeck(dated(others))
 
   const deck = [
     ...othersSorted.map((p) => ({ ...p, mine: false })),
@@ -1089,15 +1122,16 @@ export async function followGroupPlan(groupId, follow) {
   if (error) throw dbError(error)
 }
 
-// ¿Ya marqué ese día de ese plan? (en reading_progress, con el plan_id del
-// grupo — así la cuenta del grupo incluye la lectura secundaria).
-async function hasReadDay(userId, planId, dayNumber) {
+// ¿Ya marqué ese día de ese plan desde que el grupo lo empezó? (en reading_progress,
+// con el plan_id del grupo — así la cuenta del grupo incluye la lectura secundaria).
+async function hasReadDay(userId, planId, dayNumber, since) {
   const { data, error } = await supabase
     .from('reading_progress')
     .select('day_number')
     .eq('user_id', userId)
     .eq('plan_id', planId)
     .eq('day_number', dayNumber)
+    .gte('completed_on', since)
     .maybeSingle()
   return !error && !!data
 }
@@ -1118,7 +1152,7 @@ export async function fetchGroupReadings(userId) {
   if (error) throw dbError(error)
 
   const groups = (data ?? []).map((r) => r.group).filter((g) => g && g.plan_id && g.plan_start_date)
-  if (!groups.length) return { groups, plans: {}, refs: {}, read: [] }
+  if (!groups.length) return { groups, plans: {}, refs: {}, read: [], readOn: {} }
 
   const planIds = [...new Set(groups.map((g) => g.plan_id))]
   const dayNumbers = [
@@ -1128,7 +1162,7 @@ export async function fetchGroupReadings(userId) {
     supabase.from('reading_plans').select('id, name, slug, duration_days').in('id', planIds),
     supabase
       .from('reading_progress')
-      .select('plan_id, day_number')
+      .select('plan_id, day_number, completed_on')
       .eq('user_id', userId)
       .in('plan_id', planIds)
       .in('day_number', dayNumbers),
@@ -1142,6 +1176,7 @@ export async function fetchGroupReadings(userId) {
     plans: Object.fromEntries(plans.data.map((p) => [p.id, p])),
     refs: Object.fromEntries(days.data.map((d) => [key(d), d.refs])),
     read: progress.data.map(key),
+    readOn: Object.fromEntries(progress.data.map((r) => [key(r), r.completed_on])),
   }
 }
 
@@ -1168,13 +1203,14 @@ export async function getGroupReadingDay(groupId, userId, group = null) {
   const finished = day > plan.duration_days
   const [planDay, read] = finished
     ? [null, false]
-    : await Promise.all([getPlanDay(g.plan_id, day), hasReadDay(userId, g.plan_id, day)])
+    : await Promise.all([getPlanDay(g.plan_id, day), hasReadDay(userId, g.plan_id, day, g.plan_start_date)])
   return {
     groupId: g.id,
     groupName: g.name,
     planId: g.plan_id,
     planName: plan.name,
     planSlug: plan.slug,
+    planStartDate: g.plan_start_date,
     day: Math.min(day, plan.duration_days),
     totalDays: plan.duration_days,
     finished,

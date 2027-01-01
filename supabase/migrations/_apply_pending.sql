@@ -1,8 +1,6 @@
 -- ============================================================
 -- Lee Tu Biblia — MIGRACIONES PENDIENTES (staging incremental).
 -- Vacío: no hay migraciones sin aplicar.
--- En espera: 0051, recién con el front nuevo en producción desde hace unos días.
--- (Por eso tampoco está en _apply_all.sql todavía.)
 --
 -- Cuando agregues una migración nueva y todavía no la corriste, pegá acá su
 -- contenido y aplicalo en el SQL Editor. Después volvé a vaciar este archivo

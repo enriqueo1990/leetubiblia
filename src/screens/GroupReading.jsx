@@ -78,7 +78,7 @@ export default function GroupReading() {
     setData((d) => ({ ...d, read: next }))
     setSaveError(false)
     try {
-      await saveDayRead(user.id, data.planId, data.day, next)
+      await saveDayRead(user.id, data.planId, data.day, next, data.planStartDate)
     } catch {
       setData((d) => ({ ...d, read: !next }))
       setSaveError(true)

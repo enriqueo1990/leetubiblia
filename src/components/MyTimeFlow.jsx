@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { addIntercession, getPrayerDeck, markPrayerReviewed } from '../lib/db.js'
+import { addIntercession, getPrayerDeck, recordPrayed } from '../lib/db.js'
 import { myTimeSteps } from '../lib/myTime.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
 import PassageList from './PassageList.jsx'
@@ -163,8 +163,8 @@ export default function MyTimeFlow({
   })
   const prayer = deck?.[pi] ?? null
   const amen = () => run(async () => {
-    if (prayer.mine) await markPrayerReviewed(prayer.id)
-    else await addIntercession(prayer.id, user.id)
+    const noted = recordPrayed(user.id, prayer.id)
+    await (prayer.mine ? noted : Promise.all([addIntercession(prayer.id, user.id), noted.catch(() => {})]))
     markPrayedToday(user.id, prayer.title)
     setPrayedFor(prayer.title)
   })

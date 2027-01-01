@@ -309,6 +309,25 @@ const RPC = {
     })
     return null
   },
+  // Lo mismo que hace la migración 0052.
+  mark_day_since({ p_plan_id, p_day, p_since, p_on }) {
+    const row = db.reading_progress.find((r) => r.plan_id === p_plan_id && r.day_number === p_day)
+    if (!row) rest('POST', 'reading_progress', new URLSearchParams(), { user_id: UID, plan_id: p_plan_id, day_number: p_day, completed_on: p_on })
+    else if (row.completed_on < p_since) {
+      db.reading_archive.push({ ...row, id: 90000 + db.reading_archive.length, replaced_by: row.id })
+      row.completed_on = p_on
+    }
+    return null
+  },
+  unmark_day_since({ p_plan_id, p_day, p_since }) {
+    const row = db.reading_progress.find((r) => r.plan_id === p_plan_id && r.day_number === p_day && r.completed_on >= p_since)
+    if (!row) return null
+    const old = db.reading_archive.find((r) => r.replaced_by === row.id)
+    if (old) row.completed_on = old.completed_on
+    else db.reading_progress = db.reading_progress.filter((r) => r !== row)
+    db.reading_archive = db.reading_archive.filter((r) => r !== old)
+    return null
+  },
   follow_group_plan({ p_group_id, p_follow }) {
     db.group_members.find((m) => m.group_id === p_group_id && m.user_id === UID).follow_plan = p_follow
     return null
@@ -386,7 +405,7 @@ async function handle(req, res, next) {
   const [, , service, a, b] = url.pathname.split('/')
   if (service === 'auth') return send(b === 'user' ? user : b === 'token' || b === 'verify' ? session : {})
   if (service !== 'rest') return send({})
-  if (b === 'rpc') return send(RPC[url.pathname.split('/')[5]]?.(body ?? {}) ?? (/restart|follow|archive|set_group_plan|delete/.test(url.pathname) ? null : []))
+  if (b === 'rpc') return send(RPC[url.pathname.split('/')[5]]?.(body ?? {}) ?? (/restart|follow|archive|set_group_plan|delete|mark_day/.test(url.pathname) ? null : []))
   void a
   const rows = rest(req.method, b, url.searchParams, body, req.headers.prefer?.includes('ignore-duplicates'))
   const from = Number(url.searchParams.get('offset') ?? 0)

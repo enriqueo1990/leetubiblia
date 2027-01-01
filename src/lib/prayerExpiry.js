@@ -51,14 +51,23 @@ export function reviewReason(p, now = Date.now()) {
   return { key: 'oracion.reviewReason.sinceDays', params: { count: dias } }
 }
 
-// Orden de mis pedidos en el mazo: primero los que piden volver a mirarlos; después
-// los que hace más que no se miran (así el mazo acotado rota de un día a otro).
+// Orden de la ronda: primero los que nunca se oraron y los que hace más que no (así,
+// de a pocos por día, ninguno queda afuera). Entre iguales decide `tie`.
+const byLastPrayed = (tie) => (a, b) => {
+  const at = (p) => (p.last_prayed_at ? new Date(p.last_prayed_at).getTime() : 0)
+  return at(a) - at(b) || tie(a, b)
+}
+
+// Míos, a igualdad: los que piden volver a mirarlos y después los menos mirados.
 export function orderMyDeck(prayers, now = Date.now()) {
   const anchor = (p) => new Date(p.last_reviewed_at ?? p.created_at).getTime()
-  return [...prayers].sort((a, b) => {
-    const ra = needsReview(a, now) ? 0 : 1
-    const rb = needsReview(b, now) ? 0 : 1
-    if (ra !== rb) return ra - rb
-    return anchor(a) - anchor(b)
-  })
+  const calm = (p) => (needsReview(p, now) ? 0 : 1)
+  return [...prayers].sort(byLastPrayed((a, b) => calm(a) - calm(b) || anchor(a) - anchor(b)))
+}
+
+// De otros, a igualdad: los que menos gente acompaña y después los más antiguos.
+export function orderOthersDeck(prayers) {
+  return [...prayers].sort(
+    byLastPrayed((a, b) => (a.intercessor_count ?? 0) - (b.intercessor_count ?? 0) || new Date(a.created_at) - new Date(b.created_at))
+  )
 }

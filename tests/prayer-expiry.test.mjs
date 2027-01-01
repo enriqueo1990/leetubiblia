@@ -56,3 +56,24 @@ test('en el mazo van primero los que piden volver a mirarlos, después los menos
   const c = { id: 'c', status: 'active', created_at: iso(10) }
   assert.deepEqual(orderMyDeck([a, b, c], NOW).map((p) => p.id), ['b', 'c', 'a'])
 })
+
+import { orderOthersDeck } from '../src/lib/prayerExpiry.js'
+
+test('la ronda empieza por lo que hace más que no se ora, aunque otro pida volver a mirarlo', () => {
+  const a = { id: 'a', status: 'active', created_at: iso(90), last_prayed_at: iso(0) }
+  const b = { id: 'b', status: 'active', created_at: iso(5), last_prayed_at: iso(2) }
+  const c = { id: 'c', status: 'active', created_at: iso(1) }
+  assert.deepEqual(orderMyDeck([a, b, c], NOW).map((p) => p.id), ['c', 'b', 'a'])
+})
+
+test('de a cinco por día, ningún pedido del grupo queda afuera', () => {
+  let all = Array.from({ length: 12 }, (_, i) => ({ id: i, created_at: iso(i), intercessor_count: i }))
+  const seen = new Set()
+  for (let day = 3; day > 0; day--) {
+    for (const { id } of orderOthersDeck(all).slice(0, 5)) {
+      seen.add(id)
+      all = all.map((p) => (p.id === id ? { ...p, last_prayed_at: iso(day) } : p))
+    }
+  }
+  assert.equal(seen.size, 12)
+})

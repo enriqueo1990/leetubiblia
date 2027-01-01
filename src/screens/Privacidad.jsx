@@ -44,7 +44,7 @@ const DATOS = [
     icon: <HeartIcon size={22} />,
     title: 'Tu oración',
     tone: 'oracion',
-    desc: 'Tus pedidos, sus novedades, cómo respondió Dios y quién está orando. Cada pedido es privado salvo que vos elijas compartirlo con un grupo.',
+    desc: 'Tus pedidos, sus novedades, cómo respondió Dios y quién está orando. Cada pedido es privado salvo que vos elijas compartirlo con un grupo. También guardamos la última vez que oraste por cada uno, para que ninguno quede afuera; eso no se lo mostramos a nadie.',
   },
   {
     icon: <PeopleIcon size={22} />,

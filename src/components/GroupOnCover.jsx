@@ -174,7 +174,7 @@ function GroupCover({ reading, name, children }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const { refs, groupId, groupName, day, planId } = reading
+  const { refs, groupId, groupName, day, planId, planStartDate } = reading
   const dayLabel = t('planes.dayN', { n: day }).replace(/ /g, '\u00a0')
   const from = { to: '/', label: t('nav.hoy') }
   const nextRefs = usePlanDayRefs(user?.id, planId, day + 1, 'group')
@@ -209,7 +209,7 @@ function GroupCover({ reading, name, children }) {
     setAsk(next ? 'mark' : null)
     setOpen(false)
     try {
-      await saveDayRead(user.id, planId, day, next)
+      await saveDayRead(user.id, planId, day, next, planStartDate)
     } catch {
       setRead(!next)
       setJustMarked(false)

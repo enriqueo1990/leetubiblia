@@ -1,8 +1,8 @@
 // Lecturas que no son la del plan principal (esa la lleva useReading): la de los grupos
 // y la del segundo plan. Se ven y se marcan sin señal; lo marcado espera en la misma
 // cola que la lectura principal (offline.js).
-import { fetchGroupReadings, fetchSecondReading, markRead, todayLocalISO, unmarkRead } from './db.js'
-import { discardPending, enqueue, flushQueue, isOnline, pendingOps, trackWrite } from './offline.js'
+import { fetchGroupReadings, fetchSecondReading, todayLocalISO } from './db.js'
+import { discardPending, enqueue, flushQueue, isOnline, pendingOps, sendReading, trackWrite } from './offline.js'
 import { groupReadingsFrom, secondReadingFrom, withMark } from './keptReadings.js'
 import { readKept, writeKept } from './keptStore.js'
 
@@ -52,12 +52,13 @@ export async function loadSecondReading(userId, planId, atDay = null) {
 }
 
 // Marca o desmarca un día. Sin red queda en este teléfono y sube sola: devuelve
-// { pending: true }. Lanza solo si el servidor la rechazó.
-export async function saveDayRead(userId, planId, dayNumber, read) {
-  const op = { type: read ? 'mark' : 'unmark', planId, dayNumber, completedOn: todayLocalISO() }
+// { pending: true }. Lanza solo si el servidor la rechazó. `since`: en la lectura de un
+// grupo, el día en que empezó el plan.
+export async function saveDayRead(userId, planId, dayNumber, read, since) {
+  const op = { type: read ? 'mark' : 'unmark', planId, dayNumber, completedOn: todayLocalISO(), since }
   const endWrite = trackWrite(userId, planId, dayNumber)
   try {
-    await (read ? markRead(userId, planId, dayNumber, op.completedOn) : unmarkRead(userId, planId, dayNumber))
+    await sendReading(userId, op)
     discardPending(userId, op)
     for (const what of ['groups', 'second']) {
       const raw = readKept(userId, what)

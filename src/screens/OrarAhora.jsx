@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
-import { getPrayerDeck, addIntercession, markPrayerReviewed, addPrayerUpdate, updatePrayer } from '../lib/db.js'
+import { getPrayerDeck, addIntercession, markPrayerReviewed, recordPrayed, addPrayerUpdate, updatePrayer } from '../lib/db.js'
 import { DAILY_PRAYERS, needsReview, orderMyDeck, reviewReason } from '../lib/prayerExpiry.js'
 import { prayerQueue } from '../lib/prayerRound.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
@@ -160,7 +160,8 @@ export default function OrarAhora() {
     advance(true)
     // Sin señal la oración vale igual: no hay nada que guardar más que «hoy oré».
     if (!online) return markPrayedToday(uid, card.title)
-    ;(card.mine ? markPrayerReviewed(card.id) : addIntercession(card.id, uid))
+    const noted = recordPrayed(uid, card.id)
+    ;(card.mine ? noted : Promise.all([addIntercession(card.id, uid), noted.catch(() => {})]))
       .then(() => markPrayedToday(uid, card.title))
       .catch(() => comeBack(card, i, 'amen'))
   }

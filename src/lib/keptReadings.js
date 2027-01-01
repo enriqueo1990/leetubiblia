@@ -14,9 +14,12 @@ const at = (planId, day) => `${planId}:${day}`
 // `ops`: lo marcado acá que todavía no subió. Un día que no se llegó a guardar no sale.
 export function groupReadingsFrom(raw, ops, todayISO) {
   const read = new Set(raw.read)
+  const readOn = { ...raw.readOn }
   for (const op of ops) {
-    if (op.type === 'mark') read.add(at(op.planId, op.dayNumber))
-    else read.delete(at(op.planId, op.dayNumber))
+    if (op.type === 'mark') {
+      read.add(at(op.planId, op.dayNumber))
+      readOn[at(op.planId, op.dayNumber)] = op.completedOn
+    } else read.delete(at(op.planId, op.dayNumber))
   }
   return raw.groups.flatMap((g) => {
     const day = dayNumberFor(g.plan_start_date, todayISO)
@@ -24,6 +27,8 @@ export function groupReadingsFrom(raw, ops, todayISO) {
     const totalDays = plan?.duration_days ?? 0
     const refs = raw.refs[at(g.plan_id, day)]
     if (day < 1 || day > totalDays || !refs) return []
+    // Leído antes de que el grupo empezara el plan no es la lectura de hoy.
+    const on = readOn[at(g.plan_id, day)]
     return [{
       groupId: g.id,
       groupName: g.name,
@@ -33,7 +38,7 @@ export function groupReadingsFrom(raw, ops, todayISO) {
       planStartDate: g.plan_start_date,
       day,
       totalDays,
-      read: read.has(at(g.plan_id, day)),
+      read: read.has(at(g.plan_id, day)) && (!on || on >= g.plan_start_date),
       refs,
     }]
   })
@@ -54,7 +59,11 @@ export function withMark(raw, { planId, dayNumber, type, completedOn }) {
   const on = type === 'mark'
   if (raw.groups) {
     const key = at(planId, dayNumber)
-    return { ...raw, read: [...raw.read.filter((k) => k !== key), ...(on ? [key] : [])] }
+    return {
+      ...raw,
+      read: [...raw.read.filter((k) => k !== key), ...(on ? [key] : [])],
+      readOn: { ...raw.readOn, [key]: on ? completedOn : undefined },
+    }
   }
   if (raw.plan.id !== planId) return raw
   const map = new Map(raw.map)

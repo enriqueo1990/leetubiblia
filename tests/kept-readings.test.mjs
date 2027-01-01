@@ -44,3 +44,13 @@ test('una marca que ya subió queda en la copia', () => {
   assert.deepEqual(withMark(second, op('mark', 2, 2)).map, [[1, '2027-01-01'], [2, '2027-01-02']])
   assert.equal(withMark(second, op('mark', 9, 2)), second)
 })
+
+test('grupo: lo leído antes de que empezara el plan no es la lectura de hoy', () => {
+  const old = { ...groups, readOn: { '1:1': '2026-05-01' } }
+  const read = (raw, ops = []) => groupReadingsFrom(raw, ops, '2027-01-01')[0].read
+  assert.equal(read(old), false)
+  assert.equal(read(old, [op('mark', 1, 1)]), true)
+  const marked = withMark(old, op('mark', 1, 1))
+  assert.equal(read(marked), true)
+  assert.equal(read(withMark(marked, op('unmark', 1, 1))), false)
+})
