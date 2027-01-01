@@ -1,80 +1,39 @@
-import { CheckIcon, RowChevron } from './icons.jsx'
+import { CheckIcon } from './icons.jsx'
 
-// Lo que se puede hacer después de leer, en filas sobre el papel (como «También hoy»). Cada
-// fila es una invitación, no una obligación: sin marcas de "te faltó". Una fila
-// hecha lleva el círculo lleno; una pendiente, el círculo vacío y un chevron.
-// `rows`: [{ key, done, title, sub, quote, onClick, a11yLabel, describeTitle }].
-// `a11yLabel` es lo que dice el lector de pantalla de una fila tocable (qué
-// hace al tocarla); con `describeTitle` el texto visible queda como descripción
-// (útil cuando es largo, como una nota). Sin onClick la fila es
-// solo lectura (por ejemplo la oración ya hecha). Desmarcar la lectura vive en su
-// propia tarjeta, no acá.
-export default function TodayCard({ rows, className = '' }) {
+// Lo que se puede hacer después de leer, con la misma forma que las lecturas de «También
+// hoy» (TodayExtraRows): el nombre a la izquierda y, en la misma columna que las pastillas,
+// su ícono. Cada fila es una invitación: sin marcas de «te faltó».
+// `rows`: [{ key, icon, done, title, sub, onClick, expanded }]. Hecha, se apaga y lleva su ✓.
+// Sin onClick es solo lectura (la oración ya hecha).
+export default function TodayCard({ rows, title }) {
   return (
-    <div className={`day-list ${className}`}>
-      {rows.map((row) => {
-        const inner = (
-          <>
-            {row.icon ? (
-              // Una invitación sin "hecho/pendiente" (compartir): su ícono en
-              // lugar del círculo.
-              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center text-ink-soft">
-                {row.icon}
+    <section className="mt-8">
+      <h3 className="day-title min-h-11">{title}</h3>
+      <div className="day-list">
+        {rows.map((row) => {
+          const Row = row.onClick ? 'button' : 'div'
+          return (
+            <Row
+              key={row.key}
+              {...(row.onClick && { type: 'button', onClick: row.onClick, 'aria-expanded': row.expanded })}
+              className="day-row min-h-[56px] justify-between gap-4 py-2 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className={`line-clamp-2 text-[1.125rem] font-bold leading-snug tracking-[-0.01em] ${row.done ? 'text-ink-soft' : 'text-ink'}`}>
+                  {row.title}
+                </span>
+                {row.sub && <span className="mt-0.5 line-clamp-1 text-meta leading-snug text-ink-soft">{row.sub}</span>}
               </span>
-            ) : (
               <span
                 aria-hidden="true"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                style={
-                  row.done
-                    ? { backgroundColor: 'var(--accent-action)' }
-                    : { boxShadow: 'inset 0 0 0 1.6px var(--control-border)' }
-                }
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent-ink ${row.done ? '' : 'bg-accent-tint'}`}
               >
-                {row.done && (
-                  <CheckIcon size={13} stroke="#fff" strokeWidth={3} />
-                )}
+                {row.done ? <CheckIcon size={15} strokeWidth={2.4} /> : row.icon}
               </span>
-            )}
-            <span className="min-w-0 flex-1">
-              {row.quote ? (
-                <span
-                  id={row.describeTitle ? `today-row-${row.key}-title` : undefined}
-                  className="line-clamp-2 text-callout leading-snug text-ink"
-                >
-                  {row.title}
-                </span>
-              ) : (
-                <span className={`block text-callout leading-tight ${row.done ? 'font-medium text-ink-soft' : row.icon ? 'font-medium text-ink' : 'font-semibold text-ink'}`}>
-                  {row.title}
-                </span>
-              )}
-              {row.sub && <span className="mt-0.5 line-clamp-1 text-label leading-snug text-ink-soft">{row.sub}</span>}
-            </span>
-            {row.onClick && (
-              <RowChevron />
-            )}
-          </>
-        )
-        const cls = 'day-row gap-3.5 py-3.5 text-left'
-        return row.onClick ? (
-          <button
-            key={row.key}
-            type="button"
-            onClick={row.onClick}
-            aria-label={row.a11yLabel}
-            aria-expanded={row.expanded}
-            aria-describedby={row.a11yLabel && row.describeTitle ? `today-row-${row.key}-title` : undefined}
-            className={`${cls} min-h-[60px]`}
-          >
-            {inner}
-          </button>
-        ) : (
-          <div key={row.key} className={cls}>
-            {inner}
-          </div>
-        )
-      })}
-    </div>
+            </Row>
+          )
+        })}
+      </div>
+    </section>
   )
 }

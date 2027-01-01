@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { titleEm } from '../lib/titleWidth.js'
 import { addDaysISO, todayLocalISO, weekdayMonFirst } from '../lib/dateMath.js'
-import { CheckIcon, RowChevron } from './icons.jsx'
+import { CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
 
@@ -136,6 +136,35 @@ export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onS
         {t('hoy.note.skip')}
       </button>
     </section>
+  )
+}
+
+// La nota del día ya cerrado: la que escribiste, o un lugar para escribirla.
+// note: undefined mientras no se sabe (no se ofrece nada todavía).
+export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
+  const { t } = usePreferences()
+  if (note) {
+    return (
+      <button type="button" onClick={onOpen} className="mb-9 block w-full text-left">
+        <span className="flex items-center justify-between gap-3 text-callout font-semibold text-ink-soft">
+          {t('hoy.note.mine')}
+          <RowChevron />
+        </span>
+        <span className="mt-1.5 line-clamp-5 whitespace-pre-line text-[1.25rem] font-medium leading-[1.4] text-ink">{note.body}</span>
+        {note.pending && <span className="mt-1 block text-meta text-ink-soft">{t('hoy.note.pending')}</span>}
+      </button>
+    )
+  }
+  if (!canWrite || note === undefined) return null
+  return (
+    <button
+      type="button"
+      onClick={onWrite}
+      className="mb-9 flex min-h-[60px] w-full items-center gap-3 rounded-input border border-control-border bg-surface px-4 py-3 text-left text-row text-ink-soft"
+    >
+      <span className="min-w-0 flex-1">{t('hoy.note.question')}</span>
+      <PencilIcon size={20} />
+    </button>
   )
 }
 

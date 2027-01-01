@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
 import { splitFeaturedGroup } from '../lib/todayExtrasRows.js'
-import { markRead, unmarkRead } from '../lib/db.js'
+import { markRead, todayLocalISO, unmarkRead } from '../lib/db.js'
+import { isOnline } from '../lib/offline.js'
+import { cycleOf } from '../lib/planCycle.js'
+import { planName } from '../lib/planLabels.js'
 import { ribbonPlaces } from '../lib/biblePlace.js'
 import { passageSummary } from '../lib/passageGroups.js'
+import { useClosedDays } from '../hooks/useClosedDays.js'
+import { useDayNote } from '../hooks/useDayNote.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
+import { useReadRows } from '../hooks/useReadRows.js'
 import { GearIcon, HeartIcon, PeopleIcon, RefreshIcon, RowChevron } from './icons.jsx'
-import { ClosedCover, KeepGoing } from './DayClosed.jsx'
+import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from './DayClosed.jsx'
 import TodayCard from './TodayCard.jsx'
 import { SkeletonHoy } from './Skeleton.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
@@ -17,6 +23,8 @@ import InlineError from './InlineError.jsx'
 import PassageList from './PassageList.jsx'
 import RetryError from './RetryError.jsx'
 import { TodayExtrasList } from './TodayExtras.jsx'
+
+const ReflectionSheet = lazy(() => import('./ReflectionSheet.jsx'))
 
 // Hoy para quien no tiene plan personal pero lee con un grupo: la lectura del grupo
 // ocupa la tapa. Con plan personal, la tapa es siempre la propia y la del grupo va en
@@ -64,13 +72,11 @@ export default function GroupOnCover({ greeting, name, empty }) {
       <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name}>
         {(read, more) =>
           read ? (
-            <div className="mt-12">
-              <KeepGoing userId={user?.id}>
-                <TodayExtrasList bare extras={{ ...extras, rows: rest }} />
-                {more}
-                {addPlan}
-              </KeepGoing>
-            </div>
+            <KeepGoing userId={user?.id}>
+              <TodayExtrasList bare extras={{ ...extras, rows: rest }} />
+              {more}
+              {addPlan}
+            </KeepGoing>
           ) : (
             <>
               <TodayExtrasList extras={{ ...extras, rows: rest }} />
@@ -87,7 +93,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
 function GroupCover({ reading, name, children }) {
   const navigate = useNavigate()
   const { t, locale, bibleProvider } = usePreferences()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [read, setRead] = useState(reading.read)
   const [justMarked, setJustMarked] = useState(false)
   const [open, setOpen] = useState(false)
@@ -99,6 +105,26 @@ function GroupCover({ reading, name, children }) {
   const from = { to: '/', label: t('nav.hoy') }
   const nextRefs = usePlanDayRefs(user?.id, planId, day + 1, 'group')
 
+  // La nota, como con el plan propio: recién marcado se pregunta; después queda su lugar.
+  const [ask, setAsk] = useState(null)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const { key: noteKey, note, editable, save: saveDayNote, remove } = useDayNote({
+    userId: user?.id,
+    planId,
+    day,
+    cycle: cycleOf(profile),
+    on: read && !!profile?.reflections_enabled,
+  })
+  const canWrite = noteKey != null && !note
+  const asking = canWrite && ask != null
+
+  // Tu semana: todo lo leído, con la marca de esta lectura siempre al día.
+  const rows = useReadRows(user?.id)
+  const closedDays = useClosedDays(user?.id, read)
+  const isThis = (r) => r.plan_id === planId && r.day_number === day
+  const readDates = rows && new Set(rows.filter((r) => !isThis(r)).map((r) => r.completed_on))
+  if (readDates && read) readDates.add((!justMarked && rows.find(isThis)?.completed_on) || todayLocalISO())
+
   // Se ve al instante; si no se guardó, vuelve atrás y se avisa.
   async function save(next) {
     if (saving || !user) return
@@ -106,12 +132,14 @@ function GroupCover({ reading, name, children }) {
     setFailed(false)
     setRead(next)
     setJustMarked(next)
+    setAsk(next ? 'mark' : null)
     setOpen(false)
     try {
       await (next ? markRead : unmarkRead)(user.id, planId, day)
     } catch {
       setRead(!next)
       setJustMarked(false)
+      setAsk(null)
       setFailed(true)
     } finally {
       setSaving(false)
@@ -125,10 +153,11 @@ function GroupCover({ reading, name, children }) {
   const more = (
     <>
       <TodayCard
+        title={t('hoy.more.also')}
         rows={[
-          { key: 'pray', icon: <HeartIcon size={20} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
-          { key: 'group', icon: <PeopleIcon size={20} />, title: t('hoy.openGroup'), sub: `${groupName} · ${dayLabel}`, onClick: () => navigate(`/grupos/${groupId}`, { state: { from } }) },
-          { key: 'reopen', icon: <RefreshIcon size={20} />, title: t('hoy.more.reopen'), sub: passageSummary(refs, locale), expanded: open, onClick: () => setOpen((o) => !o) },
+          { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
+          { key: 'group', icon: <PeopleIcon size={18} />, title: t('hoy.openGroup'), sub: `${groupName} · ${dayLabel}`, onClick: () => navigate(`/grupos/${groupId}`, { state: { from } }) },
+          { key: 'reopen', icon: <RefreshIcon size={18} />, title: t('hoy.more.reopen'), sub: passageSummary(refs, locale), expanded: open, onClick: () => setOpen((o) => !o) },
         ]}
       />
       {open && <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />}
@@ -149,6 +178,7 @@ function GroupCover({ reading, name, children }) {
       </div>
       {read ? (
         <ClosedCover
+          asking={asking}
           label={t('hoy.close.today')}
           passage={passageSummary(refs, locale)}
           tomorrow={nextRefs ? passageSummary(nextRefs, locale) : null}
@@ -199,7 +229,42 @@ function GroupCover({ reading, name, children }) {
         />
       )}
     </div>
-    {children(read, more)}
+    {asking ? (
+      <div className="mt-12">
+        <NoteQuestion
+          draftKey={noteKey}
+          offline={!isOnline()}
+          autoFocus={ask === 'write'}
+          onSave={async (body) => {
+            await saveDayNote(body)
+            setAsk(null)
+          }}
+          onSkip={() => setAsk(null)}
+        />
+      </div>
+    ) : read ? (
+      <div className="mt-12">
+        <NoteSpot note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
+        {readDates && <div className="mb-8"><WeekSoFar readDates={readDates} total={readDates.size + closedDays} /></div>}
+        {children(read, more)}
+      </div>
+    ) : (
+      children(read, more)
+    )}
+    <Suspense fallback={null}>
+      {noteOpen && (
+        <ReflectionSheet
+          planName={reading.plan ? planName(t, reading.plan) : groupName}
+          dayNumber={day}
+          initialBody={note?.body ?? ''}
+          editable={editable}
+          shareData={null}
+          onClose={() => setNoteOpen(false)}
+          onSave={saveDayNote}
+          onDelete={remove}
+        />
+      )}
+    </Suspense>
     </>
   )
 }

@@ -384,6 +384,16 @@ export async function getYearStats(userId) {
   }
 }
 
+// Cada lectura marcada con su fecha, de todos los planes y vueltas anteriores.
+export async function getReadRows(userId) {
+  const [prog, archived] = await Promise.all([
+    fetchAllProgress(userId, 'plan_id, day_number, completed_on'),
+    getArchivedRows(userId),
+  ])
+  if (prog.error) throw dbError(prog.error)
+  return [...(prog.data ?? []), ...archived.map((r) => ({ completed_on: r.completed_on }))]
+}
+
 // Solo los días de planes vueltos a empezar. Casi nadie tiene un plan terminado:
 // en ese caso alcanza con una consulta mínima.
 export async function getClosedDays(userId) {

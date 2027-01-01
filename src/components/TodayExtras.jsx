@@ -59,11 +59,11 @@ export function TodayExtrasList({ extras, offerAdd = true, bare = false }) {
 function AddRow({ onAdd }) {
   const { t } = usePreferences()
   return (
-    <button type="button" onClick={onAdd} className="flex min-h-[56px] w-full items-center gap-3 text-left text-callout font-semibold text-accent-ink">
+    <button type="button" onClick={onAdd} className="flex min-h-[56px] w-full items-center justify-between gap-4 border-t border-hairline py-2 text-left text-[1.125rem] font-bold leading-snug tracking-[-0.01em] text-accent-ink">
+      {t('addReading.title')}
       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint">
         <PlusIcon size={18} />
       </span>
-      {t('addReading.title')}
     </button>
   )
 }

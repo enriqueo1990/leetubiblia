@@ -32,9 +32,9 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, PencilIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
-import { ClosedCover, KeepGoing, NoteQuestion, WeekSoFar } from '../components/DayClosed.jsx'
+import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from '../components/DayClosed.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
@@ -704,11 +704,11 @@ export default function Hoy() {
       ? null
       : prayed
         ? { key: 'pray', done: true, title: t('hoy.day.prayDone'), sub: prayed.title || undefined }
-        : prayerNext && { key: 'pray', icon: <HeartIcon size={20} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
+        : prayerNext && { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
     myTime.enabled && !viewingAhead && myTimeLeft && { key: 'mytime', icon: '✦', title: t('myTime.title'), onClick: () => setMyTimeOpen(true) },
-    nextDay != null && { key: 'next', icon: <BookIcon size={20} />, title: t('hoy.readNextDay'), sub: (nextDay === nextAnchor && tomorrow) || undefined, onClick: () => readNext(nextDay) },
-    refsShown?.length > 0 && { key: 'photo', icon: <CameraIcon size={20} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) },
-    { key: 'plan', icon: <ListIcon size={20} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate('/lecturas') },
+    nextDay != null && { key: 'next', icon: <BookIcon size={18} />, title: t('hoy.readNextDay'), sub: (nextDay === nextAnchor && tomorrow) || undefined, onClick: () => readNext(nextDay) },
+    refsShown?.length > 0 && { key: 'photo', icon: <CameraIcon size={18} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) },
+    { key: 'plan', icon: <ListIcon size={18} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate('/lecturas') },
     { key: 'reopen', icon: <RefreshIcon size={20} />, title: t('hoy.more.reopen'), sub: passageSummary(refsShown, locale), expanded: readOpen, onClick: () => setReadOpen((o) => !o) },
   ].filter(Boolean)
 
@@ -1225,33 +1225,14 @@ export default function Hoy() {
           )}
           {closed && !asking && (
             <div className="mt-12">
-              {note && (
-                <button type="button" onClick={() => setReflectOpen(true)} className="mb-9 block w-full text-left">
-                  <span className="flex items-center justify-between gap-3 text-callout font-semibold text-ink-soft">
-                    {t('hoy.note.mine')}
-                    <RowChevron />
-                  </span>
-                  <span className="mt-1.5 line-clamp-5 whitespace-pre-line text-[1.25rem] font-medium leading-[1.4] text-ink">{note.body}</span>
-                  {note.pending && <span className="mt-1 block text-meta text-ink-soft">{t('hoy.note.pending')}</span>}
-                </button>
-              )}
-              {canWrite && note === null && (
-                <button
-                  type="button"
-                  onClick={() => setAsk('write')}
-                  className="mb-9 flex min-h-[60px] w-full items-center gap-3 rounded-input border border-control-border bg-surface px-4 py-3 text-left text-row text-ink-soft"
-                >
-                  <span className="min-w-0 flex-1">{t('hoy.note.question')}</span>
-                  <PencilIcon size={20} />
-                </button>
-              )}
+              <NoteSpot note={note} canWrite={canWrite} onOpen={() => setReflectOpen(true)} onWrite={() => setAsk('write')} />
               <div className="mb-8">
                 <WeekSoFar readDates={r.readDates} total={totalDays} />
               </div>
               {reminderOffer}
               <KeepGoing userId={user?.id}>
                 <TodayExtras key={localDay} bare />
-                <TodayCard rows={moreRows} />
+                <TodayCard title={t('hoy.more.also')} rows={moreRows} />
                 {readOpen && (
                   <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
                 )}
