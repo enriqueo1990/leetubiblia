@@ -357,7 +357,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const exp = Math.floor(Date.now() / 1000) + 30 * 86400
 const user = {
   id: UID, email: 'ana@example.com', aud: 'authenticated', role: 'authenticated', created_at: stamp(300), app_metadata: {},
-  user_metadata: { whats_new_seen: '9999', my_time: { enabled: false, inviteDismissed: true, updatedAt: 9e12 } },
+  user_metadata: { whats_new_seen: '2027.1', my_time: { enabled: false, inviteDismissed: true, updatedAt: 9e12 } },
 }
 const session = {
   access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, exp, role: 'authenticated' })}.x`,
@@ -372,7 +372,7 @@ ${Object.entries(CASES).map(([k, c]) => `<a href="/__demo/${k}">${c.title}<p>${c
 
 // Entrar como Ana: limpia lo que dejó la demo anterior y guarda la sesión.
 const enter = `<!doctype html><meta charset="utf-8"><script>localStorage.clear();sessionStorage.clear();
-localStorage.setItem('ltb.whatsNewSeen.${UID}','2027.1');
+localStorage.setItem('ltb.whatsNewSeen.${UID}','2027.2');
 localStorage.setItem('sb-localhost-auth-token',${JSON.stringify(JSON.stringify(session)).replace(/</g, '\\u003c')});location.replace('/')</script>`
 
 async function handle(req, res, next) {

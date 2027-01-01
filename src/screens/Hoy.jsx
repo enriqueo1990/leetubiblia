@@ -23,7 +23,7 @@ import { addDaysISO, tomorrowDay } from '../lib/dateMath.js'
 import { fmtISODate } from '../i18n/dates.js'
 import { passageLine } from '../lib/passageLine.js'
 import { ribbonPlaces } from '../lib/biblePlace.js'
-import { passageSummary } from '../lib/passageGroups.js'
+import { groupPassages, passageSummary } from '../lib/passageGroups.js'
 import { dayPeriod, firstName } from '../lib/dayLight.js'
 import { planName } from '../lib/planLabels.js'
 import { shareCompletion } from '../lib/shareImage.js'
@@ -45,13 +45,13 @@ import { myTimeSteps, shouldInviteMyTime } from '../lib/myTime.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
 import EmptyState from '../components/EmptyState.jsx'
-import NewYearCard from '../components/NewYearCard.jsx'
 import GroupOnCover from '../components/GroupOnCover.jsx'
 import TodayExtras from '../components/TodayExtras.jsx'
 import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffer.js'
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
 import { hasSecondPlanSupport } from '../lib/secondPlan.js'
-import { readNewYearAnswer, saveNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
+import { OPEN_WHATS_NEW_EVENT, WHATS_NEW_META_KEY, readLocalWhatsNew, shouldShowWhatsNew } from '../lib/whatsNew.js'
+import { isNewYearSeason, readNewYearAnswer, saveNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
 import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
@@ -67,6 +67,8 @@ import { useTimedNotice, useContentIn, withViewTransition } from '../lib/motion.
 const importReflectionSheet = () => import('../components/ReflectionSheet.jsx')
 const ReflectionSheet = lazy(importReflectionSheet)
 const BiblePhotoSheet = lazy(() => import('../components/BiblePhotoSheet.jsx'))
+const NewYearScreen = lazy(() => import('../components/NewYearScreen.jsx'))
+const AddReadingSheet = lazy(() => import('../components/AddReadingSheet.jsx'))
 const MyTimeFlow = lazy(() => import('../components/MyTimeFlow.jsx'))
 const ReminderOffer = lazy(() => import('../components/ReminderOffer.jsx'))
 const GoalOffer = lazy(() => import('../components/GoalOffer.jsx'))
@@ -127,6 +129,7 @@ export default function Hoy() {
   // Meta de donación (tiendas): se pide en un momento de gratitud, una vez por momento.
   const donationGoal = useDonationGoal()
   const [goalOfferClosed, setGoalOfferClosed] = useState(false)
+  const [addingReading, setAddingReading] = useState(false)
   const [newYearAnswer, setNewYearAnswer] = useState(() => readNewYearAnswer(user?.id))
   const [libraryMomentClosed, setLibraryMomentClosed] = useState(false)
   const [libraryMomentSticky, setLibraryMomentSticky] = useState(false) // agregado: queda el "Listo"
@@ -548,12 +551,11 @@ export default function Hoy() {
   const refsShown = viewingAhead ? aheadRefs : r.todayRefs
   const readingUnavailable = !aheadLoading && (!refsShown || refsShown.length === 0)
   const doneShown = dayShown != null && r.completed.has(dayShown)
-  // Año nuevo: qué hacer con el plan que viene de antes. Mientras está, las demás
-  // sugerencias esperan (salvo el recordatorio, que llega recién al marcar).
+  // Año nuevo: a pantalla completa y una sola vez, antes que todo lo demás (también para
+  // quien vuelve después de unos días: al cerrarla elige por dónde seguir).
   const newYear = shouldOfferNewYear({ todayISO: localDay, planStart: profile?.plan_start_date, answeredYear: newYearAnswer })
   const showWelcome = away && !r.planFinished && !viewingAhead && !doneShown
   const showNewYear =
-    !showWelcome &&
     hasSecondPlanSupport(profile) &&
     !r.planFinished &&
     !viewingAhead &&
@@ -671,9 +673,10 @@ export default function Hoy() {
   const canWrite = reflectionsEnabled && !note && noteEditable
   const asking = closed && canWrite && ask != null
   const prayerNext = prayerDeck?.[0] ?? null
+  const todayBooks = new Set(groupPassages(refsShown ?? [], locale).map((g) => g.name))
   const tomorrow = nextRefs ? passageSummary(nextRefs, locale) : null
 
-  // Elegir cómo seguir también contesta la tarjeta de año nuevo.
+  // Una por año: se contesta al salir, por cualquiera de sus puertas.
   function answerNewYear() {
     const year = localDay.slice(0, 4)
     saveNewYearAnswer(user?.id, year)
@@ -1091,7 +1094,7 @@ export default function Hoy() {
                 await r.reload()
                 answerNewYear()
               }}
-              restartTo={newYear && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
+              restartTo={isNewYearSeason(localDay) && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
             />
           ) : closed ? (
             <ClosedCover
@@ -1291,12 +1294,6 @@ export default function Hoy() {
           cerrado, debajo de tu semana. */}
       {!closed && (
       <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
-      {showNewYear && (
-        <NewYearCard
-          planId={planId}
-          onKeep={answerNewYear}
-        />
-      )}
       {/* Lecturas secundarias del día. Una sola sección para no competir con la
           lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}
@@ -1310,6 +1307,39 @@ export default function Hoy() {
       {otherOffers}
       </div>
       )}
+
+      <Suspense fallback={null}>
+        {showNewYear && (
+          <NewYearScreen
+            year={localDay.slice(0, 4)}
+            name={name}
+            book={showWelcome || todayBooks.size !== 1 ? null : [...todayBooks][0]}
+            fresh={shouldShowWhatsNew({
+              seenAccount: user?.user_metadata?.[WHATS_NEW_META_KEY] ?? null,
+              seenLocal: readLocalWhatsNew(user?.id),
+              accountCreatedAt: profile?.created_at ?? user?.created_at,
+            })}
+            onNews={() => {
+              answerNewYear()
+              window.dispatchEvent(new Event(OPEN_WHATS_NEW_EVENT))
+            }}
+            onKeep={answerNewYear}
+            onRestart={() => {
+              answerNewYear()
+              navigate(`/planes/${planId}`, { state: { from: { to: '/', label: t('nav.hoy') }, restart: true } })
+            }}
+            onChange={() => {
+              answerNewYear()
+              navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })
+            }}
+            onAdd={() => {
+              answerNewYear()
+              setAddingReading(true)
+            }}
+          />
+        )}
+        {addingReading && <AddReadingSheet onClose={() => setAddingReading(false)} onAdded={() => {}} />}
+      </Suspense>
 
       <Suspense fallback={null}>
         {myTimeOpen && dayShown != null && (

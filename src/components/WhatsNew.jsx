@@ -16,8 +16,8 @@ const DOT_ACTIVE = 22
 // "Novedades": las pantallas de una versión grande, una por vez. Se pasa con
 // "Siguiente", deslizando o con las flechas; "Saltar" cierra en cualquier
 // momento. Cada pantalla: un dibujo hecho con la propia app (no capturas), un
-// título y dos líneas. Mi tiempo trae su botón para activarlo ahí.
-export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDone }) {
+// título y dos líneas.
+export default function WhatsNew({ onClose: onDone }) {
   const { t } = usePreferences()
   const [i, setI] = useState(0)
   // De qué lado llegó la página: la nueva entra desde el lado del gesto
@@ -33,10 +33,9 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
   useBackClose(onClose)
 
   const pages = [
-    { key: 'light', art: <ArtLight />, title: t('whatsNew.light.title'), text: t('whatsNew.light.text') },
-    { key: 'day', art: <ArtDay t={t} />, title: t('whatsNew.day.title'), text: t('whatsNew.day.text') },
-    { key: 'myTime', art: <ArtMyTime />, title: t('whatsNew.myTime.title'), text: t('whatsNew.myTime.text'), myTime: true },
-    { key: 'library', art: <ArtLibrary />, title: t('whatsNew.library.title'), text: t('whatsNew.library.about') },
+    { key: 'design', art: <ArtDesign t={t} />, title: t('whatsNew.design.title'), text: t('whatsNew.design.text') },
+    { key: 'close', art: <ArtClose t={t} />, title: t('whatsNew.close.title'), text: t('whatsNew.close.text') },
+    { key: 'more', art: <ArtLibrary />, title: t('whatsNew.more.title'), text: t('whatsNew.more.text') },
   ]
   const last = i === pages.length - 1
   const page = pages[i]
@@ -76,7 +75,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
           role="dialog"
           aria-modal="true"
           aria-labelledby="whats-new-title"
-          className={`relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-t-container outline-none sm:rounded-container bg-app ${
+          className={`relative flex max-h-full w-full max-w-[420px] flex-col overflow-y-auto overflow-x-hidden rounded-t-container outline-none sm:rounded-container bg-app ${
             leaving ? 'sheet-out' : 'sheet-in pointer-events-auto'
           }`}
           style={{ boxShadow: 'var(--shadow-overlay)', paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -102,10 +101,10 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
 
           <div
             key={page.key}
-            className={`min-h-[430px] px-6 ${dir > 0 ? 'page-from-right' : dir < 0 ? 'page-from-left' : ''}`}
+            className={`min-h-[min(430px,59vh)] px-6 ${dir > 0 ? 'page-from-right' : dir < 0 ? 'page-from-left' : ''}`}
           >
             <div
-              className="relative mt-2 flex h-[220px] items-center justify-center overflow-hidden rounded-card bg-surface-alt"
+              className="relative mt-2 flex h-[min(220px,32vh)] items-center justify-center overflow-hidden rounded-card bg-surface-alt"
               aria-hidden="true"
             >
               {page.art}
@@ -114,16 +113,6 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
               {page.title}
             </h2>
             <p className="mt-2.5 min-h-[72px] text-callout leading-relaxed text-ink-soft">{page.text}</p>
-            {page.myTime && (
-              <button
-                type="button"
-                onClick={onEnableMyTime}
-                disabled={myTimeEnabled}
-                className="mt-1 min-h-11 text-body font-semibold text-accent-ink"
-              >
-                {myTimeEnabled ? `✓ ${t('whatsNew.myTime.on')}` : t('whatsNew.myTime.cta')}
-              </button>
-            )}
           </div>
 
           <div className="px-6 pb-6 pt-5">
@@ -173,58 +162,41 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
 
 // ---- Dibujos: la app misma, en chico ----
 
-function ArtLight() {
+// La tapa de Hoy, con su cinta.
+function ArtDesign({ t }) {
   return (
-    <>
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(90% 70% at 80% 0%, rgba(255,196,120,.32), transparent 70%)' }} />
-      <div className="card relative w-[78%] px-5 py-4">
-        <p className="text-label font-semibold text-ink">Oficio Diario</p>
-        <div className="mt-2 h-[2px] rounded-full bg-hairline">
-          <div className="h-full w-[30%] rounded-full bg-accent"  />
-        </div>
-        <p className="mt-3 text-[1.625rem] font-bold leading-[1.15] text-ink">
-          Salmos <span className="text-accent-ink">19</span>
-          <br />
-          Isaías <span className="text-accent-ink">45</span>
+    <div className="on-cover w-[78%] overflow-hidden rounded-card" style={{ background: 'var(--cover)', boxShadow: 'var(--shadow-overlay)' }}>
+      <div className="px-5 pb-4 pt-5">
+        <p className="text-[2.25rem] font-bold leading-none tracking-[-0.04em] text-ink">{t('whatsNew.design.sample')}</p>
+        <p className="mt-4 rounded-[12px] bg-white py-2.5 text-center text-meta font-semibold" style={{ color: 'var(--cover)' }}>
+          {t('hoy.markRead')}
         </p>
       </div>
-    </>
-  )
-}
-
-function Dot({ done }) {
-  return (
-    <span
-      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-      style={done ? { backgroundColor: 'var(--accent-action)' } : { boxShadow: 'inset 0 0 0 1.5px var(--faint)' }}
-    >
-      {done && (
-        <CheckIcon size={11} stroke="#fff" strokeWidth={3.2} />
-      )}
-    </span>
-  )
-}
-
-function ArtDay({ t }) {
-  const rows = [
-    { done: true, label: t('hoy.day.read') },
-    { done: true, label: t('hoy.day.noteTodo'), quote: true },
-    { done: false, label: t('hoy.day.prayTodo') },
-  ]
-  return (
-    <div className="card w-[82%] overflow-hidden">
-      {rows.map((r, k) => (
-        <div key={k} className="flex items-center gap-3 border-t border-hairline px-4 py-3 first:border-t-0">
-          <Dot done={r.done} />
-          <span className={`text-meta ${r.done ? 'font-medium text-ink-soft' : 'font-semibold text-ink'}`}>{r.label}</span>
-        </div>
-      ))}
+      <div className="relative h-10" style={{ background: 'var(--page-edge)' }}>
+        <i className="today-ribbon" style={{ left: 28, height: 30 }} />
+      </div>
     </div>
   )
 }
 
-function ArtMyTime() {
-  return <div className="breathe" />
+// El día cerrado: la lectura hecha y tu semana.
+function ArtClose({ t }) {
+  return (
+    <div className="card w-[82%] px-5 py-5">
+      <p className="text-meta font-semibold text-ink">{t('whatsNew.close.sample')}</p>
+      <div className="mt-4 flex justify-between">
+        {[1, 1, 0, 1, 1, 0, 0].map((done, k) => (
+          <span
+            key={k}
+            className="flex h-7 w-7 items-center justify-center rounded-full"
+            style={done ? { backgroundColor: 'var(--accent-action)' } : { boxShadow: 'inset 0 0 0 1.5px var(--faint)' }}
+          >
+            {done ? <CheckIcon size={14} stroke="var(--on-accent)" strokeWidth={3} /> : null}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function ArtLibrary() {
@@ -232,7 +204,7 @@ function ArtLibrary() {
   return (
     <div className="flex items-end gap-4">
       {shelf.map((slug, k) => (
-        <BookCover key={slug} slug={slug} size="sm" style={{ width: k === 1 ? 104 : 92, transform: `translateY(${k === 1 ? -6 : 0}px)` }} />
+        <BookCover key={slug} slug={slug} size="sm" style={{ width: k === 1 ? 92 : 80, transform: `translateY(${k === 1 ? -6 : 0}px)` }} />
       ))}
     </div>
   )

@@ -7,9 +7,11 @@
 // ese día ya la conocen así y no ven "novedades") y cambiar las pantallas en
 // components/WhatsNew.jsx.
 
-export const WHATS_NEW_VERSION = '2027.1'
-export const WHATS_NEW_SINCE = '2026-11-06'
+export const WHATS_NEW_VERSION = '2027.2'
+export const WHATS_NEW_SINCE = '2027-01-02'
 export const WHATS_NEW_META_KEY = 'whats_new_seen'
+// La fiesta de año nuevo las abre con «Ver qué cambió».
+export const OPEN_WHATS_NEW_EVENT = 'ltb:openWhatsNew'
 
 const localKey = (uid) => `ltb.whatsNewSeen.${uid}`
 

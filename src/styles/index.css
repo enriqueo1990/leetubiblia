@@ -1029,3 +1029,87 @@
 .action-inline {
   margin-top: 28px;
 }
+
+/* Año nuevo: la tapa a pantalla completa, con señaladores que caen, el año en grande y
+   papelitos. Es la única fiesta de la app: una vez por año. */
+.new-year {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  background: var(--cover);
+  color: #FFFFFF;
+  outline: none;
+}
+.new-year-art { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.new-year-ribbon {
+  position: absolute;
+  top: 0;
+  left: calc(var(--l) * 1%);
+  width: calc(var(--w) * 1%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 14px), 0 100%);
+  animation: new-year-drop 950ms cubic-bezier(0.3, 1.35, 0.5, 1) backwards;
+}
+.new-year-ribbon:nth-child(n + 8):nth-child(-n + 14) { display: none; }
+.new-year-confetti {
+  position: absolute;
+  top: -28px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: new-year-fall linear;
+}
+.new-year-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top) + 28vh) 24px calc(env(safe-area-inset-bottom) + 20px);
+}
+.new-year-x {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 12px;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.new-year-number {
+  width: 2.2ch;
+  margin: 0 0 24px -0.03em;
+  font-size: min(42vw, 21vh, 190px);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+  white-space: normal;
+}
+.new-year-number span { display: inline-block; animation: new-year-pop 700ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.new-year-title { font-size: clamp(1.875rem, 10vw, 2.5rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.new-year-up { animation: new-year-up 600ms 850ms var(--ease-spring) backwards; }
+@keyframes new-year-drop { from { transform: translateY(-105%); } }
+@keyframes new-year-pop { from { transform: translateY(40%) scale(0.6) rotate(-10deg); opacity: 0; } }
+@keyframes new-year-up { from { transform: translateY(18px); opacity: 0; } }
+@keyframes new-year-fall {
+  0%, 85% { opacity: 1; }
+  to { transform: translate(var(--dx), 108vh) rotate(var(--spin)) rotateX(900deg); opacity: 0; }
+}
+@media (max-height: 790px) { .new-year-number { font-size: min(42vw, 17.5vh); } }
+@media (max-height: 700px) { .new-year-number { font-size: min(42vw, 12.5vh); } }
+/* Con las opciones abiertas, el año se achica para que entren todas. */
+.new-year.choosing .new-year-number { font-size: min(32vw, 13vh); }
+@media (max-height: 620px) {
+  .new-year.choosing .new-year-number { width: auto; font-size: 11vh; }
+  .new-year-in { padding-top: calc(env(safe-area-inset-top) + 24vh); padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  .new-year-number { margin-bottom: 12px; font-size: min(42vw, 12.5vh); }
+}
+@media (min-width: 700px) {
+  .new-year-ribbon { left: calc(var(--l) * 0.58%); width: calc(var(--w) * 0.45%); }
+  .new-year-ribbon:nth-child(n + 8):nth-child(-n + 14) { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-year-confetti { display: none; }
+}
