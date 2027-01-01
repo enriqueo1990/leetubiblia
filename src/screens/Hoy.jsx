@@ -355,7 +355,7 @@ export default function Hoy() {
   }, [away])
 
   // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
-  const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone)
+  const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone || (!r.loading && r.readDates.size === 0))
 
   // Una marca que no se guardó no tuvo su momento: al reintentar, el ✓ se dibuja.
   useEffect(() => {
@@ -1243,8 +1243,8 @@ export default function Hoy() {
           )}
         </div>
         <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
-          {/* Primer día: cómo se usa, una sola vez (hasta la primera marca). */}
-          {r.completedCount === 0 && !viewingAhead && !showWelcome && !readingUnavailable && (
+          {/* Cómo se usa: solo para quien nunca marcó una lectura, en ningún plan. */}
+          {totalDays === 0 && !viewingAhead && !showWelcome && !readingUnavailable && (
             <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
           )}
 
