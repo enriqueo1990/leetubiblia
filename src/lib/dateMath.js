@@ -105,3 +105,9 @@ export function tomorrowDay(completedSet, calendarDay, duration) {
   const behind = unreadBefore(completedSet, Math.min(calendar, duration)) > 0
   return behind && calendar <= duration && !completedSet.has(calendar) ? calendar : next
 }
+
+// Lugar en la semana, empezando el lunes (0 = lunes).
+export function weekdayMonFirst(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+}

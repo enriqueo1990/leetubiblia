@@ -988,7 +988,6 @@
   "hoy.note.save": "Guardar nota",
   "hoy.note.skip": "Hoy no",
   "hoy.note.mine": "Tu nota de hoy",
-  "hoy.note.write": "Escribir una nota",
   "hoy.more.open": "Quiero seguir un rato",
   "hoy.more.title": "Para seguir un rato",
   "hoy.more.pray": "Orar",
@@ -1166,5 +1165,6 @@
   "onboarding.motive.marcos": "Recién empiezo",
   "onboarding.motive.primeros-pasos": "Quiero conocer a Jesús",
   "onboarding.motive.cronologico": "Quiero leer toda la Biblia",
-  "onboarding.extras.joinedSub": "Agregá la app a tu inicio: así te llega el recordatorio y podés leer sin conexión. Al abrirla desde el ícono, tocá «Ya tengo cuenta» y entrá con tu correo."
+  "onboarding.extras.joinedSub": "Agregá la app a tu inicio: así te llega el recordatorio y podés leer sin conexión. Al abrirla desde el ícono, tocá «Ya tengo cuenta» y entrá con tu correo.",
+  "hoy.more.openText": "Orar, otras lecturas o volver a la de hoy"
 }

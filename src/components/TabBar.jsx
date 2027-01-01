@@ -70,8 +70,8 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
 }
 
 // Tab bar inferior translúcida (móvil/tablet). En desktop (≥1024px) se oculta y
-// la reemplaza el Sidebar. El hairline y el fondo se acotan al ancho de contenido
-// para que en tablet quede "centrada bajo la columna" (README — Responsive).
+// la reemplaza el Sidebar. El fondo va de borde a borde, como la tapa de Hoy; las
+// pestañas quedan centradas bajo la columna (README — Responsive).
 export default function TabBar() {
   const { t } = usePreferences()
   const { pathname } = useLocation()
@@ -82,7 +82,7 @@ export default function TabBar() {
       aria-label={t('nav.main')}
     >
       <div
-        className="mx-auto max-w-content border-t border-hairline"
+        className="border-t border-hairline"
         style={{
           backgroundColor: 'var(--tabbar-bg)',
           backdropFilter: 'blur(20px)',
@@ -90,7 +90,7 @@ export default function TabBar() {
           paddingBottom: 'env(safe-area-inset-bottom)',
         }}
       >
-        <ul className="flex">
+        <ul className="mx-auto flex max-w-content">
           {NAV_ITEMS.map((item) => (
             <TabItem key={item.to} {...item} />
           ))}

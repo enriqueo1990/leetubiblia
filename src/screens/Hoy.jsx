@@ -32,9 +32,9 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, PencilIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
-import { ClosedCover, KeepGoing, NoteQuestion } from '../components/DayClosed.jsx'
+import { ClosedCover, KeepGoing, NoteQuestion, WeekSoFar } from '../components/DayClosed.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
@@ -1226,7 +1226,7 @@ export default function Hoy() {
           {closed && !asking && (
             <div className="mt-12">
               {note && (
-                <button type="button" onClick={() => setReflectOpen(true)} className="mb-4 block w-full text-left">
+                <button type="button" onClick={() => setReflectOpen(true)} className="mb-9 block w-full text-left">
                   <span className="flex items-center justify-between gap-3 text-callout font-semibold text-ink-soft">
                     {t('hoy.note.mine')}
                     <RowChevron />
@@ -1236,10 +1236,18 @@ export default function Hoy() {
                 </button>
               )}
               {canWrite && note === null && (
-                <button type="button" onClick={() => setAsk('write')} className="flex min-h-11 items-center text-callout font-semibold text-accent-ink">
-                  {t('hoy.note.write')}
+                <button
+                  type="button"
+                  onClick={() => setAsk('write')}
+                  className="mb-9 flex min-h-[60px] w-full items-center gap-3 rounded-input border border-control-border bg-surface px-4 py-3 text-left text-row text-ink-soft"
+                >
+                  <span className="min-w-0 flex-1">{t('hoy.note.question')}</span>
+                  <PencilIcon size={20} />
                 </button>
               )}
+              <div className="mb-8">
+                <WeekSoFar readDates={r.readDates} total={totalDays} />
+              </div>
               {reminderOffer}
               <KeepGoing userId={user?.id}>
                 <TodayExtras key={localDay} bare />

@@ -450,7 +450,7 @@
 .cover-cell { background: rgba(255, 255, 255, 0.14); }
 .today-cover {
   position: absolute;
-  inset: -320px -1.5rem 0; /* el mismo px-6 de la página, que crece con la letra */
+  inset: -320px calc(50% - 50vw) 0; /* de borde a borde, también en una ventana más ancha que la columna */
   z-index: -1;
   background: var(--cover);
 }
@@ -571,8 +571,8 @@
   }
   /* El encabezado de un grupo: su color, de borde a borde y hasta arriba. */
   .tone-top {
-    margin-inline: -1.5rem;
-    padding: 0.5rem 1.5rem 0.75rem;
+    margin-inline: calc(50% - 50vw);
+    padding: 0.5rem calc(50vw - 50%) 0.75rem;
     background: var(--tone-bg);
     color: var(--tone-ink);
   }

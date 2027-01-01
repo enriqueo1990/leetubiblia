@@ -4,6 +4,7 @@ import { useReading } from '../hooks/useReading.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtISODate } from '../i18n/dates.js'
+import { weekdayMonFirst } from '../lib/dateMath.js'
 import { todayLocalISO, addDaysISO, getCompletedPlans, getReflectionJournal, getYearStats, longestStreak } from '../lib/db.js'
 import Diario from './Diario.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -26,11 +27,6 @@ import { useTimedNotice, useContentIn } from '../lib/motion.js'
 // la misma base que la racha, así el calendario y el número coinciden.
 // Solo lectura: el día del plan se corrige en el plan («Voy en otro día») o en Hoy.
 // «Tus notas» es su propia vista: /progreso?vista=camino.
-
-function weekdayMonFirst(iso) {
-  const [y, m, d] = iso.split('-').map(Number)
-  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7 // 0 = lunes
-}
 
 // 35 celdas: desde el lunes de hace 4 semanas hasta el domingo de esta semana.
 function buildGrid(todayISO) {

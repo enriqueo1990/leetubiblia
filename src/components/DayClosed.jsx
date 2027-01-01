@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { titleEm } from '../lib/titleWidth.js'
-import { todayLocalISO } from '../lib/dateMath.js'
-import { CheckIcon } from './icons.jsx'
+import { addDaysISO, todayLocalISO, weekdayMonFirst } from '../lib/dateMath.js'
+import { CheckIcon, RowChevron } from './icons.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
 
@@ -138,6 +139,43 @@ export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onS
   )
 }
 
+// Lo que el día deja: tu semana y el total. Solo lo que hubo; abre Progreso.
+export function WeekSoFar({ readDates, total }) {
+  const { t } = usePreferences()
+  const today = todayLocalISO()
+  const monday = addDaysISO(today, -weekdayMonFirst(today))
+  const letters = t('progreso.weekdays').split(',')
+  const days = letters.map((_, i) => addDaysISO(monday, i))
+  const read = days.filter((iso) => readDates.has(iso)).length
+  return (
+    <Link to="/progreso" className="block">
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-section font-bold leading-snug tracking-tight text-ink">{t('progreso.thisWeek')}</span>
+        <span className="flex items-center gap-1.5 text-body text-ink-soft">
+          {total} {t('progreso.daysWithBible', { count: total })}
+          <RowChevron />
+        </span>
+      </span>
+      <span className="sr-only">{t('progreso.weekSummary', { read })}</span>
+      <span aria-hidden="true" className="mt-3 grid max-w-[380px] grid-cols-7 gap-1.5">
+        {days.map((iso, i) => {
+          const done = readDates.has(iso)
+          return (
+            <span
+              key={iso}
+              className={`flex aspect-square w-full max-w-[44px] items-center justify-center rounded-full text-meta font-semibold ${
+                done ? 'bg-accent-action text-on-accent' : `text-ink-soft ${iso > today ? '' : 'bg-segment-track'}`
+              }`}
+            >
+              {done ? <CheckIcon size={17} stroke="var(--on-accent)" strokeWidth={3} /> : letters[i]}
+            </span>
+          )
+        })}
+      </span>
+    </Link>
+  )
+}
+
 // «Quiero seguir un rato»: lo que no hace falta para cerrar el día. Abierto una vez,
 // queda abierto por hoy (al volver de una de esas lecturas no hay que buscarlo).
 const openKey = (userId) => `ltb.keepGoing.${userId}`
@@ -162,9 +200,13 @@ export function KeepGoing({ userId, children }) {
             /* se vuelve a cerrar al salir de Hoy */
           }
         }}
-        className="inline-flex min-h-11 items-center gap-1.5 text-callout font-semibold text-accent-ink"
+        className="mt-6 flex min-h-[64px] w-full items-center gap-3 border-y border-hairline py-2.5 text-left"
       >
-        {t('hoy.more.open')} <span aria-hidden="true" className="rotate-90">›</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-row font-semibold leading-[1.3] text-ink">{t('hoy.more.open')}</span>
+          <span className="mt-0.5 block text-body leading-snug text-ink-soft">{t('hoy.more.openText')}</span>
+        </span>
+        <span aria-hidden="true" className="rotate-90"><RowChevron /></span>
       </button>
     )
   }
