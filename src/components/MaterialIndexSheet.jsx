@@ -109,7 +109,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
           onClick={remove}
           className="mb-2 flex min-h-11 w-full items-center justify-center text-body font-medium text-danger"
         >
-          {t('library.remove')}
+          {t('library.removeFromToday')}
         </button>
       )}
     </Sheet>

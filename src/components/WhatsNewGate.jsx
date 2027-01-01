@@ -4,7 +4,6 @@ import { useAuth } from '../lib/auth.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useMyTime } from '../hooks/useMyTime.js'
 import {
-  OPEN_WHATS_NEW_EVENT,
   WHATS_NEW_META_KEY,
   WHATS_NEW_VERSION,
   readLocalWhatsNew,
@@ -13,8 +12,7 @@ import {
 } from '../lib/whatsNew.js'
 import WhatsNew from './WhatsNew.jsx'
 
-// Decide cuándo abrir "Novedades": una vez, al entrar, a quien ya usaba la app;
-// y cuando se pide desde Ajustes. Al cerrar se marca en la cuenta (y en el
+// Decide cuándo abrir "Novedades": una vez, al entrar, a quien ya usaba la app. Al cerrar se marca en la cuenta (y en el
 // aparato, para no esperar la red).
 export default function WhatsNewGate() {
   const { user, profile } = useAuth()
@@ -36,12 +34,6 @@ export default function WhatsNewGate() {
     // Un respiro para que Hoy cargue detrás antes de cubrirlo.
     if (show) setTimeout(() => setOpen(true), 700)
   }, [user, profile, pathname])
-
-  useEffect(() => {
-    const onOpen = () => setOpen(true)
-    window.addEventListener(OPEN_WHATS_NEW_EVENT, onOpen)
-    return () => window.removeEventListener(OPEN_WHATS_NEW_EVENT, onOpen)
-  }, [])
 
   function close() {
     setOpen(false)

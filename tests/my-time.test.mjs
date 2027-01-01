@@ -44,7 +44,7 @@ test('gana la copia más reciente, la de la cuenta a igual fecha', () => {
 
 test('normaliza lo que venga y descarta lo raro', () => {
   assert.equal(normalizeMyTime('x'), null)
-  assert.deepEqual(normalizeMyTime({ enabled: 'si', note: false }), { enabled: false, note: false, prayer: true, inviteDismissed: false, updatedAt: 0 })
+  assert.deepEqual(normalizeMyTime({ enabled: 'si', note: false }), { enabled: false, note: true, prayer: true, inviteDismissed: false, updatedAt: 0 })
 })
 
 test('la copia del aparato respeta la invitación descartada de antes', () => {

@@ -3,10 +3,6 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { sendFeedback } from '../lib/db.js'
 import { DEVELOPER_NAME, MISSION_URL, feedbackContext, feedbackMailto } from '../lib/developer.js'
-import { isStoreApp } from '../lib/platform.js'
-import { recordFunnel } from '../lib/diag.js'
-import { useDonationGoal } from '../hooks/useDonationGoal.js'
-import DonateSheet from '../components/DonateSheet.jsx'
 import { initials } from '../lib/avatarMath.js'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import Segmented from '../components/Segmented.jsx'
@@ -17,21 +13,18 @@ import { ROWS } from '../components/rowStyles.js'
 import { inputStyle } from '../components/formStyles.js'
 import { APP_VERSION_LABEL as APP_VERSION } from '../lib/appVersion.js'
 
-// Ajustes › "Quién hace la app". Quién está detrás (con la
-// misión), y debajo las tres puertas en su contexto —apoyar, sugerir, avisar un
-// error— cada una abre su propia hoja. Reemplaza al desplegable "Apoyá la misión"
-// que escondía la donación y no ofrecía ninguna vía de contacto.
+// Ajustes › "Quién hace la app". Quién está detrás (con la misión) y una sola puerta para
+// escribirle. Donar está en el índice de Ajustes (ThanksCard).
 
-// Una hoja para las dos puertas: el segmentado permite cambiar de "Sugerencia" a
-// "Error" sin cerrar. Al enviar: gracias en la misma hoja (la confirmación
+// Adentro se elige si es una sugerencia o un error. Al enviar: gracias en la misma hoja (la confirmación
 // aparece donde ocurrió el toque). Si falla, error en línea + correo de respaldo.
 // El gracias es la MISMA hoja con otro contenido (no una hoja nueva que se
 // monta en su lugar: eso volvía a hacer entrar el panel). «Listo» la cierra con
 // su salida, como la ✕.
-function FeedbackSheet({ initialKind, onClose }) {
+function FeedbackSheet({ onClose }) {
   const { t, locale } = usePreferences()
   const { user } = useAuth()
-  const [kind, setKind] = useState(initialKind)
+  const [kind, setKind] = useState('suggestion')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -109,7 +102,7 @@ function FeedbackSheet({ initialKind, onClose }) {
 
   return (
     <Sheet
-      title={kind === 'bug' ? t('dev.bug') : t('dev.suggest')}
+      title={t('dev.write')}
       onCancel={onClose}
       closeRef={closeRef}
       dirty={!sent && body.trim().length > 0}
@@ -139,16 +132,7 @@ function FeedbackSheet({ initialKind, onClose }) {
 
 export default function DeveloperSection() {
   const { t } = usePreferences()
-  // null | 'donate' | 'suggestion' | 'bug'
-  const [sheet, setSheet] = useState(null)
-  const goal = useDonationGoal()
-  // En la app de tienda no se piden donaciones (ver isStoreApp).
-  const canDonate = !isStoreApp()
-
-  function openDonate() {
-    if (goal) recordFunnel('goal_open')
-    setSheet('donate')
-  }
+  const [writing, setWriting] = useState(false)
 
   return (
     <>
@@ -176,15 +160,10 @@ export default function DeveloperSection() {
             {t('ajustes.misionLink')} ↗
           </a>
         </div>
-        {canDonate && <RoomRow title={t('dev.donate')} sub={t('dev.donateHelp')} onClick={openDonate} />}
-        <RoomRow title={t('dev.suggest')} sub={t('dev.suggestHelp')} onClick={() => setSheet('suggestion')} />
-        <RoomRow title={t('dev.bug')} sub={t('dev.bugHelp')} onClick={() => setSheet('bug')} />
+        <RoomRow title={t('dev.write')} sub={t('dev.writeHelp')} onClick={() => setWriting(true)} />
       </div>
 
-      {sheet === 'donate' && <DonateSheet goal={goal} onClose={() => setSheet(null)} />}
-      {(sheet === 'suggestion' || sheet === 'bug') && (
-        <FeedbackSheet key={sheet} initialKind={sheet} onClose={() => setSheet(null)} />
-      )}
+      {writing && <FeedbackSheet onClose={() => setWriting(false)} />}
     </>
   )
 }

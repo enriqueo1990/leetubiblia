@@ -82,7 +82,7 @@ export default function Materiales() {
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('library.title')}</h1>
-      <p className="mt-2 text-row leading-snug text-ink-soft">{t('library.subtitle')}</p>
+      <p className="mt-2 text-row leading-snug text-ink-soft">{t('library.intro')}</p>
 
       {shelf.length > 0 && (
         <section className="mt-7">
@@ -102,7 +102,7 @@ export default function Materiales() {
             }
             className="mb-3"
           >
-            {t('library.shelf')}
+            {t('library.readingNow')}
           </SectionLabel>
           {/* Con uno o dos libros, tapas grandes; con más, tres por fila para que el
               estante no empuje lo que queda por descubrir dos pantallas más abajo. */}
@@ -141,7 +141,7 @@ export default function Materiales() {
                   type="button"
                   onClick={() => setRemoving(m.slug)}
                   className="relative self-start text-left"
-                  aria-label={`${t('library.remove')}: ${m.name}`}
+                  aria-label={`${t('library.removeFromToday')}: ${m.name}`}
                 >
                   {body}
                   <span
@@ -210,7 +210,7 @@ export default function Materiales() {
       {removing && (
         <ConfirmDialog
           title={getMaterial(removing)?.name ?? ''}
-          message={t('materiales.confirmOff')}
+          message={t('materiales.confirmRemove')}
           confirmLabel={t('library.removeConfirm')}
           danger
           busy={removeBusy}
@@ -307,7 +307,7 @@ function PreviewSheet({ slug, from, onClose }) {
           </div>
         ) : (
           <button type="button" onClick={add} disabled={saving} aria-busy={saving} className="btn btn-primary">
-            {saving ? t('common.saving') : t('library.addToShelf')}
+            {saving ? t('common.saving') : t('library.addToToday')}
           </button>
         )
       }
@@ -315,7 +315,7 @@ function PreviewSheet({ slug, from, onClose }) {
       {added && (
         <p role="status" className="mb-4 text-body font-semibold leading-snug text-ink">
           <span aria-hidden="true" className="text-accent-ink">✓ </span>
-          {t('library.momentAdded')}
+          {t('library.addedToToday')}
         </p>
       )}
       {/* La tapa dice el tipo; al lado, lo que la tapa no dice: de qué tradición

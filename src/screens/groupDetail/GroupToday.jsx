@@ -95,7 +95,7 @@ export default function GroupToday({
       onClick={onAskShare}
       className="flex min-h-11 items-center text-left text-body font-semibold text-accent-ink"
     >
-      {t('groupDetail.shareToSee')}
+      {t('groupDetail.shareIRead')}
     </button>
   )
 

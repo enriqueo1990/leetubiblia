@@ -1271,10 +1271,10 @@ export default function Hoy() {
               <div className="mb-8">
                 <WeekSoFar readDates={r.readDates} total={totalDays} />
               </div>
+              <TodayExtras key={localDay} bare />
               {reminderOffer}
               <KeepGoing userId={user?.id}>
-                <TodayExtras key={localDay} bare />
-                <TodayCard title={t('hoy.more.also')} rows={moreRows} />
+                <TodayCard rows={moreRows} />
                 {readOpen && (
                   <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
                 )}
@@ -1288,7 +1288,7 @@ export default function Hoy() {
       )}
 
       {/* Lo extra va después de la tarjeta del día (donde vive la acción). Con el día
-          cerrado, adentro de «Quiero seguir un rato». */}
+          cerrado, debajo de tu semana. */}
       {!closed && (
       <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
       {showNewYear && (

@@ -36,7 +36,7 @@ export default function WhatsNew({ myTimeEnabled, onEnableMyTime, onClose: onDon
     { key: 'light', art: <ArtLight />, title: t('whatsNew.light.title'), text: t('whatsNew.light.text') },
     { key: 'day', art: <ArtDay t={t} />, title: t('whatsNew.day.title'), text: t('whatsNew.day.text') },
     { key: 'myTime', art: <ArtMyTime />, title: t('whatsNew.myTime.title'), text: t('whatsNew.myTime.text'), myTime: true },
-    { key: 'library', art: <ArtLibrary />, title: t('whatsNew.library.title'), text: t('whatsNew.library.text') },
+    { key: 'library', art: <ArtLibrary />, title: t('whatsNew.library.title'), text: t('whatsNew.library.about') },
   ]
   const last = i === pages.length - 1
   const page = pages[i]

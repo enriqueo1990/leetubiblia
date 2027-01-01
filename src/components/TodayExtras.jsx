@@ -36,7 +36,7 @@ export default function TodayExtras({ offerAdd = true, bare = false }) {
 
 // La lista sola, para quien ya cargó las lecturas (GroupOnCover).
 // `offerAdd`: false mientras otra tarjeta de Hoy ya ofrece sumar (año nuevo).
-// `bare`: solo las filas, sin encabezado ni portadas (con el día ya cerrado).
+// `bare`: sin portadas ni enlace a la Biblioteca (con el día ya cerrado).
 // `title`: otro encabezado, cuando no hay una lectura principal arriba.
 export function TodayExtrasList({ extras, offerAdd = true, bare = false, title }) {
   const { t } = usePreferences()
@@ -101,7 +101,7 @@ function ExtrasBody({ extras, offerAdd, bare, onAdd, title }) {
     if (expected === 0) return null
     return (
       <div className={bare ? '' : 'mt-8'} aria-hidden="true">
-        {!bare && <h2 className="day-title min-h-11">{heading}</h2>}
+        <h2 className="day-title min-h-11">{heading}</h2>
         <div className="day-list animate-pulse">
           {Array.from({ length: expected }, (_, i) => (
             <div key={i} className="day-row min-h-[56px] justify-between">
@@ -122,9 +122,12 @@ function ExtrasBody({ extras, offerAdd, bare, onAdd, title }) {
     return (
       <>
         {rows.length > 0 && (
-          <div className="day-list">
-            <TodayExtraRows rows={rows} />
-          </div>
+          <>
+            <h2 className="day-title min-h-11">{heading}</h2>
+            <div className="day-list">
+              <TodayExtraRows rows={rows} />
+            </div>
+          </>
         )}
         {errorBlock}
         {offerAdd && profile && <AddRow onAdd={onAdd} />}

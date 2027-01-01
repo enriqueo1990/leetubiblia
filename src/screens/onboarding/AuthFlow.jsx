@@ -351,20 +351,18 @@ export default function AuthFlow() {
   // ---- Explorar planes (sin cuenta todavía) ----
   if (step === 'explore') {
     // Al volver del formulario con ‹, el catálogo reaparece con lo que ya se había
-    // elegido (se guardó al tocar «Continuar»).
+    // elegido, marcado.
     const picked = readPendingPlan()
     return (
       <Step title={t('planes.ask')} sub={t('onboarding.choosePlan.subtitle')} onBack={() => setStep('welcome')}>
         <PlanCatalog
-          onStart={(plan, resumeDay) => {
-            savePendingPlan({ planId: plan.id, resumeDay, name: planName(t, plan) })
+          onStart={(plan) => {
+            savePendingPlan({ planId: plan.id, name: planName(t, plan) })
             recordFunnel('ob_plan_chosen', { plan_id: plan.id })
             setPendingName(planName(t, plan))
             goToForm('signup', 'explore')
           }}
-          startLabel={t('onboarding.auth.exploreContinue')}
           initialSelected={picked?.planId ?? null}
-          initialResumeDay={picked?.resumeDay ?? null}
         />
 
         <button

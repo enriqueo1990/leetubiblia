@@ -11,14 +11,15 @@ import PlanCover from './PlanCover.jsx'
 //
 //   mode="link"    (por defecto) fila que abre el detalle: `to` + `state` (Planes)
 //   mode="select"  botón con aria-pressed; `active` marca el elegido
+//   mode="go"      botón que elige y avanza (bienvenida); `active`: el que se está guardando o se eligió antes
 //   meta           reemplaza a «un año · 10 min por día» (tu plan: «Día 47 de 365»)
 //   motive         va primero y grande («Recién empiezo»), con el plan debajo (bienvenida)
-export default function PlanCard({ plan, mode = 'link', to, state, active = false, meta = null, onSelect, motive = null }) {
+export default function PlanCard({ plan, mode = 'link', to, state, active = false, meta = null, onSelect, disabled = false, motive = null }) {
   const { t } = usePreferences()
   const minutes = planMinutes[plan.slug]
   const facts =
     meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null].filter(Boolean).join(' · ')
-  const select = mode === 'select'
+  const select = mode === 'select' || (mode === 'go' && active)
 
   const body = (
     <>
@@ -42,12 +43,13 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
     </>
   )
 
-  if (select) {
+  if (mode !== 'link') {
     return (
       <button
         type="button"
         onClick={onSelect}
-        aria-pressed={active}
+        disabled={disabled}
+        aria-pressed={mode === 'select' ? active : undefined}
         className={`card flex w-full items-center gap-4 p-4 text-left transition-colors duration-base ease-standard ${active ? 'card-active' : ''}`}
       >
         {body}

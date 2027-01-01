@@ -10,8 +10,6 @@
 export const WHATS_NEW_VERSION = '2027.1'
 export const WHATS_NEW_SINCE = '2026-11-06'
 export const WHATS_NEW_META_KEY = 'whats_new_seen'
-// Para abrirlas a pedido (Ajustes › Novedades de esta versión).
-export const OPEN_WHATS_NEW_EVENT = 'ltb:openWhatsNew'
 
 const localKey = (uid) => `ltb.whatsNewSeen.${uid}`
 

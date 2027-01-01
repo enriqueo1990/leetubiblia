@@ -66,11 +66,13 @@ export default function GroupOnCover({ greeting, name, empty }) {
       <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name}>
         {(read, more) =>
           read ? (
-            <KeepGoing userId={user?.id}>
+            <>
               <TodayExtrasList bare extras={{ ...extras, rows: rest }} />
-              {more}
-              {addPlan}
-            </KeepGoing>
+              <KeepGoing userId={user?.id}>
+                {more}
+                {addPlan}
+              </KeepGoing>
+            </>
           ) : (
             <>
               <TodayExtrasList extras={{ ...extras, rows: rest }} />
@@ -194,7 +196,7 @@ function GroupCover({ reading, name, children }) {
 
   // Tu semana: todo lo leído, con la marca de esta lectura siempre al día.
   const rows = useReadRows(user?.id)
-  const closedDays = useClosedDays(user?.id, read)
+  const closedDays = useClosedDays(user?.id)
   const isThis = (r) => r.plan_id === planId && r.day_number === day
   const readDates = rows && new Set(rows.filter((r) => !isThis(r)).map((r) => r.completed_on))
   if (readDates && read) readDates.add((!justMarked && rows.find(isThis)?.completed_on) || todayLocalISO())
@@ -227,7 +229,6 @@ function GroupCover({ reading, name, children }) {
   const more = (
     <>
       <TodayCard
-        title={t('hoy.more.also')}
         rows={[
           { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
           { key: 'group', icon: <PeopleIcon size={18} />, title: t('hoy.openGroup'), sub: `${groupName} · ${dayLabel}`, onClick: () => navigate(`/grupos/${groupId}`, { state: { from } }) },
@@ -324,7 +325,13 @@ function GroupCover({ reading, name, children }) {
         {children(read, more)}
       </div>
     ) : (
-      children(read, more)
+      <>
+        {/* Cómo se usa: la misma ayuda que con plan propio, para quien llegó invitado. */}
+        {rows?.length === 0 && closedDays === 0 && (
+          <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
+        )}
+        {children(read, more)}
+      </>
     )}
     <Suspense fallback={null}>
       {noteOpen && (

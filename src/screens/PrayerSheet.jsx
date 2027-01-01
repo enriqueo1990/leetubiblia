@@ -131,7 +131,7 @@ export default function PrayerSheet({
   const [categoryId, setCategoryId] = useState(initialCategoryId)
   const [catOpen, setCatOpen] = useState(false) // la lista, desplegada
   const catRowRef = useRef(null)
-  const [newCat, setNewCat] = useState(null) // { name, parentId } mientras se crea una
+  const [newCat, setNewCat] = useState(null) // { name } mientras se crea una
   const [catBusy, setCatBusy] = useState(false)
   const [durOpen, setDurOpen] = useState(false)
   const durRowRef = useRef(null)
@@ -189,7 +189,7 @@ export default function PrayerSheet({
     setCatBusy(true)
     setError(null)
     try {
-      const c = await createPrayerCategory({ name, parentId: newCat.parentId })
+      const c = await createPrayerCategory({ name, parentId: null })
       setCategories((prev) => [...(prev ?? []), c])
       setNewCat(null)
       pickCategory(c.id)
@@ -200,7 +200,7 @@ export default function PrayerSheet({
     }
   }
 
-  // Lista para elegir: cada categoría de primer nivel seguida de sus hijas.
+  // Lista para elegir. Las subcategorías de antes siguen debajo de la suya; ya no se crean.
   const catOptions = []
   for (const top of (categories ?? []).filter((c) => c.parent_id == null)) {
     catOptions.push({ ...top, depth: 0 })
@@ -245,13 +245,9 @@ export default function PrayerSheet({
   // Editar un pedido para exponerlo a un grupo (de privado a compartido, o
   // cambiándolo a otro grupo) muestra a gente nueva algo que antes era privado:
   // pedimos confirmación explícita antes de cruzar esa frontera.
-  // Al CREAR también se confirma (con varios grupos es fácil equivocarse), salvo
-  // que se cree desde la sala de un grupo: ahí el destino ya es explícito.
+  // Al CREAR no: el botón ya dice con quién se comparte.
   const willExpose =
-    visibility === 'shared' &&
-    (editing
-      ? prayer?.visibility !== 'shared' || prayer?.shared_group_id !== groupId
-      : presetGroupId == null)
+    editing && visibility === 'shared' && (prayer?.visibility !== 'shared' || prayer?.shared_group_id !== groupId)
 
   function requestSave() {
     if (!canSave) return
@@ -359,7 +355,7 @@ export default function PrayerSheet({
             aria-busy={busy}
             onClick={requestSave}
           >
-            {busy ? t('prayerSheet.saving') : t('prayerSheet.save')}
+            {busy ? t('prayerSheet.saving') : !editing && needsGroup && groupId ? t('prayerSheet.shareWith', { group: groupName }) : t('prayerSheet.save')}
           </button>
         </>
       }
@@ -418,10 +414,10 @@ export default function PrayerSheet({
       </div>
       <p className="mt-2 text-label leading-snug text-ink-soft" role="status" aria-live="polite">
         {visibility === 'shared'
-          ? t('prayerSheet.visibilitySharedHelp', { group: groupName })
+          ? t('prayerSheet.sharedHelp', { group: groupName })
           : audience.length > 1
-            ? t('prayerSheet.visibilityPrivateHelp')
-            : t('prayerSheet.visibilityNoGroups')}
+            ? t('prayerDetail.onlyYou')
+            : t('prayerSheet.noGroups')}
       </p>
 
       <button
@@ -498,13 +494,9 @@ export default function PrayerSheet({
                     autoFocus
                     maxLength={60}
                     aria-label={t('category.fieldName')}
-                    placeholder={
-                      newCat.parentId
-                        ? t('category.childPlaceholder', { parent: categories.find((c) => c.id === newCat.parentId)?.name ?? '' })
-                        : t('category.namePlaceholder')
-                    }
+                    placeholder={t('category.namePlaceholder')}
                     value={newCat.name}
-                    onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
+                    onChange={(e) => setNewCat({ name: e.target.value })}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') { e.preventDefault(); addCategory() }
                       if (e.key === 'Escape') { e.stopPropagation(); setNewCat(null) }
@@ -522,24 +514,13 @@ export default function PrayerSheet({
                   </button>
                 </div>
               ) : (
-                <div className="mt-1 flex flex-wrap gap-x-5">
-                  <button
-                    type="button"
-                    onClick={() => setNewCat({ name: '', parentId: null })}
-                    className="-ml-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
-                  >
-                    + {t('category.new')}
-                  </button>
-                  {selectedCat && selectedCat.parent_id == null && (
-                    <button
-                      type="button"
-                      onClick={() => setNewCat({ name: '', parentId: selectedCat.id })}
-                      className="flex min-h-11 items-center px-1 text-body font-medium text-ink-soft"
-                    >
-                      + {t('category.newInside', { parent: selectedCat.name })}
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewCat({ name: '' })}
+                  className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
+                >
+                  + {t('category.new')}
+                </button>
               ))}
             </>
           )}

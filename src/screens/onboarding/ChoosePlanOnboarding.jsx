@@ -82,16 +82,14 @@ export default function ChoosePlanOnboarding({ onSkip }) {
   return (
     <Step title={t('planes.ask')} sub={t('onboarding.choosePlan.subtitle')}>
       <PlanCatalog
-        onStart={(plan, resumeDay) => {
+        onStart={(plan) => {
           recordFunnel('ob_plan_chosen', { plan_id: plan.id })
-          applyPlan(plan.id, resumeDay)
+          applyPlan(plan.id)
         }}
-        startLabel={t('onboarding.choosePlan.start')}
         savingLabel={t('planes.activating')}
         saving={saving}
         errorMessage={error}
         initialSelected={pending?.planId ?? null}
-        initialResumeDay={pending?.resumeDay ?? null}
       />
 
       <button

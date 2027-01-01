@@ -21,7 +21,8 @@ import { SkeletonRows } from './Skeleton.jsx'
 // suma con un toque sin salir de Hoy. El catálogo entero queda a un enlace.
 // `onAdded(name)` corre con la hoja ya cerrada.
 // `secondFinished`: el segundo plan ya se terminó, así que su lugar está libre.
-export default function AddReadingSheet({ onClose, onAdded, secondFinished = false }) {
+// `from`: la pantalla que la abre, para el «volver» de los enlaces.
+export default function AddReadingSheet({ onClose, onAdded, secondFinished = false, from: opener }) {
   const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const navigate = useNavigate()
@@ -34,7 +35,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
   const [plansFailed, setPlansFailed] = useState(false)
   const [saving, setSaving] = useState(null) // clave de la fila que se guarda
   const [failed, setFailed] = useState(null) // clave de la fila que no se guardó
-  const from = { to: '/', label: t('nav.hoy') }
+  const from = opener ?? { to: '/', label: t('nav.hoy') }
 
   const loadPlans = useCallback(() => {
     setPlansFailed(false)
@@ -102,7 +103,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
 
   return (
     <Sheet title={t('addReading.title')} onCancel={onClose} closeRef={closeRef} locked={saving != null}>
-      <p className="text-balance text-center text-body text-ink-soft">{t('addReading.text')}</p>
+      <p className="text-balance text-center text-body text-ink-soft">{t(withPlans ? 'addReading.text' : 'addReading.textLibrary')}</p>
       {withPlans && (
         <section className="mt-5">
           <SectionLabel>{t('addReading.bible')}</SectionLabel>

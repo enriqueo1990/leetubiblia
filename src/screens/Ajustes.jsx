@@ -10,7 +10,6 @@ import { ROWS } from '../components/rowStyles.js'
 import Switch from '../components/Switch.jsx'
 import { useMyTime } from '../hooks/useMyTime.js'
 import { useReading } from '../hooks/useReading.js'
-import { OPEN_WHATS_NEW_EVENT } from '../lib/whatsNew.js'
 import BackLink from '../components/BackLink.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -457,7 +456,7 @@ export default function Ajustes() {
   const titles = {
     lectura: t('myTime.section'),
     avisos: t('ajustes.section.avisos'),
-    apariencia: t('ajustes.section.apariencia'),
+    apariencia: t('ajustes.section.look'),
     app: t('ajustes.section.app'),
     cuenta: t('ajustes.section.cuenta'),
   }
@@ -502,7 +501,7 @@ export default function Ajustes() {
                 to="/lecturas"
                 state={here}
                 title={t('ajustes.idx.plan')}
-                sub={[planValue, shelf.length ? t('library.onShelf', { count: shelf.length }) : null].filter(Boolean).join(' · ')}
+                sub={[planValue, shelf.length ? t('library.readingCount', { count: shelf.length }) : null].filter(Boolean).join(' · ')}
               />
               <RoomRow to="/ajustes/lectura" title={titles.lectura} sub={t('ajustes.idx.manner')} />
               <RoomRow to="/ajustes/avisos" title={titles.avisos} sub={reminderOn ? t('ajustes.idx.reminderAt', { time: reminderTime }) : t('ajustes.idx.reminderOff')} />
@@ -558,25 +557,6 @@ export default function Ajustes() {
                 subtitle={t('myTime.settingHelp')}
                 control={<Switch on={myTime.enabled} onChange={() => setMyTime({ enabled: !myTime.enabled })} label={t('myTime.settingTitle')} />}
               />
-              {/* Siempre visibles, atenuadas si Mi tiempo está apagado: así la lista no
-                  salta de alto al encender o apagar. */}
-              <Row
-                title={t('myTime.includeNote')}
-                subtitle={reflectionsOn ? t('myTime.includeNoteHelp') : t('myTime.includeNoteOff')}
-                control={
-                  <Switch
-                    on={myTime.note && reflectionsOn}
-                    onChange={() => setMyTime({ note: !myTime.note })}
-                    label={t('myTime.includeNote')}
-                    disabled={!myTime.enabled || !reflectionsOn}
-                  />
-                }
-              />
-              <Row
-                title={t('myTime.includePrayer')}
-                subtitle={t('myTime.includePrayerHelp')}
-                control={<Switch on={myTime.prayer} onChange={() => setMyTime({ prayer: !myTime.prayer })} label={t('myTime.includePrayer')} disabled={!myTime.enabled} />}
-              />
             </div>
           </section>
 
@@ -585,7 +565,7 @@ export default function Ajustes() {
             <div className={ROWS}>
               <Row
                 title={t('ajustes.compartirLectura')}
-                subtitle={t('ajustes.compartirLecturaHelp')}
+                subtitle={t('ajustes.shareReadingHelp')}
                 error={errorFor('share')}
                 control={<Switch on={shareReadingOn} onChange={toggleShareReading} label={t('ajustes.compartirLecturaLabel')} busy={savingKey === 'share'} />}
               />
@@ -703,8 +683,6 @@ export default function Ajustes() {
             <SectionLabel className="mb-0">{t('ajustes.section.ayuda')}</SectionLabel>
             <div className={ROWS}>
               <RoomRow to="/ayuda" state={here} title={`${t('ajustes.guiaApp')}${locale !== 'es' ? t('ajustes.guideInSpanish') : ''}`} sub={t('ajustes.ayudaHelp')} />
-              {/* Las novedades de la versión, para volver a verlas cuando quieras. */}
-              <RoomRow onClick={() => window.dispatchEvent(new Event(OPEN_WHATS_NEW_EVENT))} title={t('whatsNew.settingsRow')} sub={t('whatsNew.settingsHelp')} />
               <RoomRow to="/privacidad" state={here} title={`${t('ajustes.privacidad')}${locale !== 'es' ? t('ajustes.guideInSpanish') : ''}`} sub={t('ajustes.privacidadHelp')} />
             </div>
           </section>
@@ -730,8 +708,7 @@ export default function Ajustes() {
             </div>
           </section>
 
-          {/* Quién hace la app: donar, sugerir, avisar un error. Vive en su propio
-              componente (DeveloperSection) con sus dos hojas. */}
+          {/* Quién hace la app y cómo escribirle. Donar vive en el índice de Ajustes. */}
           <section className="mt-9">
             <SectionLabel>{t('ajustes.section.dev')}</SectionLabel>
             <DeveloperSection />

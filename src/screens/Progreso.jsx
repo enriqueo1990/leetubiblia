@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtISODate } from '../i18n/dates.js'
 import { weekdayMonFirst } from '../lib/dateMath.js'
-import { todayLocalISO, addDaysISO, getCompletedPlans, getReflectionJournal, getYearStats, longestStreak } from '../lib/db.js'
+import { todayLocalISO, addDaysISO, getCompletedPlans, getReflectionJournal, getYearStats } from '../lib/db.js'
 import Diario from './Diario.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -91,9 +91,9 @@ function Journey() {
   // El total sigue en vivo a las marcas de esta sesión; sin plan activo no hay
   // fechas en el teléfono y vale lo que dijo el servidor.
   const totalDays = r.readDates.size > 0 ? r.readDates.size + (stats?.closedDays ?? 0) : stats?.totalDaysRead ?? 0
-  const bestStreak = Math.max(longestStreak(r.readDates), stats?.longestStreak ?? 0)
   const finishedPlans = stats?.plans ?? []
-  const answered = stats?.prayersAnswered ?? 0
+  // Terminado y ya en «Planes que terminaste»: no se repite arriba como si siguiera en curso.
+  const listedAsFinished = r.planFinished && finishedPlans.some((c) => c.plan_slug === r.plan?.slug)
 
   const WEEKDAYS = t('progreso.weekdays').split(',')
   const shortDate = (iso) => fmtISODate(iso, locale, { day: 'numeric', month: 'short' })
@@ -186,7 +186,6 @@ function Journey() {
               {[
                 `${shortDate(grid[0])} – ${shortDate(grid[grid.length - 1])}`,
                 r.streak > 1 && `${r.streak} ${t('progreso.streakDays', { count: r.streak })}`,
-                bestStreak > Math.max(r.streak, 1) && `${bestStreak} ${t('hoy.maxStreak', { count: bestStreak })}`,
               ].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -204,7 +203,7 @@ function Journey() {
 
       <section className="mt-8">
         <SectionLabel className="mb-0">{t('planes.yourPlan')}</SectionLabel>
-        {r.plan ? (
+        {r.plan && !listedAsFinished ? (
           <div className={ROWS}>
             {/* En días y no en %: al empezar (o al volver) un "0%" desanima. «Del plan»,
                 porque arriba se cuentan fechas y en una se pueden leer varios días. */}
@@ -225,7 +224,7 @@ function Journey() {
           </div>
         ) : (
           <div className={ROWS}>
-            <RoomRow to="/planes" state={from} title={t('lecturas.choosePlan')} sub={t('lecturas.noPlan')} tone="text-accent-ink" />
+            <RoomRow to="/planes" state={from} title={t('lecturas.choosePlan')} sub={listedAsFinished ? null : t('lecturas.noPlan')} tone="text-accent-ink" />
           </div>
         )}
         {/* Nota neutra de atraso, junto al plan al que pertenece. */}
@@ -250,20 +249,15 @@ function Journey() {
         )}
       </section>
 
-      {(profile?.reflections_enabled || lastNote || answered > 0) && (
+      {(profile?.reflections_enabled || lastNote) && (
         <section className="mt-9">
           <SectionLabel className="mb-0">{t('progreso.kept')}</SectionLabel>
           <div className={ROWS}>
-            {(profile?.reflections_enabled || lastNote) && (
-              <RoomRow
-                to="/progreso?vista=camino"
-                title={t('progreso.notes')}
-                sub={lastNote ? <span className="line-clamp-2">«{lastNote.body.trim()}»</span> : t('progreso.notesEmpty')}
-              />
-            )}
-            {answered > 0 && (
-              <RoomRow to="/oracion" title={t('progreso.answered')} sub={t('progreso.answeredCount', { count: answered })} />
-            )}
+            <RoomRow
+              to="/progreso?vista=camino"
+              title={t('progreso.notes')}
+              sub={lastNote ? <span className="line-clamp-2">«{lastNote.body.trim()}»</span> : t('progreso.notesEmpty')}
+            />
           </div>
         </section>
       )}

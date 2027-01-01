@@ -4,11 +4,11 @@ import { CheckIcon } from './icons.jsx'
 // hoy» (TodayExtraRows): el nombre a la izquierda y, en la misma columna que las pastillas,
 // su ícono. Cada fila es una invitación: sin marcas de «te faltó».
 // `rows`: [{ key, icon, done, title, sub, onClick, expanded }]. Hecha, se apaga y lleva su ✓.
-// Sin onClick es solo lectura (la oración ya hecha).
+// `title`: solo si no hay ya un encabezado arriba. Sin onClick es solo lectura (la oración ya hecha).
 export default function TodayCard({ rows, title }) {
   return (
-    <section className="mt-8">
-      <h3 className="day-title min-h-11">{title}</h3>
+    <section className={title ? 'mt-8' : 'mt-1'}>
+      {title && <h3 className="day-title min-h-11">{title}</h3>}
       <div className="day-list">
         {rows.map((row) => {
           const Row = row.onClick ? 'button' : 'div'

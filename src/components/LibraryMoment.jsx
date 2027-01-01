@@ -51,7 +51,7 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
       <div className="min-w-0 flex-1">
         {added ? (
           <>
-            <p className="text-body font-semibold leading-snug text-ink">{t('library.momentAdded')}</p>
+            <p className="text-body font-semibold leading-snug text-ink">{t('library.addedToToday')}</p>
             <button
               type="button"
               onClick={onClose}
@@ -80,7 +80,7 @@ export default function LibraryMoment({ slug, streak, onAdded, onClose }) {
                 className="-ml-1 flex min-h-11 items-center px-1 text-meta font-semibold text-accent-ink"
                 style={{ opacity: saving ? 0.6 : 1 }}
               >
-                {saving ? t('common.saving') : t('library.addToShelf')}
+                {saving ? t('common.saving') : t('library.addToToday')}
               </button>
               <button type="button" onClick={later} className="flex min-h-11 items-center px-1 text-meta font-medium text-ink-soft">
                 {t('library.notNow')}

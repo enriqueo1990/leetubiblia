@@ -21,7 +21,8 @@ export const MY_TIME_EVENT = 'ltb:myTime'
 export function normalizeMyTime(raw) {
   if (!raw || typeof raw !== 'object') return null
   const out = { ...MY_TIME_DEFAULTS }
-  for (const k of ['enabled', 'note', 'prayer', 'inviteDismissed']) if (typeof raw[k] === 'boolean') out[k] = raw[k]
+  // La nota y la oración ya no se apagan por separado: van siempre y se saltean con un toque.
+  for (const k of ['enabled', 'inviteDismissed']) if (typeof raw[k] === 'boolean') out[k] = raw[k]
   out.updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0
   return out
 }

@@ -3,9 +3,10 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
+import { useReadRows } from '../hooks/useReadRows.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlans, todayLocalISO } from '../lib/db.js'
-import { secondPlanOf } from '../lib/secondPlan.js'
+import { getMyGroups, getPlans, todayLocalISO } from '../lib/db.js'
+import { pausedPlans, secondPlanOf } from '../lib/secondPlan.js'
 import { plansByDoor } from '../lib/planCatalog.js'
 import PlanCard from '../components/PlanCard.jsx'
 import FilterChips from '../components/FilterChips.jsx'
@@ -18,7 +19,7 @@ import { ROWS } from '../components/rowStyles.js'
 // cada plan abre su detalle (/planes/:id), donde se activa. El filtro vive en la URL
 // (?para=), así volver del detalle deja la lista como estaba.
 export default function Planes() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const { t } = usePreferences()
   const reading = useReading()
   const location = useLocation()
@@ -42,7 +43,22 @@ export default function Planes() {
   const activePlan = plans?.find((p) => p.id === activeId) ?? null
   const secondId = secondPlanOf(profile)
   const secondPlan = plans?.find((p) => p.id === secondId) ?? null
-  const available = plans?.filter((p) => p.id !== activeId && p.id !== secondId) ?? []
+  // Los empezados y sin terminar. El plan de un grupo no está en pausa: se lee con el grupo
+  // (hasta saber cuáles son, no se muestra ninguno).
+  const readRows = useReadRows(user?.id)
+  const [groupPlanIds, setGroupPlanIds] = useState(null)
+  useEffect(() => {
+    if (!user) return
+    let on = true
+    getMyGroups(user.id)
+      .then((groups) => on && setGroupPlanIds(groups.map((g) => g.plan_id).filter(Boolean)))
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [user])
+  const paused = plans && readRows && groupPlanIds ? pausedPlans(plans, readRows, [activeId, secondId, ...groupPlanIds]) : []
+  const available = plans?.filter((p) => p.id !== activeId && p.id !== secondId && !paused.some((x) => x.plan.id === p.id)) ?? []
   // Las puertas vacías no se muestran.
   const sections = plansByDoor(available, todayLocalISO())
   const wanted = params.get('para')
@@ -78,6 +94,15 @@ export default function Planes() {
         <section className="mt-7">
           <SectionLabel className="mb-0">{t('planes.yourSecond')}</SectionLabel>
           <div className={ROWS}>{planRow(secondPlan)}</div>
+        </section>
+      )}
+
+      {paused.length > 0 && (
+        <section className="mt-7">
+          <SectionLabel className="mb-0">{t('planes.paused')}</SectionLabel>
+          <div className={ROWS}>
+            {paused.map(({ plan, read }) => planRow(plan, t('progreso.planDays', { read, total: plan.duration_days })))}
+          </div>
         </section>
       )}
 

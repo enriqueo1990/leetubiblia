@@ -4,7 +4,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { inputStyleOnCard } from './formStyles.js'
 import { subscribeToPush } from '../lib/push.js'
 import { dismissReminderOffer } from '../lib/reminderOffer.js'
-import { BellIcon } from './icons.jsx'
+import { BellIcon, RowChevron, XIcon } from './icons.jsx'
 
 // Oferta del recordatorio diario en Hoy, justo después de marcar una lectura.
 // Antes se pedía en el onboarding, antes de leer nada y con una hora fija (07:00);
@@ -27,6 +27,8 @@ export default function ReminderOffer({ onStart, onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [done, setDone] = useState(false)
+  // Una fila; la hora y el botón aparecen al tocarla.
+  const [open, setOpen] = useState(false)
 
   // Tras activarlo, la confirmación queda a la vista un momento y la tarjeta se va.
   useEffect(() => {
@@ -78,6 +80,23 @@ export default function ReminderOffer({ onStart, onClose }) {
           {t('reminderOffer.done', { time })}
         </p>
       </section>
+    )
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-6 flex items-center border-t border-hairline">
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 text-left">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink">
+            <BellIcon size={18} />
+          </span>
+          <span className="min-w-0 flex-1 text-row font-semibold leading-[1.3] text-ink">{t('reminderOffer.title', { time })}</span>
+          <RowChevron />
+        </button>
+        <button type="button" onClick={dismiss} aria-label={t('reminderOffer.dismiss')} className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft">
+          <XIcon size={18} />
+        </button>
+      </div>
     )
   }
 

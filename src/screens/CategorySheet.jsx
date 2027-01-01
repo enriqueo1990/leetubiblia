@@ -7,13 +7,12 @@ import { inputStyle } from '../components/formStyles.js'
 import { motionMs } from '../lib/motion.js'
 
 // Crear / editar una categoría de pedidos (migración 0045).
-// Dos niveles como mucho: «Dentro de» ofrece solo categorías de primer nivel, y
-// una categoría que ya tiene subcategorías no puede meterse dentro de otra.
-export default function CategorySheet({ category, categories, presetParentId = null, onClose, onSaved }) {
+// Un solo nivel. Las subcategorías que ya existían siguen donde están y se pueden sacar.
+export default function CategorySheet({ category, categories, onClose, onSaved }) {
   const { t } = usePreferences()
   const editing = !!category
   const [name, setName] = useState(category?.name ?? '')
-  const [parentId, setParentId] = useState(category?.parent_id ?? presetParentId)
+  const [parentId, setParentId] = useState(category?.parent_id ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -27,18 +26,17 @@ export default function CategorySheet({ category, categories, presetParentId = n
   }, [])
 
   const hasChildren = editing && categories.some((c) => c.parent_id === category.id)
-  const parents = categories.filter((c) => c.parent_id == null && c.id !== category?.id)
+  const parent = category?.parent_id != null ? categories.find((c) => c.id === category.parent_id) : null
   const canSave = name.trim().length > 0 && !busy
-  const dirty = name !== (category?.name ?? '') || parentId !== (category?.parent_id ?? presetParentId)
+  const dirty = name !== (category?.name ?? '') || parentId !== (category?.parent_id ?? null)
 
   async function save() {
     if (!canSave) return
     setBusy(true)
     setError(null)
     try {
-      const pid = hasChildren ? null : parentId
-      if (editing) await updatePrayerCategory(category.id, { name, parentId: pid })
-      else await createPrayerCategory({ name, parentId: pid })
+      if (editing) await updatePrayerCategory(category.id, { name, parentId })
+      else await createPrayerCategory({ name, parentId: null })
       close(onSaved)
     } catch {
       setError(t('category.saveError'))
@@ -86,32 +84,17 @@ export default function CategorySheet({ category, categories, presetParentId = n
         style={inputStyle}
       />
 
-      {parents.length > 0 && (
-        <>
-          <p className="mb-1.5 mt-4 block eyebrow text-ink-soft">
-            {t('category.fieldParent')}
-          </p>
-          {hasChildren ? (
-            <p className="text-meta leading-snug text-ink-soft">{t('category.hasChildrenHelp')}</p>
-          ) : (
-            <div className="card divide-y divide-hairline" role="radiogroup" aria-label={t('category.fieldParent')}>
-              {[{ id: null, name: t('category.noParent') }, ...parents].map((c) => (
-                <button
-                  key={c.id ?? 'none'}
-                  type="button"
-                  role="radio"
-                  aria-checked={parentId === c.id}
-                  onClick={() => setParentId(c.id)}
-                  className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
-                >
-                  <span className={`text-callout ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>{c.name}</span>
-                  {parentId === c.id && <span className="text-accent-ink">✓</span>}
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="mt-2 text-label leading-snug text-ink-soft">{t('category.levelsHelp')}</p>
-        </>
+      {parent && (
+        <div className="mt-3">
+          <p className="text-callout text-ink-soft">{parentId ? t('category.insideOf', { parent: parent.name }) : t('category.willMoveOut')}</p>
+          <button
+            type="button"
+            onClick={() => setParentId(parentId ? null : parent.id)}
+            className="min-h-11 text-left text-callout font-semibold text-accent-ink"
+          >
+            {t(parentId ? 'category.moveOut' : 'common.undo')}
+          </button>
+        </div>
       )}
 
       {editing && (

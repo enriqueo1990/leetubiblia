@@ -8,8 +8,8 @@ import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
 
 // El cierre del día en Hoy: la misma tapa, más baja, dice qué leíste y qué te espera
-// mañana. Primero una sola pregunta (la nota); después, «Hasta mañana». Lo demás queda
-// guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
+// mañana. Primero una sola pregunta (la nota); después, «Hasta mañana», tu semana y las
+// otras lecturas de hoy. Lo demás queda guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
 
 const Tick = ({ size, draw, style }) => (
   <span
@@ -139,7 +139,8 @@ export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onS
   )
 }
 
-// La nota del día ya cerrado: la que escribiste, o un lugar para escribirla.
+// La nota del día ya cerrado: la que escribiste, o un enlace para escribirla (la pregunta
+// ya se hizo una vez: no se repite).
 // note: undefined mientras no se sabe (no se ofrece nada todavía).
 export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
   const { t } = usePreferences()
@@ -160,10 +161,10 @@ export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
     <button
       type="button"
       onClick={onWrite}
-      className="mb-9 flex min-h-[60px] w-full items-center gap-3 rounded-input border border-control-border bg-surface px-4 py-3 text-left text-row text-ink-soft"
+      className="-mt-5 mb-6 flex min-h-11 w-fit items-center gap-2 text-callout font-semibold text-accent-ink"
     >
-      <span className="min-w-0 flex-1">{t('hoy.note.question')}</span>
-      <PencilIcon size={20} />
+      <PencilIcon size={18} />
+      {t('hoy.note.write')}
     </button>
   )
 }
@@ -233,7 +234,7 @@ export function KeepGoing({ userId, children }) {
       >
         <span className="min-w-0 flex-1">
           <span className="block text-row font-semibold leading-[1.3] text-ink">{t('hoy.more.open')}</span>
-          <span className="mt-0.5 block text-body leading-snug text-ink-soft">{t('hoy.more.openText')}</span>
+          <span className="mt-0.5 block text-body leading-snug text-ink-soft">{t('hoy.more.openHelp')}</span>
         </span>
         <span aria-hidden="true" className="rotate-90"><RowChevron /></span>
       </button>

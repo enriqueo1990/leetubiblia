@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../lib/auth.jsx'
@@ -26,6 +26,8 @@ import { ROWS } from '../components/rowStyles.js'
 import PlanCover from '../components/PlanCover.jsx'
 import PlanDaySheet from '../components/PlanDaySheet.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
+
+const AddReadingSheet = lazy(() => import('../components/AddReadingSheet.jsx'))
 
 const WINDOW_SIZE = 31
 // Al entrar se ven pocos días: los de alrededor de hoy, o los primeros.
@@ -78,6 +80,7 @@ export default function PlanDetail() {
   const [jumpInput, setJumpInput] = useState('')
   const [allDays, setAllDays] = useState(false)
   const [dayOpen, setDayOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
   const todayRef = useRef(null)
   const scrolled = useRef(false)
 
@@ -308,7 +311,7 @@ export default function PlanDetail() {
     const switching = !isActive && !isSecond && Boolean(profile?.active_plan_id)
     setConfirm({
       title: t('planes.restartTitle', { name: plan ? planName(t, plan) : '' }),
-      message: t(switching ? 'planes.restartMsgSwitch' : 'planes.restartMsg'),
+      message: [t('planes.restartMsg'), switching && pauseNote()].filter(Boolean).join(' '),
       label: t('planes.rewindConfirm'),
       run: restart,
     })
@@ -321,6 +324,9 @@ export default function PlanDetail() {
     setSaving(false)
     if (error) setSaveFailed(true)
   }
+
+  // El plan de ahora, al cambiar: cómo se llama y dónde se retoma. Terminado, no queda nada en pausa.
+  const pauseNote = () => (r.plan && !r.planFinished ? t('planes.pauseNote', { name: planName(t, r.plan) }) : null)
 
   async function onActivateClick(second = false) {
     if (isActive) return navigate('/')
@@ -353,7 +359,7 @@ export default function PlanDetail() {
         ? [t('planes.replaceSecondMsg'), start.rewind && t('planes.rewindMsg'), start.rewind && t('planes.backKeepsDays')].filter(Boolean).join(' ')
         : isSecond
           ? t('planes.swapMsg')
-          : [confirmMessage(from, start, switching), start.rewind && t('planes.backKeepsDays')].filter(Boolean).join(' '),
+          : [confirmMessage(from, start, switching), start.rewind && t('planes.backKeepsDays'), switching && pauseNote()].filter(Boolean).join(' '),
       label: switching ? t('planes.change') : replacing ? t('planes.addConfirm') : t('planes.rewindConfirm'),
       run: () => activate(start),
     })
@@ -361,10 +367,10 @@ export default function PlanDetail() {
 
   // Lo que va a pasar, dicho antes de confirmar.
   function confirmMessage({ finished, nextDay }, { day, rewind }, switching) {
-    if (rewind) return t(switching ? 'planes.changeMsgRewind' : 'planes.rewindMsg', { day })
-    if (day) return t('planes.changeMsgResume', { day })
-    if (finished) return t('planes.changeMsgFinished')
-    return nextDay ? t('planes.changeMsgReturn', { day: nextDay }) : t('planes.changeMsgNew')
+    if (rewind) return t(switching ? 'planes.switchRewind' : 'planes.rewindMsg', { day })
+    if (day) return t('planes.switchDay', { day })
+    if (finished) return t('planes.switchFinished')
+    return nextDay ? t('planes.switchReturn', { day: nextDay }) : t('planes.switchDay', { day: 1 })
   }
 
   // ¿Hay algo que volver a empezar? Con un plan terminado lo ofrece Hoy, con su festejo.
@@ -594,7 +600,7 @@ export default function PlanDetail() {
             )}
             {isActive && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/planes" state={from} />}
             {isActive && canPair && !secondId && (
-              <RoomRow title={t('planes.addAnother')} sub={t('planes.addAnotherHelp')} to="/planes" state={from} />
+              <RoomRow title={t('addReading.title')} sub={t('planes.addAnotherHelp')} onClick={() => setAdding(true)} />
             )}
             {isSecond && <RoomRow title={t('planes.makeMain')} onClick={() => onActivateClick()} disabled={saving || checking} />}
             {canRestart && <RoomRow title={t('planes.restart')} sub={t('planes.restartHelp')} onClick={askRestart} disabled={saving} />}
@@ -605,6 +611,11 @@ export default function PlanDetail() {
       )}
 
       {dayOpen && <PlanDaySheet plan={plan} day={r.displayDay} onSaved={() => reloadReading.current()} onClose={() => setDayOpen(false)} />}
+      {adding && (
+        <Suspense fallback={null}>
+          <AddReadingSheet onClose={() => setAdding(false)} onAdded={() => navigate('/')} from={from.from} />
+        </Suspense>
+      )}
       {confirm && (
         <ConfirmDialog
           title={confirm.title}

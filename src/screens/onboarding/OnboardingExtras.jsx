@@ -14,16 +14,16 @@ import Step, { NumberedSteps } from './Step.jsx'
 //
 // El recordatorio ya no se pide acá: se ofrece en Hoy después de la primera
 // lectura marcada (components/ReminderOffer.jsx), con la hora real de lectura.
-// Por eso este paso solo tiene pantalla en el navegador del iPhone, para
-// explicar cómo instalar la app (sin ella no hay recordatorio ni lectura sin
-// conexión). En cualquier otro caso se completa solo, sin mostrar nada.
+// Por eso este paso solo tiene pantalla para quien llegó invitado desde el navegador del
+// iPhone: a esa persona no se le explicó cómo instalar antes de entrar (al resto sí, y Hoy
+// lo vuelve a ofrecer). En cualquier otro caso se completa solo, sin mostrar nada.
 
 // `joined`: llegó por invitación y ya es parte del grupo; se lo dice, así instala la
 // app sabiendo que no pierde nada.
 export default function OnboardingExtras({ onDone, joined = false }) {
-  const { updateProfile, user, profile } = useAuth()
+  const { updateProfile, user } = useAuth()
   const { t } = usePreferences()
-  const showAddToHome = isIOSBrowser()
+  const showAddToHome = joined && isIOSBrowser()
   const finished = useRef(false)
 
   function finish() {
@@ -45,16 +45,12 @@ export default function OnboardingExtras({ onDone, joined = false }) {
 
   return (
     <Step
-      title={joined ? t('onboarding.extras.joinedTitle') : t('onboarding.extras.addToHomeTitle')}
-      sub={joined ? t('onboarding.extras.joinedSub') : t('onboarding.extras.addToHomeDescIOS')}
+      title={t('onboarding.extras.joinedTitle')}
+      sub={t('onboarding.extras.joinedSub')}
     >
       <NumberedSteps steps={[t('onboarding.extras.step1'), t('onboarding.extras.step2')]} icon={<ShareIcon size={22} />} />
       <button type="button" className="btn btn-primary mt-10" onClick={finish}>
-        {joined
-          ? t('onboarding.extras.toGroup')
-          : profile?.active_plan_id
-            ? t('onboarding.extras.gotIt')
-            : t('onboarding.extras.continue')}
+        {t('onboarding.extras.toGroup')}
       </button>
     </Step>
   )

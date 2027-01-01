@@ -57,7 +57,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }
           <BookIcon size={30} />
         </span>
         <p className="mt-4 max-w-[34ch] text-callout leading-snug text-ink">
-          {isOwner ? t('groupDetail.shareAsk.textOwner') : t('groupDetail.shareAsk.text')}
+          {isOwner ? t('groupDetail.shareAsk.whatOwner') : t('groupDetail.shareAsk.what')}
         </p>
         <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupDetail.shareAsk.note')}</p>
       </div>

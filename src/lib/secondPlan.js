@@ -35,3 +35,16 @@ export function suggestedSecondPlans(plans, activeId, n = 4) {
     .filter((p) => p && p.id !== activeId)
     .slice(0, n)
 }
+
+// Planes empezados y sin terminar, del leído más hace poco al más viejo. `except`: los que
+// se leen ahora. `rows`: [{ plan_id, day_number, completed_on }].
+export function pausedPlans(plans, rows, except = []) {
+  return plans
+    .filter((p) => !except.includes(p.id))
+    .map((plan) => {
+      const mine = rows.filter((r) => r.plan_id === plan.id && r.day_number <= plan.duration_days)
+      return { plan, read: new Set(mine.map((r) => r.day_number)).size, last: mine.reduce((m, r) => (r.completed_on > m ? r.completed_on : m), '') }
+    })
+    .filter(({ plan, read }) => read > 0 && read < plan.duration_days)
+    .sort((a, b) => b.last.localeCompare(a.last))
+}

@@ -59,10 +59,9 @@ import InlineError from '../components/InlineError.jsx'
 // "Marcar como leído" existe solo en la de hoy (guarda la fecha, readOn). Desde
 // otro día, la acción es volver a la de hoy.
 //
-// Al marcar, lo de hoy terminó y se dice ARRIBA (la ficha siguiente se abre desde
-// el título: un aviso al pie no se veía), con «Deshacer». Quien llegó desde Hoy
-// puede seguir ahí mismo con la próxima lectura del día; quien llegó desde la
-// Biblioteca vino por ese libro, y no se le ofrece otro.
+// Al marcar, la página no se mueve: «Listo por hoy», con «Deshacer», ocupa el lugar del
+// botón. Seguir es una opción discreta: la próxima lectura del día para quien llegó desde
+// Hoy (quien llegó desde la Biblioteca vino por ese libro), o la siguiente de la obra.
 // Una cita como enlace a la Biblia (o texto, si no hay enlace posible).
 function RefLink({ refItem, locale, bibleProvider }) {
   const url = passageUrl(refItem, locale, bibleProvider)
@@ -190,9 +189,9 @@ function Reader({ slug }) {
   const closing = !calendar && pos > size && marked?.at === n
   const place = useReadingPlace({ root: pageRef, uid: user?.id, slug, n, on: n > 0 && n === current && !pick && !closing })
   const [leaving, setLeaving] = useState(false) // esperando el guardado para seguir
-  const doneRef = useRef(null) // la tarjeta «Listo por hoy»
+  const doneRef = useRef(null) // el cierre: «Listo por hoy», al pie, o la obra terminada
   const markRef = useRef(null) // el botón «Marcar como leído»
-  const refocus = useRef(false) // devolverle el foco cuando se vaya la tarjeta
+  const refocus = useRef(false) // devolverle el foco al deshacer
   const lastSave = useRef(0)
   const saving = useRef(null) // el guardado en curso de este lector, si hay
   const alive = useRef(true)
@@ -268,23 +267,19 @@ function Reader({ slug }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n])
 
-  // Al marcar, arriba y con el foco en la tarjeta: ahí está lo que se puede hacer
-  // ahora. (En la última entrada la ficha no cambia, y el efecto de arriba no
-  // corre.) Por fecha no hay tarjeta: la página sigue donde estaba y se baja al
-  // final, donde acaba de aparecer cómo seguir.
+  // Al marcar, la página no se mueve: «Listo por hoy» aparece donde estaba el botón, y
+  // solo se corre lo justo si no entra. Terminada la obra, su cierre se ve desde arriba.
   useEffect(() => {
     if (!markOp) {
-      // La tarjeta se fue con el botón que tenía el foco: pasa a la acción.
+      // El cierre se fue con el botón que tenía el foco: pasa a la acción.
       if (refocus.current) markRef.current?.focus({ preventScroll: true })
       refocus.current = false
       return
     }
-    if (calendar) {
-      window.scrollTo(0, document.documentElement.scrollHeight)
-      return
-    }
-    window.scrollTo(0, 0)
-    doneRef.current?.focus({ preventScroll: true })
+    if (closing) window.scrollTo(0, 0)
+    else doneRef.current?.scrollIntoView({ block: 'nearest' })
+    if (!calendar) doneRef.current?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markOp, calendar])
 
   // Slug inexistente, o material que el usuario no activó → volver al catálogo.
@@ -318,7 +313,7 @@ function Reader({ slug }) {
   const maxN = calendar ? total : Math.min(pos, total) // no se avanza más allá de lo leído (+ la del frente)
   const canPrev = n > (hasIntro ? 0 : 1)
   const canNext = n < maxN
-  // La tarjeta «Listo por hoy»: después de marcar, en la ficha a la que se llegó.
+  // «Listo por hoy»: después de marcar, en la misma ficha que se leyó.
   const showDone = !calendar && !pick && marked?.at === n
   // Marcó la última: la obra se cierra, en vez de repetir la lectura.
   const finished = showDone && completed
@@ -380,11 +375,9 @@ function Reader({ slug }) {
   function markRead() {
     markedAt.current = performance.now()
     place.forget()
-    const at = calendar ? n : Math.min(n + 1, total) // la última no avanza: queda completado
     const next = { pos: calendar ? pos : n + 1, readOn: calendar ? day : localDateKey() }
     const op = { type: 'mark', slug, position: next.pos, readOn: next.readOn }
-    setMarked({ op, at, n, before: { pos, readOn } })
-    setN(at)
+    setMarked({ op, at: n, n, before: { pos, readOn } })
     persist(op, next, { n, marked: null })
   }
 
@@ -432,7 +425,13 @@ function Reader({ slug }) {
     persist({ type: 'restart', slug }, { pos: 1, readOn: null }, { n, marked: null })
   }
 
-  // La salida después de leer lo de hoy: el único botón lleno en ese momento.
+  // Cómo seguir después de leer lo de hoy, sin empujar: un renglón, no un botón lleno.
+  const goOnLink = fromToday && (
+    <button type="button" onClick={() => goOn(nextUp?.slug)} disabled={leaving} aria-busy={leaving} className="text-action text-accent-ink">
+      {nextUp ? t('materialReader.nextReading', { name: nextUp.name }) : t('materialReader.backToday')}
+    </button>
+  )
+  // La salida de una obra terminada.
   const goOnButton = fromToday && (
     <button
       type="button"
@@ -679,7 +678,7 @@ function Reader({ slug }) {
           <h1 id="obra-terminada" className="mt-1 text-balance text-screen font-bold text-ink">
             {content.name}
           </h1>
-          <p className="mt-3 max-w-[30ch] text-row leading-relaxed text-ink-soft">{t('materialReader.finishedText')}</p>
+          <p className="mt-3 max-w-[30ch] text-row leading-relaxed text-ink-soft">{t('materialReader.finishedKeep')}</p>
           <div className="mt-8 w-full lg:max-w-[340px]">
             {goOnButton || (
               <Link to="/materiales" className="btn btn-primary block">
@@ -695,34 +694,6 @@ function Reader({ slug }) {
               {t('common.undo')}
             </button>
           </div>
-        </section>
-      )}
-
-      {/* Lo de hoy terminó: se dice antes del texto, que ya es el de la próxima. */}
-      {showDone && !finished && (
-        <section
-          ref={doneRef}
-          tabIndex={-1}
-          aria-label={t('materialReader.doneToday')}
-          className="card moment-in-now mt-3 px-4 py-2 outline-none"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-row font-semibold text-ink">
-              <span className="text-accent-ink">
-                <CheckIcon size={18} strokeWidth={2.4} />
-              </span>
-              {t('materialReader.doneToday')}
-            </p>
-            <button
-              type="button"
-              onClick={undoMark}
-              disabled={leaving}
-              className="-mr-2 min-h-11 shrink-0 px-2 text-body font-medium text-accent-ink"
-            >
-              {t('common.undo')}
-            </button>
-          </div>
-          {goOnButton && <div className="pb-2 pt-1">{goOnButton}</div>}
         </section>
       )}
 
@@ -977,6 +948,23 @@ function Reader({ slug }) {
           <button type="button" onClick={() => setN(1)} className="btn btn-primary">
             {t('materialReader.start')}
           </button>
+        ) : showDone ? (
+          /* Recién marcada: el cierre ocupa el lugar del botón. */
+          <section ref={doneRef} tabIndex={-1} aria-label={t('materialReader.doneToday')} className="check-draw-now scroll-mb-28 outline-none">
+            <div className="flex min-h-[52px] items-center gap-3">
+              <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent">
+                <CheckIcon size={19} strokeWidth={2.6} draw />
+              </span>
+              <p className="min-w-0 flex-1 text-row font-semibold text-ink">{t('materialReader.doneToday')}</p>
+              <button type="button" onClick={undoMark} disabled={leaving} className="-mr-2 min-h-11 shrink-0 px-2 text-body font-medium text-ink-soft">
+                {t('common.undo')}
+              </button>
+            </div>
+            {goOnLink}
+            <button type="button" onClick={() => setN(n + 1)} disabled={leaving} className="text-action text-ink-soft">
+              {t('materialReader.readNext')}
+            </button>
+          </section>
         ) : (
           /* UNA fila — ‹ · acción · › — para que la barra no se coma la lectura.
              La acción del centro cambia con el estado; las flechas guardan su
@@ -1002,9 +990,7 @@ function Reader({ slug }) {
                   type="button"
                   onClick={markRead}
                   disabled={leaving}
-                  // Con «Listo por hoy» a la vista, leer otra es posible pero no es
-                  // lo que toca: un solo botón lleno por pantalla.
-                  className={`btn ${showDone ? 'btn-secondary' : 'btn-primary'} min-w-0 flex-1`}
+                  className="btn btn-primary min-w-0 flex-1"
                 >
                   {t('hoy.markRead')}
                 </button>
@@ -1048,7 +1034,7 @@ function Reader({ slug }) {
               )}
             </div>
             {/* Por fecha no hay ficha siguiente: la salida va junto a «Leída hoy». */}
-            {calendar && n === today && readToday && goOnButton && <div className="pt-2">{goOnButton}</div>}
+            {calendar && n === today && readToday && goOnLink && <div ref={doneRef} className="scroll-mb-28">{goOnLink}</div>}
           </>
         )}
       </div>}
@@ -1118,7 +1104,7 @@ function Reader({ slug }) {
       {confirmRemove && (
         <ConfirmDialog
           title={content.name}
-          message={t('materiales.confirmOff')}
+          message={t('materiales.confirmRemove')}
           confirmLabel={t('library.removeConfirm')}
           danger
           onConfirm={async () => {
