@@ -30,6 +30,8 @@ function GroupBlock({ group, news }) {
     day?.refs?.length > 0 && t(day.read ? 'grupos.youRead' : 'grupos.readingToday', { passage: passageSummary(day.refs, locale) }),
     news?.prayers > 0 && t('grupos.newPrayers', { count: news.prayers }),
   ].filter(Boolean)
+  // Sin lectura ni pedidos nuevos, al menos quiénes son: la tarjeta vacía parecía rota.
+  if (news && !lines.length) lines.push(t('groupDetail.peopleCount', { count: group.member_count }))
   return (
     <Link
       to={`/grupos/${group.id}`}
@@ -168,7 +170,7 @@ export default function Grupos() {
       )}
 
       {groups?.length === 0 && !error && (
-        <div className="mt-8 lg:max-w-[520px]">
+        <div className="mt-8 lg:max-w-[572px]">
           <h2 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.03em] text-ink">{t('grupos.emptyTitle')}</h2>
           <ul className="mt-6 space-y-4">
             {POINTS.map(([Icon, key]) => (
@@ -190,7 +192,7 @@ export default function Grupos() {
       )}
 
       {groups?.length > 1 && (
-        <ul className={`mt-5 space-y-5 ${groupsIn}`}>
+        <ul className={`mt-5 grid gap-5 min-[1240px]:grid-cols-2 ${groupsIn}`}>
           {groups.map((g) => (
             <li key={g.id}>
               <GroupBlock group={g} news={news?.[g.id]} />

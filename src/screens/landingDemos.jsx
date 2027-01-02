@@ -68,13 +68,6 @@ const IconCheck = () => (
     <path d="M5 12.5l4.5 4.5L19 7" />
   </Svg>
 )
-const IconLock = () => (
-  <Svg>
-    <rect x="5" y="11" width="14" height="9" rx="2.5" />
-    <path d="M8 11V8a4 4 0 018 0v3" />
-  </Svg>
-)
-
 const TABS = [
   ['Hoy', IconBook],
   ['Oración', IconHeart],
@@ -152,12 +145,15 @@ function CoverReading({ plan, day, book, chapters, at }) {
   )
 }
 
-// Fila de «También hoy» (TodayExtraRows): el nombre y lo que toca, en una pastilla.
+// Fila de «También hoy» (TodayExtraRows): el nombre y, debajo, lo que toca.
 function DayRow({ name, step }) {
   return (
     <div className="in-sc-day">
-      <b>{name}</b>
-      <span>{step}</span>
+      <span>
+        <b>{name}</b>
+        <small>{step}</small>
+      </span>
+      <IconChev />
     </div>
   )
 }
@@ -176,12 +172,11 @@ export function HoyConGruposDemo({ width }) {
         <CoverReading plan="Cronológico" day={14} book="Génesis" chapters={[8, 9, 10, 11]} at={0.01} />
         <div className="in-sc-sec in-sc-also">
           <p className="in-sc-dayt">También hoy</p>
-          <span className="in-sc-act">Biblioteca ›</span>
         </div>
         <div className="in-sc-days">
           <DayRow name="Grupo de los martes" step="Proverbios 3" />
           <DayRow name="Jóvenes" step="Marcos 4" />
-          <DayRow name="Catecismo de Heidelberg" step="28" />
+          <DayRow name="Catecismo de Heidelberg" step="Pregunta 28 de 129" />
         </div>
       </div>
     </DemoFrame>
@@ -198,7 +193,7 @@ export function SalaGrupoDemo({ width }) {
       tab={2}
       time="20:30"
       caption="La sala del grupo: leemos juntos y oramos juntos."
-      alt="Sala del grupo de los martes, de cinco personas: la lectura de hoy, Proverbios 3, con «Vos y 4 más leyeron hoy», y dos pedidos de oración compartidos."
+      alt="Sala del grupo de los martes, de cinco personas: la lectura de hoy, Proverbios 3, «Hoy leíste Proverbios 3», vos y cuatro personas más, y dos pedidos de oración compartidos."
     >
       <div className="in-sc-body in-fade">
         <div className="in-sc-back">
@@ -218,35 +213,43 @@ export function SalaGrupoDemo({ width }) {
         <p className="in-sc-meta2">5 personas ›</p>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Leemos juntos</p>
+          <p className="in-sc-dayt">Leemos juntos</p>
         </div>
-        <div className="in-sc-c in-sc-pad">
-          <p className="in-sc-ps">Proverbios en 31 días · Día 3 ›</p>
-          <div className="in-sc-pass">
-            <p>
-              Proverbios <span>3</span>
-            </p>
+        <div className="in-sc-read">
+          <span className="in-sc-marks" aria-hidden="true">
+            <i>
+              <IconCheck />
+            </i>
+            <i>
+              <IconCheck />
+            </i>
+            <i>
+              <IconCheck />
+            </i>
+          </span>
+          <div>
+            <b>Hoy leíste Proverbios 3</b>
+            <small>Vos y 4 personas más del grupo.</small>
           </div>
-          <p className="in-sc-readers">Vos y 4 personas más del grupo</p>
-          <p className="in-sc-ok">
-            <IconCheck />
-            Leído
-          </p>
         </div>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Oramos juntos</p>
+          <p className="in-sc-dayt">Oramos juntos</p>
           <span className="in-sc-act">
             <IconPlus />
             Pedido
           </span>
         </div>
-        <div className="in-sc-c">
+        <div className="in-sc-markbtn in-sc-pray">Orar por el grupo</div>
+        <div className="in-sc-list">
           {[
-            ['Sabiduría para una decisión importante', 'Mateo. Oran 2 personas.'],
-            ['Salud de mi mamá', 'Sofía'],
-          ].map(([title, meta]) => (
+            ['Sabiduría para una decisión importante', 'Mateo. Oran 2 personas.', 'M'],
+            ['Salud de mi mamá', 'Sofía', 'S'],
+          ].map(([title, meta, initial]) => (
             <div key={title} className="in-sc-pr">
+              <i className="in-sc-av" aria-hidden="true">
+                {initial}
+              </i>
               <span>
                 <b>{title}</b>
                 <small>{meta}</small>
@@ -276,18 +279,24 @@ export function PulsoLiderDemo({ width }) {
       alt="Las personas del grupo, con Mateo abierto: está desde noviembre, marcó su última lectura el lunes y se puede sumar a mis pedidos de oración."
     >
       <div className="in-sc-body in-fade">
+        <div className="in-sc-back">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+          Grupo de los martes
+        </div>
         <h2 className="in-sc-title" style={{ marginTop: 'calc(6*var(--u))' }}>
-          <span>Grupo de los martes</span>
+          <span>Ajustes del grupo</span>
         </h2>
         <div className="in-sc-sec">
-          <div className="in-sc-lock">
-            <IconLock />
-            <p className="in-sc-sl">Quiénes somos</p>
-          </div>
+          <p className="in-sc-dayt">Quiénes somos</p>
         </div>
-        <div className="in-sc-c">
+        <div className="in-sc-list">
           {PEOPLE.map(([name, why]) => (
             <div key={name} className="in-sc-pr">
+              <i className="in-sc-av" aria-hidden="true">
+                {name[0]}
+              </i>
               <span>
                 <b>{name}</b>
                 <small>{why}</small>
@@ -296,8 +305,8 @@ export function PulsoLiderDemo({ width }) {
           ))}
         </div>
         <div className="in-sc-c in-sc-pad" style={{ marginTop: 'calc(12*var(--u))' }}>
-          <p className="in-sc-ps">Mateo</p>
-          <p className="in-sc-note">Marcó su última lectura el lunes.</p>
+          <p className="in-sc-dayt">Mateo</p>
+          <p className="in-sc-ps">Marcó su última lectura el lunes.</p>
         </div>
       </div>
     </DemoFrame>

@@ -478,6 +478,36 @@
 @media (max-width: 1023px) {
   .on-cover-top { --text-soft: rgba(255, 255, 255, 0.9); }
 }
+/* ── Pantalla ancha ───────────────────────────────────────────────
+   El ancho de cada página (Layout) y sus dos columnas: a la izquierda lo de hoy, a la
+   derecha lo que acompaña. Debajo de 1240 px es la misma columna que en el teléfono. */
+@media (min-width: 1024px) {
+  .page-read, .page-wide { max-width: 620px; }
+  .page-room { max-width: 1040px; }
+}
+@media (min-width: 1240px) {
+  .page-wide { max-width: 1040px; }
+  .page-one > *, .desk-solo { max-width: 572px; }
+  .desk, .today-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: 56px;
+    align-items: start;
+  }
+  .desk > :nth-child(2) > :first-child { margin-top: 0; }
+  .plan-desk { grid-template-rows: auto 1fr; }
+  .plan-desk > .plan-days { grid-column: 2; grid-row: 1 / span 2; }
+  .plan-days > :nth-child(2) { margin-top: 16px; }
+  .desk-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Una lista de filas en dos columnas: la línea va debajo de cada una. */
+  .desk-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; border-bottom: 0; }
+  .desk-rows > * { border-top-width: 0 !important; border-bottom: 1px solid var(--hairline) !important; }
+  .today-split { grid-template-rows: auto 1fr; }
+  .today-split > .on-cover { grid-row: 1 / span 2; }
+  .today-split > :not(.on-cover) { grid-column: 2; min-width: 0; }
+  .today-split > .on-cover + * > :first-child,
+  .today-split > :empty + * > :first-child { margin-top: 20px; }
+}
 @media (min-width: 1024px) {
   .today-cover { inset: 0; border-radius: 10px 22px 22px 10px; }
   .today-top { display: none; }
@@ -555,6 +585,9 @@
   }
   @media (min-width: 1024px) {
     .text-hero { --hero-room: calc(620px - 6.5rem); }
+  }
+  @media (min-width: 1240px) {
+    .today-split .text-hero { --hero-room: calc(min(100vw - 250px - 3rem, 62rem) - 416px - 3.5rem); }
   }
   /* El color de un grupo: adentro, el acento pasa a ser el suyo (botones, enlaces,
      avatares). En .tone-gold, el de las respuestas de oración. */
@@ -771,20 +804,17 @@
       width: fit-content;
       min-width: 140px;
       max-width: 100%;
+      margin-inline: 0;
+    }
+    .app-main [class~='text-center'] .btn:not([class~='flex-1']) {
       margin-inline: auto;
     }
     .app-main .btn:not([class~='flex-1']):not([class~='flex']):not([class~='inline-block']) {
       display: block;
     }
-    /* Dentro de una tarjeta, y donde la pantalla lo pide, en línea con el texto. */
-    .app-main .card .btn:not([class~='flex-1']),
-    .app-main .btn.btn-start {
-      margin-inline: 0;
-    }
-    .app-main .card .btn:not([class~='flex-1']) ~ [class~='text-center']:not(.btn),
-    .app-main .btn-start ~ [class~='text-center']:not(.btn),
-    .app-main .card .btn:not([class~='flex-1']) ~ [class~='text-action'],
-    .app-main .btn-start ~ [class~='text-action'] {
+    /* En línea con el texto, también lo que va debajo del botón. */
+    .app-main .btn:not([class~='flex-1']) ~ [class~='text-center']:not(.btn),
+    .app-main .btn:not([class~='flex-1']) ~ [class~='text-action'] {
       text-align: left;
     }
 

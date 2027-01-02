@@ -16,7 +16,7 @@ test('cambia de grupo al cambiar de libro y respeta el orden', () => {
 
 test('conserva versículos y traduce el libro', () => {
   const refs = [ref('PSA', 119, 'Salmos 119:1-24'), ref('PSA', 120, 'Salmos 120')]
-  assert.deepEqual(shape(refs, 'en'), [['Psalms', ['119:1-24', '120']]])
+  assert.deepEqual(shape(refs, 'en'), [['Psalms', ['119:1–24', '120']]])
 })
 
 test('un libro sin número va solo, y sin pasajes no hay grupos', () => {

@@ -4,6 +4,8 @@ import RetryError from '../components/RetryError.jsx'
 import HeaderAction from '../components/HeaderAction.jsx'
 import RoomRow from '../components/RoomRow.jsx'
 import GoldSun from '../components/GoldSun.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
+import { CheckIcon } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import PrayerSheet from './PrayerSheet.jsx'
 import CategorySheet from './CategorySheet.jsx'
@@ -13,14 +15,16 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
-import { getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories } from '../lib/db.js'
+import { datePrayers, getLastPrayed, getMyPrayers, getGroupPrayers, getMyGroups, getPrayerCategories, withPrayedNow } from '../lib/db.js'
+import { prayedToday } from '../lib/groupPrayerList.js'
 import { byCategory } from '../lib/prayerRound.js'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { keepMyTaps, tapClock } from '../lib/prayerTaps.js'
 import { useContentIn, withViewTransition } from '../lib/motion.js'
 
 // Oración — por quién orás, en una sola página: un botón para orar de a uno, tus pedidos,
-// los de tus grupos y los que tuvieron respuesta. Sin filtros ni plazos.
+// los de tus grupos (con la cara de quien lo pidió) y los que tuvieron respuesta. Por los
+// que ya oraste hoy llevan su ✓. Sin filtros ni plazos.
 
 // Las respuestas: primero las últimas; el resto, a pedido.
 const ANSWERED_PREVIEW = 3
@@ -79,14 +83,16 @@ export default function Oracion() {
     const since = cacheEpoch()
     const tapsSince = tapClock()
     try {
-      const [m, groupList, gr, cats] = await Promise.all([
+      const [mineList, groupList, gr, cats, prayed] = await Promise.all([
         getMyPrayers(user.id),
         getGroupPrayers(user.id),
         getMyGroups(user.id),
         getPrayerCategories(user.id),
+        getLastPrayed(user.id),
       ])
+      const m = datePrayers(mineList, prayed)
       // Lo que oré desde un pedido mientras esta lista venía en camino no se pierde.
-      const g = keepMyTaps(groupList, { user_id: user.id }, tapsSince)
+      const g = keepMyTaps(datePrayers(groupList, prayed), { user_id: user.id }, tapsSince)
       const apply = () => {
         setCategories(cats ?? [])
         setMine(m)
@@ -114,27 +120,35 @@ export default function Oracion() {
 
   const from = { to: '/oracion', label: t('nav.oracion') }
   const leave = () => rememberPlace({ allAnswered })
-  const yours = (mine ?? []).filter((p) => p.status === 'active').sort(newest((p) => p.created_at))
-  const theirs = [...(groupPrayers ?? [])].sort(newest((p) => p.created_at))
+  const yours = withPrayedNow(mine ?? []).filter((p) => p.status === 'active').sort(newest((p) => p.created_at))
+  const theirs = withPrayedNow(groupPrayers ?? []).sort(newest((p) => p.created_at))
   const answered = (mine ?? []).filter((p) => p.status === 'answered').sort(newest((p) => p.answered_at ?? p.created_at))
   const answeredShown = allAnswered ? answered : answered.slice(0, ANSWERED_PREVIEW)
-  const nothing = ready && yours.length + theirs.length === 0
+  const total = yours.length + theirs.length
+  const doneToday = [...yours, ...theirs].filter((p) => prayedToday(p)).length
+  const nothing = ready && total === 0
   const sorted = categories.length > 0
 
+  const prayedMark = (
+    <span className="shrink-0 text-accent-ink">
+      <CheckIcon size={19} strokeWidth={2.4} />
+      <span className="sr-only">{t('prayerDetail.prayedToday')}</span>
+    </span>
+  )
   const row = (p, props, hidden = false) => (
     <li
       key={p.id}
       className={hidden ? 'content-in' : ''}
       style={vtIds.has(p.id) ? { viewTransitionName: `prayer-${p.id}` } : undefined}
     >
-      <RoomRow to={`/oracion/${p.id}`} state={{ from }} onClick={leave} title={p.title} {...props} />
+      <RoomRow to={`/oracion/${p.id}`} state={{ from }} onClick={leave} title={p.title} tag={prayedToday(p) && prayedMark} {...props} />
     </li>
   )
   // Quién lo ve se dice solo si lo ve alguien más.
   const yourRow = (p) => row(p, { sub: p.visibility === 'shared' ? t('oracion.seenBy', { group: p.group?.name ?? t('common.grupo') }) : null })
   const theirRow = (p) => {
     const name = p.author_name ?? t('common.someone')
-    return row(p, { sub: groups.length > 1 ? t('oracion.byInGroup', { name, group: p.group?.name ?? t('common.grupo') }) : name })
+    return row(p, { lead: <UserAvatar name={name} url={p.author_avatar} size={40} />, sub: groups.length > 1 ? t('oracion.byInGroup', { name, group: p.group?.name ?? t('common.grupo') }) : name })
   }
 
   return (
@@ -154,7 +168,8 @@ export default function Oracion() {
       )}
 
       {ready && (
-        <div className={listIn}>
+        <div className={`${listIn} ${theirs.length + answered.length > 0 ? 'desk min-[1240px]:mt-4' : 'desk-solo'}`}>
+          <div>
           {nothing ? (
             <section className="mt-8">
               <h2 className="text-detail font-bold leading-tight tracking-tight text-ink">{t('oracion.emptyTitle')}</h2>
@@ -164,9 +179,24 @@ export default function Oracion() {
               </button>
             </section>
           ) : (
-            <Link to="/orar" state={{ from: '/oracion' }} onClick={leave} className="btn btn-primary btn-start mt-5 block">
-              {t('orar.cta')}
-            </Link>
+            <section className="mt-5">
+              {doneToday === total && (
+                <p className="mb-4 flex items-center gap-3 text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent" aria-hidden="true">
+                    <CheckIcon size={19} strokeWidth={2.6} />
+                  </span>
+                  {t('oracion.prayedForAll')}
+                </p>
+              )}
+              <Link to="/orar" state={{ from: '/oracion' }} onClick={leave} className={`btn btn-start block ${doneToday === total ? 'btn-tint' : 'btn-primary'}`}>
+                {t(doneToday === total ? 'oracion.prayAgain' : doneToday > 0 ? 'orar.more' : 'orar.cta')}
+              </Link>
+              {doneToday < total && (
+                <p className="mt-2 text-body leading-snug text-ink-soft">
+                  {doneToday > 0 ? t('oracion.prayedSome', { count: doneToday }) : t('oracion.oneByOne', { count: total })}
+                </p>
+              )}
+            </section>
           )}
 
           {yours.length > 0 && (
@@ -190,6 +220,9 @@ export default function Oracion() {
             </section>
           )}
 
+          </div>
+
+          <div>
           {theirs.length > 0 && (
             <section className="mt-9">
               <h2 className="day-title">{t(groups.length > 1 ? 'oracion.groupsTitle' : 'oracion.groupTitle')}</h2>
@@ -217,6 +250,7 @@ export default function Oracion() {
               )}
             </section>
           )}
+          </div>
         </div>
       )}
 

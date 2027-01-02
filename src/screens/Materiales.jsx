@@ -42,7 +42,7 @@ export default function Materiales() {
   // El lector vuelve acá con la miga «‹ Biblioteca», y esta pantalla conserva su
   // propio origen (`back`) para que su miga no cambie según por dónde pasaste.
   const from = { to: '/materiales', label: t('nav.materiales'), back: location.state?.from }
-  const [preview, setPreview] = useState(null) // slug del libro en vista previa
+  const [preview, setPreview] = useState(location.state?.preview ?? null) // slug del libro en vista previa (desde Lecturas, ya elegido)
 
   // El estante sigue el orden de «También hoy» (el de activación): el libro nuevo
   // entra al final, no se cuela en su lugar del catálogo.
@@ -106,7 +106,7 @@ export default function Materiales() {
           </SectionLabel>
           {/* Con uno o dos libros, tapas grandes; con más, tres por fila para que el
               estante no empuje lo que queda por descubrir dos pantallas más abajo. */}
-          <div className={`grid gap-y-6 ${wide ? 'grid-cols-2 gap-x-4 sm:grid-cols-3' : 'grid-cols-3 gap-x-3 sm:grid-cols-4'}`}>
+          <div className={`grid gap-y-6 ${wide ? 'grid-cols-2 gap-x-4 sm:grid-cols-3 min-[1240px]:grid-cols-5' : 'grid-cols-3 gap-x-3 sm:grid-cols-4 min-[1240px]:grid-cols-6'}`}>
             {shelf.map((m) => {
               const total = m.total
               const position = positionOf(profile, m.slug) ?? 1

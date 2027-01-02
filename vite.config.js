@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url'
 import { defineConfig, build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { LANDING_FONT_ROMAN } from './src/screens/landingSystem.js'
 import { INFO_META, faqJsonLd } from './src/screens/infoCopy.js'
 import { BIBLIOTECA_META, BIBLIOTECA_URL, bibliotecaFaqJsonLd } from './src/screens/bibliotecaCopy.js'
 
@@ -297,14 +296,6 @@ function landingHtmlPlugin() {
           [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1].slice(1))
         )
 
-        // Newsreader de las landings (public/fonts, subsetada): se precarga SOLO la roman,
-        // la del H1. `crossorigin` es obligatorio aunque sea del mismo origen: las fuentes
-        // se piden en modo CORS y, sin él, el navegador la bajaría dos veces.
-        if (!existsSync(resolve(outDir, LANDING_FONT_ROMAN.slice(1)))) {
-          throw new Error(`[ltb-landing-html] Falta ${LANDING_FONT_ROMAN} en dist/ (¿public/fonts?).`)
-        }
-        const fontPreload = `<link rel="preload" as="font" type="font/woff2" href="${LANDING_FONT_ROMAN}" crossorigin />`
-
         for (const page of LANDING_PAGES) {
           const markup = await render(page.route)
           if (!/<h1[\s>]/.test(markup) || markup.includes('ltb-splash')) {
@@ -312,7 +303,7 @@ function landingHtmlPlugin() {
           }
           assertAssetsExist(markup, outDir, page.route)
 
-          const seo = `\n    ${seoBlock(page)}\n    ${fontPreload}\n    ${preloadLinks(page.screen, clientBundle, alreadyLoaded)}\n    ${close}`
+          const seo = `\n    ${seoBlock(page)}\n    ${preloadLinks(page.screen, clientBundle, alreadyLoaded)}\n    ${close}`
           const pageHtml = (head + seo + tail).replace(
             ROOT_DIV,
             () => `<div id="root" data-prerendered>${markup}</div>`
@@ -491,6 +482,26 @@ export default defineConfig({
           },
         ],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.js$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'ltb-app-code',
+              // El fallback SPA de _redirects responde index.html con 200 a un chunk
+              // que ya no existe. Guardarlo como si fuera JS rompería esa pantalla.
+              plugins: [
+                {
+                  cacheWillUpdate: async ({ response }) =>
+                    response.ok && /javascript/.test(response.headers.get('content-type') || '')
+                      ? response
+                      : null,
+                },
+              ],
+              // Acá también quedan las obras de la Biblioteca: con pocas entradas, cada
+              // versión nueva desalojaba la que alguien estaba leyendo.
+              expiration: { maxEntries: 200, maxAgeSeconds: 90 * 24 * 60 * 60 },
+            },
+          },
           {
             urlPattern: /\/assets\/.*\.js$/,
             handler: 'StaleWhileRevalidate',

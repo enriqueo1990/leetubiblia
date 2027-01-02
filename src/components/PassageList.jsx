@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { passageUrl } from '../lib/bible.js'
-import { bookLabel } from '../i18n/books.js'
+import { bookLabel, bookName } from '../i18n/books.js'
 import { groupPassages } from '../lib/passageGroups.js'
 import { titleEm } from '../lib/titleWidth.js'
 
@@ -16,6 +16,8 @@ import { titleEm } from '../lib/titleWidth.js'
 // renglón al marcar (solo si hay un único libro).
 export default function PassageList({ refs, locale, provider, externalHint, hero = false, titleTransitionName }) {
   const groups = groupPassages(refs, locale)
+  // Un solo capítulo es una cita: «Salmo 23», no «Salmos 23».
+  const nameOf = ({ name, items }) => (items.length === 1 ? bookName(items[0].ref, items[0].numeric, name, locale) : name)
   const hinted = (label) => (externalHint ? `${label}. ${externalHint}` : label)
 
   // La pastilla se ve de 36–40 pero el toque mide 44 o más.
@@ -81,19 +83,24 @@ export default function PassageList({ refs, locale, provider, externalHint, hero
     return (
       <div className="passage-list mt-1">
         <div>
-          {groups.map(({ name, items }, g) => (
+          {groups.map((group, g) => {
+            const { items } = group
+            return (
             <Fragment key={g}>
               {/* Un libro sin capítulos (Judas) se abre desde el nombre. */}
-              {title(items[0].numeric ? null : items[0].ref, `${nameClass} flex min-h-11 items-center pt-0.5`, undefined, name)}
+              {title(items[0].numeric ? null : items[0].ref, `${nameClass} flex min-h-11 items-center pt-0.5`, undefined, nameOf(group))}
               {items[0].numeric ? chips(items, size) : <span />}
             </Fragment>
-          ))}
+            )
+          })}
         </div>
       </div>
     )
   }
 
-  return groups.map(({ name, items }, g) => {
+  return groups.map((group, g) => {
+    const { items } = group
+    const name = nameOf(group)
     const many = items.length > 1
     const numeric = many ? '' : items[0].numeric
     const style = {

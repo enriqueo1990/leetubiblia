@@ -232,7 +232,7 @@ export default function OrarAhora() {
           {saveError ? t('common.retry') : t('orar.amen')}
         </button>
         {/* Siempre ocupa su lugar: «Amén» no se mueve de un pedido al otro. */}
-        <p className={`mt-2 flex min-h-11 items-center justify-center text-center text-body leading-snug ${saveError ? 'text-danger' : 'text-ink-soft'}`} role={saveError ? 'alert' : undefined}>
+        <p className={`mt-2 flex min-h-11 items-center justify-center text-center text-body leading-snug lg:justify-start lg:text-left ${saveError ? 'text-danger' : 'text-ink-soft'}`} role={saveError ? 'alert' : undefined}>
           {saveError ? t('orar.actionError') : p.mine ? null : t(online ? 'orar.willKnow' : 'orar.wontKnow', { name: author })}
         </p>
       </div>

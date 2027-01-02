@@ -75,10 +75,16 @@ export default function Layout() {
     pathname.startsWith('/oracion/') ||
     pathname === '/grupos' ||
     pathname.startsWith('/grupos/')
-  const managementWide =
-    pathname === '/ajustes' ||
-    pathname.startsWith('/ajustes/') ||
-    /^\/grupos\/[^/]+$/.test(pathname)
+  // En una pantalla ancha: lo que se lee va en una columna centrada; la sala del grupo, en
+  // dos desde 1024; el resto, en dos desde 1240 (.desk, .today-split) o en una columna que
+  // arranca en el mismo borde (page-one), para que los títulos no salten entre páginas.
+  const width = /^\/(orar|materiales\/.+|planes\/[^/]+\/lectura)$/.test(pathname)
+    ? 'page-read'
+    : /^\/grupos\/[^/]+$/.test(pathname)
+      ? 'page-room'
+      : /^\/(ajustes\/.+|oracion\/.+|grupos\/.+|join)$/.test(pathname)
+        ? 'page-wide page-one'
+        : 'page-wide'
 
   return (
     <div className="min-h-full bg-app">
@@ -97,7 +103,7 @@ export default function Layout() {
           <main
             key={pathname}
             data-focus={focusMode ? '' : undefined}
-            className={`app-main ${nav.cls} mx-auto w-full max-w-content px-6 ${managementWide ? 'lg:max-w-[1040px]' : 'lg:max-w-content-wide'}`}
+            className={`app-main ${nav.cls} mx-auto w-full max-w-content px-6 ${width}`}
             style={{
               paddingTop: 'max(env(safe-area-inset-top), 16px)',
               // La tab bar (57) y 40 de aire: lo último de la pantalla no queda pegado a ella.

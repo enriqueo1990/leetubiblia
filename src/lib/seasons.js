@@ -37,6 +37,14 @@ function daysToEnd(slug, todayISO) {
   return dateDiffDays(todayISO, next)
 }
 
+// ¿Es momento de ofrecerlo? Un plan de temporada, desde unas semanas antes de que termine
+// (Adviento dura casi un mes; Semana Santa, ocho días). Los demás, siempre.
+const SEASON_DAYS = 45
+export function inSeason(slug, todayISO) {
+  const days = daysToEnd(slug, todayISO)
+  return days === Infinity || days <= SEASON_DAYS
+}
+
 export function sortBySeason(plans, todayISO) {
   return [...plans].sort((a, b) => {
     const x = daysToEnd(a.slug, todayISO)

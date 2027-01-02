@@ -76,10 +76,6 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-hojas{position:absolute; inset:auto 0 0; height:calc(14*var(--u)); background:repeating-linear-gradient(to bottom, rgba(60,40,10,.2) 0 1px, transparent 1px 3px) var(--page-edge)}
 .in-sc-hojas i{position:absolute; top:0; width:calc(18*var(--u)); height:calc(46*var(--u)); background:var(--ribbon); clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)}
 .in-sc-also{position:relative; margin-top:calc(42*var(--u)) !important}
-.in-sc-row{display:flex; align-items:center; gap:calc(12*var(--u)); padding:calc(11*var(--u)) calc(14*var(--u)); min-height:calc(50*var(--u)); border-top:1px solid var(--p-hair); font-size:calc(15*var(--u)); line-height:1.25}
-.in-sc-row:first-child{border-top:0}
-.in-sc-row b{display:block; font-weight:600}
-.in-sc-row small{display:block; margin-top:calc(1*var(--u)); font-size:calc(12.5*var(--u)); color:var(--p-soft)}
 .in-sc-tabs{display:flex; border-top:1px solid var(--p-hair); background:color-mix(in srgb, var(--p-bg) 88%, transparent); padding:calc(8*var(--u)) 0 calc(18*var(--u))}
 .in-sc-tabs span{flex:1; display:flex; flex-direction:column; align-items:center; gap:calc(3*var(--u)); font-size:calc(10.5*var(--u)); font-weight:500; color:var(--p-soft)}
 .in-sc-tabs svg{width:calc(24*var(--u)); height:calc(24*var(--u)); fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
@@ -87,15 +83,15 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-static .in-sc-body{overflow:hidden; position:relative}
 .in-static .in-sc-body.in-fade{-webkit-mask-image:linear-gradient(#000 calc(100% - 46*var(--u)), transparent); mask-image:linear-gradient(#000 calc(100% - 46*var(--u)), transparent)}
 .in-sc h2, .in-sc h4{margin:0}
-/* Pantalla de Hoy: pasajes en la sans del sistema (la sala del grupo) */
-.in-sc-pass{margin-top:calc(12*var(--u))}
-.in-sc-pass p{font:700 calc(28*var(--u))/1.2 var(--in-sans); letter-spacing:-.01em; padding:calc(2*var(--u)) 0}
+/* Títulos de sección y filas de «También hoy» */
 .in-sc-dayt{font-size:calc(20*var(--u)); font-weight:700; letter-spacing:-.02em; color:var(--p-ink)}
 .in-sc-days{padding:0 calc(5*var(--u))}
 .in-sc-day{display:flex; align-items:center; justify-content:space-between; gap:calc(12*var(--u)); min-height:calc(50*var(--u)); border-top:1px solid var(--p-hair)}
 .in-sc-day:first-child{border-top:0}
-.in-sc-day b{font-size:calc(16.5*var(--u)); font-weight:700; letter-spacing:-.01em; line-height:1.25; color:var(--p-ink)}
-.in-sc-day span{flex:none; padding:calc(7*var(--u)) calc(11*var(--u)); border-radius:99px; background:color-mix(in srgb, var(--p-accent) 15%, transparent); color:var(--p-ink-accent); font-size:calc(14.5*var(--u)); font-weight:600; line-height:1.2}
+.in-sc-day > span{min-width:0; padding:calc(9*var(--u)) 0}
+.in-sc-day b{display:block; font-size:calc(17*var(--u)); font-weight:700; letter-spacing:-.01em; line-height:1.3; color:var(--p-ink)}
+.in-sc-day small{display:block; margin-top:calc(1*var(--u)); font-size:calc(14.5*var(--u)); line-height:1.3; color:var(--p-soft)}
+.in-sc-day .in-chev{flex:none; width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:.6}
 
 /* Detalle de grupo: cabecera, «Hoy» del grupo, plan y pedidos */
 .in-sc-back{display:flex; align-items:center; height:calc(34*var(--u)); font-size:calc(14*var(--u)); font-weight:500; color:var(--p-ink-accent)}
@@ -106,43 +102,40 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-title svg{flex:none; width:calc(16*var(--u)); height:calc(16*var(--u)); fill:none; stroke:var(--p-soft); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.55}
 .in-sc-gear{flex:none; color:var(--p-soft)}
 .in-sc-gear svg{display:block; width:calc(22*var(--u)); height:calc(22*var(--u))}
-.in-sc-readers{display:flex; align-items:center; gap:calc(8*var(--u)); margin-top:calc(12*var(--u)); font-size:calc(15*var(--u))}
-.in-sc-kv{display:flex; justify-content:space-between; gap:calc(12*var(--u)); padding:calc(13*var(--u)) calc(16*var(--u)); font-size:calc(15*var(--u))}
-.in-sc-kv em{font-style:normal; color:var(--p-soft); text-align:right}
 .in-sc-meta2{margin-top:calc(6*var(--u)); font-size:calc(14*var(--u)); color:var(--p-soft)}
 .in-sc-sec{display:flex; align-items:center; justify-content:space-between; gap:calc(8*var(--u)); margin-top:calc(18*var(--u)); min-height:calc(24*var(--u)); padding-inline:calc(4*var(--u))}
-.in-sc-sl{font-size:calc(13*var(--u)); font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--p-soft); line-height:1.2}
 .in-sc-act{display:inline-flex; align-items:center; gap:calc(3*var(--u)); font-size:calc(13*var(--u)); font-weight:500; color:var(--p-ink-accent); white-space:nowrap}
 .in-sc-act svg{width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .in-sc-c{background:var(--p-surface); border-radius:calc(20*var(--u)); box-shadow:var(--p-shadow); margin-top:calc(6*var(--u))}
 .in-sc-c:not(.in-sc-pad) > * + *{border-top:1px solid var(--p-hair)}
 .in-sc-pad{padding:calc(14*var(--u)) calc(16*var(--u))}
 .in-sc-ps{margin-top:calc(2*var(--u)); font-size:calc(13*var(--u)); color:var(--p-soft)}
-.in-sc-ok{margin-top:calc(10*var(--u)); display:flex; align-items:center; gap:calc(6*var(--u)); font-size:calc(13*var(--u)); font-weight:600; color:var(--p-ink-accent)}
-.in-sc-ok svg{width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; flex:none}
 .in-sc-pr{display:flex; align-items:center; gap:calc(10*var(--u)); padding:calc(12*var(--u)) calc(14*var(--u)) calc(12*var(--u)) calc(16*var(--u))}
 .in-sc-pr > span:first-child{flex:1; min-width:0}
 .in-sc-pr b{display:block; font-size:calc(17*var(--u)); font-weight:500; line-height:1.3}
 .in-sc-pr small{display:block; margin-top:calc(2*var(--u)); font-size:calc(14*var(--u)); color:var(--p-soft)}
-.in-sc-avs{display:inline-flex}
-.in-sc-avs i{width:calc(22*var(--u)); height:calc(22*var(--u)); margin-left:calc(-8*var(--u)); border-radius:50%; border:2px solid var(--p-surface); box-sizing:border-box; display:grid; place-items:center; font:600 calc(8.5*var(--u))/1 var(--in-sans); font-style:normal; color:var(--p-ink-accent); background:color-mix(in srgb, var(--p-accent) 18%, var(--p-surface))}
-.in-sc-avs i:first-child{margin-left:0}
-.in-sc-pill{padding:calc(8*var(--u)) calc(14*var(--u)); border-radius:99px; background:color-mix(in srgb, var(--p-accent) 15%, transparent); color:var(--p-ink-accent); font-size:calc(13*var(--u)); font-weight:600; white-space:nowrap; line-height:1}
-.in-sc-pill.in-on{display:inline-flex; align-items:center; gap:calc(4*var(--u)); background:none; padding-inline:0}
-.in-sc-pill.in-on svg{width:calc(15*var(--u)); height:calc(15*var(--u)); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+/* La sala: marcas de quienes leyeron, botón de orar y pedidos en lista */
+.in-sc-read{display:flex; align-items:flex-start; gap:calc(10*var(--u)); margin-top:calc(6*var(--u)); padding-inline:calc(4*var(--u))}
+.in-sc-read b{display:block; font-size:calc(20*var(--u)); font-weight:700; letter-spacing:-.02em; line-height:1.2; color:var(--p-ink)}
+.in-sc-read small{display:block; margin-top:calc(3*var(--u)); font-size:calc(15*var(--u)); line-height:1.35; color:var(--p-soft)}
+.in-sc-marks{display:flex; flex:none}
+.in-sc-marks i{position:relative; z-index:3; display:grid; place-items:center; width:calc(30*var(--u)); height:calc(30*var(--u)); border-radius:50%; background:#2B6CB0; color:#fff; box-shadow:0 0 0 calc(2*var(--u)) var(--p-bg)}
+.in-sc-marks i + i{z-index:2; margin-left:calc(-10*var(--u)); background:color-mix(in srgb, var(--p-accent) 22%, var(--p-bg)); color:var(--p-ink-accent)}
+.in-sc-marks i + i + i{z-index:1}
+.in-sc-marks svg{width:calc(17*var(--u)); height:calc(17*var(--u)); fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round}
+.in-sc-pray{height:calc(50*var(--u)); margin-top:calc(8*var(--u)); background:#2B6CB0; color:#fff}
+.in-sc-list{margin-top:calc(8*var(--u))}
+.in-sc-list .in-sc-pr{padding-inline:calc(4*var(--u)); border-bottom:1px solid var(--p-hair)}
+.in-sc-list .in-sc-pr > span{flex:1; min-width:0}
+.in-sc-av{flex:none; display:grid; place-items:center; width:calc(36*var(--u)); height:calc(36*var(--u)); border-radius:50%; background:color-mix(in srgb, var(--p-accent) 20%, transparent); color:var(--p-ink-accent); font:600 calc(14*var(--u))/1 var(--in-sans); font-style:normal}
 
 
 /* Pulso del líder: resumen y semana, solo para quien lidera */
-.in-sc-lock{display:flex; align-items:center; gap:calc(6*var(--u)); color:var(--p-soft)}
-.in-sc-lock svg{width:calc(13*var(--u)); height:calc(13*var(--u)); fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none}
-.in-sc-lock .in-sc-sl{padding:0}
 .in-sc-stats{display:flex; gap:calc(8*var(--u)); margin-top:calc(14*var(--u))}
 .in-sc-stats div{flex:1; min-width:0}
 .in-sc-stats b{display:block; font-size:calc(30*var(--u)); font-weight:700; line-height:1.1; letter-spacing:-.02em; color:var(--p-ink-accent); font-variant-numeric:tabular-nums}
 .in-sc-stats span{display:block; margin-top:calc(2*var(--u)); font-size:calc(12.5*var(--u)); line-height:1.25; color:var(--p-soft)}
-.in-sc-note{margin-top:calc(8*var(--u)); font-size:calc(12*var(--u)); line-height:1.4; color:var(--p-soft)}
 .in-sc-week{margin-top:calc(14*var(--u)); display:grid; gap:calc(6*var(--u))}
-.in-sc-week + .in-sc-note{margin-top:calc(12*var(--u))}
 .in-sc-wr{display:flex; align-items:center; gap:calc(12*var(--u)); min-height:calc(22*var(--u)); font-size:calc(14*var(--u))}
 .in-sc-wr > span:first-child{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .in-sc-wr em{font-style:normal; color:var(--p-soft)}

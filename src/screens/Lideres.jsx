@@ -130,8 +130,8 @@ export default function Lideres() {
             Cómo usar Lee Tu Biblia <em>con tu grupo</em>
           </h1>
           <p className="lk-lede mx-auto mt-6 max-w-[520px]">
-            Cada uno lee en su Biblia. La app les ayuda a leer lo mismo, a ver
-            quién va leyendo y a orar unos por otros. Se arma en cinco minutos.
+            Cada uno lee en su Biblia. La app les ayuda a leer lo mismo, a saber
+            que no leen solos y a orar unos por otros. Se arma en cinco minutos.
           </p>
           <div className="mx-auto mt-8 max-w-[300px]">
             <AppLink page="lideres" where="hero" className="lk-btn lk-btn-primary w-full">
@@ -234,7 +234,7 @@ export default function Lideres() {
                 shot="orar"
                 width={350}
                 caption="Orar ahora: un pedido por vez, sin apuro."
-                alt="Pantalla Orar ahora de la app: una sola ficha con el título de un pedido de oración y una línea de detalle, el avance «1 de 4» arriba y, abajo, el botón Seguir orando con las opciones de contar cómo sigue o marcarlo respondido."
+                alt="Pantalla Orar ahora de la app: un solo pedido de oración en letra grande con una línea de detalle, el botón Amén abajo y, arriba, las opciones de terminar o pasar al siguiente."
               />
             }>
             Cualquiera puede compartir un pedido con el grupo y los demás oran con <b>«Orar por el grupo»</b>, de a un pedido.

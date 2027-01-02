@@ -13,7 +13,7 @@ export const INFO_URL = 'https://leetubiblia.com/info'
 export const INFO_META = {
   title: 'Lee Tu Biblia · Plan de lectura bíblica diaria para tu Biblia de papel',
   description:
-    'App gratis para leer la Biblia cada día: 13 planes de lectura, racha sin culpa, diario y oración, solo o con tu grupo. Acompaña tu Biblia de papel.',
+    'App gratis para leer la Biblia cada día: 13 planes de lectura, tus notas y tu lista de oración, solo o con tu grupo. Acompaña tu Biblia de papel.',
 }
 
 export const INFO_FAQ = [
@@ -39,9 +39,9 @@ export const INFO_FAQ = [
     ],
   },
   {
-    q: '¿Qué pasa con mi diario y mis oraciones?',
+    q: '¿Qué pasa con mis notas y mis oraciones?',
     a: [
-      'Son tuyos. El diario es solo tuyo y tus oraciones son privadas hasta que elegís compartirlas con un grupo. Podés borrar todo desde la app. Los detalles están en la ',
+      'Son tuyas. Las notas las ves solo vos y tus oraciones son privadas hasta que elegís compartirlas con un grupo. Podés borrar todo desde la app. Los detalles están en la ',
       { to: '/privacidad', text: 'política de privacidad' },
       '.',
     ],

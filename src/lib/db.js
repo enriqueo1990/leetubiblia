@@ -633,17 +633,12 @@ export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   // respondidos viven en Testimonios, no se acumulan en "De mis grupos".
   // Nombres de autores e intercesiones no dependen entre sí: van en paralelo
   // (antes eran dos viajes seguidos después del primero).
-  const authorIds = [...new Set(data.map((p) => p.user_id))]
-  const [profRes, intsRes] = await Promise.all([
-    authorIds.length
-      ? supabase.from('profiles').select('id, display_name').in('id', authorIds)
-      : { data: [] },
+  const [names, intsRes] = await Promise.all([
+    namesFor(data.map((p) => p.user_id)),
     data.length
       ? supabase.from('prayer_intercessions').select('prayer_id, user_id').in('prayer_id', data.map((p) => p.id))
       : { data: [] },
   ])
-  if (profRes.error) throw profRes.error
-  const names = Object.fromEntries((profRes.data ?? []).map((p) => [p.id, p.display_name]))
   const countMap = {}
   // Por cuáles ya estoy orando (la RLS deja ver quién ora a quien ve el pedido).
   const mineSet = new Set()
@@ -654,6 +649,7 @@ export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   return data.map((p) => ({
     ...p,
     author_name: names[p.user_id] || null,
+    author_avatar: avatarOf(p.user_id),
     intercessor_count: countMap[p.id] ?? 0,
     i_intercede: mineSet.has(p.id),
   }))
@@ -911,10 +907,11 @@ export async function addIntercession(prayerId, userId) {
 // tabla, vacío: la ronda queda en el orden de antes.
 // Lo de esta sesión va encima: una copia guardada de antes de orar no lo sabe.
 const prayedNow = new Map()
-async function getLastPrayed(userId) {
+export async function getLastPrayed(userId) {
   const { data } = await supabase.from('prayer_prayed').select('prayer_id, last_prayed_at').eq('user_id', userId)
   return new Map((data ?? []).map((r) => [r.prayer_id, r.last_prayed_at]))
 }
+export const datePrayers = (list, prayed) => list.map((p) => ({ ...p, last_prayed_at: prayed.get(p.id) ?? null }))
 export const withPrayedNow = (list) => list.map((p) => (prayedNow.has(p.id) ? { ...p, last_prayed_at: prayedNow.get(p.id) } : p))
 
 // «Amén»: hoy oré por este pedido.
@@ -939,9 +936,8 @@ export async function getPrayerDeck(userId) {
     getMyPrayers(userId),
     getLastPrayed(userId),
   ])
-  const dated = (list) => list.map((p) => ({ ...p, last_prayed_at: prayed.get(p.id) ?? null }))
-  const mine = orderMyDeck(dated(mineAll.filter((p) => p.status === 'active')))
-  const othersSorted = orderOthersDeck(dated(others))
+  const mine = orderMyDeck(datePrayers(mineAll.filter((p) => p.status === 'active'), prayed))
+  const othersSorted = orderOthersDeck(datePrayers(others, prayed))
 
   const deck = [
     ...othersSorted.map((p) => ({ ...p, mine: false })),

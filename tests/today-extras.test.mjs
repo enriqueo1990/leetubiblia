@@ -67,7 +67,6 @@ test('la meta del material es "Pregunta N de M"', () => {
     t,
   })
   assert.equal(row.item.meta, 'materialsToday.questionOf:{"n":4,"total":10}')
-  assert.equal(row.item.step, '4') // la pastilla de la fila
 })
 
 test('un material por fecha muestra la lectura de hoy y baja al final al marcarla', () => {
@@ -83,7 +82,7 @@ test('un material por fecha muestra la lectura de hoy y baja al final al marcarl
   const open = buildExtraRows({ ...base, materials: [{ slug: 'spurgeon-matutinas' }], profile })
   assert.deepEqual(open.map((r) => r.key), ['group-1', 'material-spurgeon-matutinas'])
   assert.equal(open[1].pending, true)
-  assert.equal(open[1].item.meta, '13 de octubre')
+  assert.equal(open[1].item.meta, 'materiales.onDay:{"date":"13 de octubre"}')
 
   const readProfile = { ...profile, active_materials: [{ slug: 'spurgeon-matutinas', readOn: '2026-10-13' }] }
   const done = buildExtraRows({
@@ -93,7 +92,7 @@ test('un material por fecha muestra la lectura de hoy y baja al final al marcarl
   })
   assert.deepEqual(done.map((r) => r.key), ['group-1', 'material-spurgeon-matutinas'])
   assert.equal(done[1].pending, false)
-  assert.equal(done[1].item.meta, 'hoy.read')
+  assert.equal(done[1].item.meta, 'materiales.onDay:{"date":"13 de octubre"}')
 })
 
 test('un grupo con tu mismo plan pero otra fecha se marca como samePlan', () => {

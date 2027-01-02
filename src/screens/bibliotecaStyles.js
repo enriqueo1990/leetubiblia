@@ -3,25 +3,8 @@ import { dark } from './demoStyles.js'
 // CSS propio de /biblioteca. Se suma a infoStyles.js (INFO_CSS: secciones, bento, «lo
 // que no hacemos», FAQ, cierre) y al sistema de landingSystem.js. Todo lleva el
 // prefijo `bb-`. Los colores salen de los tokens de la app; las tapas de los libros
-// traen el color propio de cada material (materialTheme.js), igual que BookCover.jsx,
-// y son la excepción deliberada a "un solo acento": viven solo en las portadas.
+// (LandingCover.jsx) traen el color propio de cada material y su CSS va en infoStyles.js.
 export const BIBLIOTECA_CSS = `
-/* ── Tapa de un libro (BookCover de la app, en CSS) ──
-   El tamaño de la letra sigue al ancho de la tapa (cqw): 160 px de ancho = los
-   9 / 21 px de la tapa grande de la app. */
-.bb-cover{--cw:160px; container-type:inline-size; position:relative; display:block; width:100%; aspect-ratio:3/4; overflow:hidden;
-  border-radius:4px 10px 10px 4px; background:var(--c); color:var(--ink);
-  box-shadow:0 1px 2px rgba(18,32,47,.12), 0 8px 18px rgba(18,48,80,.12), var(--cover-ring)}
-.bb-cover-art{position:absolute; inset:0; width:100%; height:100%}
-.bb-cover-in{position:absolute; top:8%; left:9%; right:9%}
-.bb-cover-kind{display:block; margin-bottom:4%; font-weight:600; color:var(--soft); font-size:10px; line-height:1.25}
-.bb-cover-title{display:block; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; font-weight:700; font-size:17px; line-height:1; letter-spacing:-.035em; text-wrap:balance; overflow-wrap:break-word}
-@supports (width:1cqw){
-  .bb-cover-kind{font-size:max(6.5cqw, 9px)}
-  .bb-cover-title{font-size:12.4cqw}
-}
-@container (max-width:104px){ .bb-cover-kind{display:none} }
-
 /* ── Hero: la captura de la Biblioteca ── */
 .bb-h1{max-width:13ch}
 .bb-hero-shot{justify-self:center; width:100%}
@@ -37,7 +20,7 @@ export const BIBLIOTECA_CSS = `
 
 /* ── El lector: texto con leyenda | teléfono ── */
 .bb-band{background:linear-gradient(var(--bg-app), color-mix(in srgb, var(--accent) 6%, var(--bg-app)) 16%, color-mix(in srgb, var(--accent) 6%, var(--bg-app)) 84%, var(--bg-app))}
-.bb-reader{display:grid; gap:44px; align-items:center}
+.bb-reader{display:grid; grid-template-columns:minmax(0,1fr); gap:44px; align-items:center}
 .bb-reader .lk-h2{margin-top:18px}
 .bb-reader p.in-lede{margin-top:20px; max-width:30em}
 .bb-legend{display:grid; gap:0; margin-top:clamp(24px, 3vw, 36px); max-width:34rem}
@@ -81,11 +64,11 @@ export const BIBLIOTECA_CSS = `
 }
 
 /* ── Cómo se usa: pasos | Hoy ── */
-.bb-use{display:grid; gap:52px; align-items:center}
+.bb-use{display:grid; grid-template-columns:minmax(0,1fr); gap:52px; align-items:center}
 .bb-use .lk-h2{margin-top:18px}
 .bb-steps{counter-reset:s; margin-top:clamp(28px, 3vw, 40px); display:grid}
 .bb-steps li{position:relative; padding:0 0 26px 62px; counter-increment:s}
-.bb-steps li::before{content:counter(s); position:absolute; left:0; top:-2px; width:44px; height:44px; border-radius:50%; background:var(--surface); box-shadow:var(--shadow-card); display:grid; place-items:center; font:450 1.5rem/1 var(--lk-serif); color:var(--accent-ink); z-index:1}
+.bb-steps li::before{content:counter(s); position:absolute; left:0; top:-2px; width:44px; height:44px; border-radius:50%; background:var(--surface); box-shadow:var(--shadow-card); display:grid; place-items:center; font:700 1.5rem/1 var(--lk-title); color:var(--accent-ink); z-index:1}
 .bb-steps li::after{content:""; position:absolute; left:21px; top:44px; bottom:0; width:2px; background:linear-gradient(var(--accent), transparent); opacity:.5}
 .bb-steps li:last-child::after{display:none}
 .bb-steps b{display:block; font:600 1.125rem/1.3 var(--in-sans); letter-spacing:-.005em}

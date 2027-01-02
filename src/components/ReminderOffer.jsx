@@ -11,9 +11,10 @@ import { BellIcon, RowChevron, XIcon } from './icons.jsx'
 // acá llega en el momento de más ganas y con la hora en que la persona de verdad
 // lee, precargada. Se descarta por usuario; Ajustes sigue teniendo el switch.
 
-// La hora actual, redondeada a los 5 minutos: "mañana a esta hora".
+// La hora actual, redondeada a los 5 minutos: "mañana a esta hora". De madrugada, a la mañana.
 function nowRounded() {
   const d = new Date()
+  if (d.getHours() < 5 || d.getHours() >= 23) return '08:00'
   const total = Math.round((d.getHours() * 60 + d.getMinutes()) / 5) * 5
   const h = Math.floor(total / 60) % 24
   const m = total % 60
@@ -90,7 +91,7 @@ export default function ReminderOffer({ onStart, onClose }) {
           <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink">
             <BellIcon size={18} />
           </span>
-          <span className="min-w-0 flex-1 text-row font-semibold leading-[1.3] text-ink">{t('reminderOffer.title', { time })}</span>
+          <span className="min-w-0 flex-1 text-row font-semibold leading-[1.3] text-ink">{t('reminderOffer.title', { time: time.replace(/^0/, '') })}</span>
           <RowChevron />
         </button>
         <button type="button" onClick={dismiss} aria-label={t('reminderOffer.dismiss')} className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft">

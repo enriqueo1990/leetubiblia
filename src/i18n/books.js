@@ -72,40 +72,40 @@ export const BOOKS = {
   REV: { es: 'Apocalipsis', en: 'Revelation', pt: 'Apocalipse' },
 }
 
-// Reconstruye el label de una referencia en el idioma pedido. En español devuelve
-// el label original (ya es la fuente). En otros idiomas, sustituye solo el nombre
-// del libro y conserva la parte numérica ("6:19-20") del label español.
-export function bookLabel(ref, locale) {
-  if (!ref) return ''
-  const original = ref.label || ''
-  if (locale === 'es' || locale == null) return original
-  const entry = BOOKS[ref.book_usfm]
-  if (!entry) return original // USFM desconocido: no romper nada.
-  const targetName = entry[locale] || entry.es
-
-  let numeric = ''
-  if (entry.es && original.startsWith(entry.es)) {
-    numeric = original.slice(entry.es.length).trim()
-  } else if (ref.chapter != null) {
-    numeric = String(ref.chapter)
-    if (ref.chapter_end && ref.chapter_end !== ref.chapter) {
-      numeric += `-${ref.chapter_end}`
-    }
-  }
-  return numeric ? `${targetName} ${numeric}` : targetName
+// Un salmo solo va en singular («Salmo 23»); varios, en plural («Salmos 23–25»).
+const PSALM = { es: 'Salmo', en: 'Psalm', pt: 'Salmo' }
+export function bookName(ref, numeric, name, locale) {
+  const one = ref?.book_usfm === 'PSA' && /^\d+(:[^:]*)?$/.test(numeric)
+  return one ? PSALM[locale] || PSALM.es : name
 }
 
-// Partes del label — { name, numeric } — para tipografía diferenciada: en Hoy
-// los capítulos van en acento para señalar que el pasaje es tocable.
+// Los tramos van siempre con raya: los planes guardan «15-16» y los que junta la app, «11–13».
+const dashed = (s) => s.replace(/(\d)-(?=\d)/g, '$1–')
+
+// Partes de una referencia en el idioma pedido — { name, numeric } —, para mostrarlas por
+// separado (Hoy) o juntar capítulos. El label guardado está en español: se cambia solo el
+// nombre del libro y se conserva la parte numérica ("6:19–20").
 export function bookLabelParts(ref, locale) {
-  const full = bookLabel(ref, locale)
-  if (!full) return { name: '', numeric: '' }
-  const entry = ref ? BOOKS[ref.book_usfm] : null
-  const candidates = entry ? [entry[locale] || entry.es, entry.es] : []
-  for (const n of candidates) {
-    if (n && full.startsWith(n)) {
-      return { name: n, numeric: full.slice(n.length).trim() }
-    }
+  if (!ref) return { name: '', numeric: '' }
+  const original = ref.label || ''
+  const entry = BOOKS[ref.book_usfm]
+  if (!entry) return { name: dashed(original), numeric: '' } // USFM desconocido: no romper nada.
+  const spanish = locale === 'es' || locale == null
+  const inLabel = [entry.es, ref.book_usfm === 'PSA' ? PSALM.es : null].find((n) => n && original.startsWith(n))
+  if (!inLabel && spanish) return { name: dashed(original), numeric: '' }
+
+  let numeric = ''
+  if (inLabel) {
+    numeric = original.slice(inLabel.length).trim()
+  } else if (ref.chapter != null) {
+    numeric = String(ref.chapter)
+    if (ref.chapter_end && ref.chapter_end !== ref.chapter) numeric += `-${ref.chapter_end}`
   }
-  return { name: full, numeric: '' }
+  return { name: (!spanish && entry[locale]) || entry.es, numeric: dashed(numeric) }
+}
+
+// La referencia entera: «Génesis 8», «Salmo 23», «Juan 3:16–21».
+export function bookLabel(ref, locale) {
+  const { name, numeric } = bookLabelParts(ref, locale)
+  return numeric ? `${bookName(ref, numeric, name, locale)} ${numeric}` : name
 }

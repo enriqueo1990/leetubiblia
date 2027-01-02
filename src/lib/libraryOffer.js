@@ -1,20 +1,21 @@
 // Cómo se descubre la Biblioteca desde Hoy (antes había que tocar el nombre del
 // plan, entrar a Lecturas y bajar). Tres puertas:
-//  - la tarjeta con portadas, para quien no tiene ningún material ("Ahora no"
-//    la duerme unas semanas, no para siempre);
-//  - la fila fija "Biblioteca" al pie de "También hoy", para quien ya tiene;
+//  - una fila callada, «Sumar otra lectura», al pie de «También hoy»;
+//  - con el día ya leído, la tarjeta con portadas, para quien no lee nada más ("Ahora
+//    no" la duerme unas semanas, no para siempre);
 //  - una sugerencia con nombre propio al tercer día seguido de lectura, una
 //    sola vez, en el momento de más ganas.
 import { MATERIALS, isMaterialActive } from './materials.js'
 
 // Orden de sugerencia: de lo más breve y accesible a lo más extenso.
 export const SUGGESTED_ORDER = [
-  'westminster-menor',
   'spurgeon-matutinas',
-  'spurgeon-vespertinas',
-  'credos',
-  'didaje',
   'heidelberg',
+  'credos',
+  'bunyan-peregrino',
+  'spurgeon-vespertinas',
+  'westminster-menor',
+  'didaje',
   'calvino-vida-cristiana',
   'lutero-catecismo-menor',
   'spurgeon',
@@ -26,7 +27,6 @@ export const SUGGESTED_ORDER = [
   'westminster-mayor',
   'dort',
   'agustin-confesiones',
-  'bunyan-peregrino',
   'ryle-santidad',
   'spurgeon-ninos',
   'catecismo-ninos-pequenos',

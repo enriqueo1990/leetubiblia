@@ -15,7 +15,7 @@ import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useDayNote } from '../hooks/useDayNote.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { useReadRows } from '../hooks/useReadRows.js'
-import { GearIcon, HeartIcon, PeopleIcon, RefreshIcon, RowChevron } from './icons.jsx'
+import { GearIcon, HeartIcon, PeopleIcon, PlusIcon, RefreshIcon, RowChevron } from './icons.jsx'
 import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from './DayClosed.jsx'
 import TodayCard from './TodayCard.jsx'
 import { SkeletonHoy } from './Skeleton.jsx'
@@ -23,7 +23,8 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import InlineError from './InlineError.jsx'
 import PassageList from './PassageList.jsx'
 import RetryError from './RetryError.jsx'
-import { TodayExtrasList } from './TodayExtras.jsx'
+import { ClosedExtras, TodayExtrasList } from './TodayExtras.jsx'
+import TodayExtraRows from './TodayExtraRows.jsx'
 
 const ReflectionSheet = lazy(() => import('./ReflectionSheet.jsx'))
 
@@ -63,21 +64,25 @@ export default function GroupOnCover({ greeting, name, empty }) {
     <div className="content-in relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0">
       <h1 className="sr-only">{t('nav.hoy')}</h1>
       <Head greeting={greeting} className="on-cover-top" />
-      <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name}>
-        {(read, more) =>
+      <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name} pending={rest.filter((row) => row.pending).length}>
+        {(read, week, more) =>
           read ? (
-            <>
-              <TodayExtrasList bare extras={{ ...extras, rows: rest }} />
-              <KeepGoing userId={user?.id}>
-                {more}
-                {addPlan}
-              </KeepGoing>
-            </>
+            <ClosedExtras extras={{ ...extras, rows: rest }} middle={week}>
+              {({ doneRows, onAdd }) => (
+                <KeepGoing userId={user?.id}>
+                  {more({ key: 'add', icon: <PlusIcon size={18} />, title: t('addReading.title'), onClick: onAdd })}
+                  {doneRows.length > 0 && (
+                    <div className="mt-6">
+                      <h3 className="day-title min-h-11">{t('hoy.readTodayToo')}</h3>
+                      <div className="day-list"><TodayExtraRows rows={doneRows} /></div>
+                    </div>
+                  )}
+                  {addPlan}
+                </KeepGoing>
+              )}
+            </ClosedExtras>
           ) : (
-            <>
-              <TodayExtrasList extras={{ ...extras, rows: rest }} />
-              {addPlan}
-            </>
+            <TodayExtrasList extras={{ ...extras, rows: rest }} />
           )
         }
       </GroupCover>
@@ -165,8 +170,9 @@ function NotFollowing({ greeting, empty, extras }) {
   )
 }
 
-// `children(read, more)`: lo que va debajo de la tapa; `more` son las filas de «seguir un rato».
-function GroupCover({ reading, name, children }) {
+// `children(read, week, more)`: lo que va debajo de la tapa; `week` es tu semana y `more(fila)`,
+// las filas de «seguir un rato» con una más al final. `pending`: cuántas otras lecturas quedan.
+function GroupCover({ reading, name, pending, children }) {
   const navigate = useNavigate()
   const { t, locale, bibleProvider } = usePreferences()
   const { user, profile } = useAuth()
@@ -226,13 +232,14 @@ function GroupCover({ reading, name, children }) {
     <PassageList hero refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
   )
 
-  const more = (
+  const more = (extra) => (
     <>
       <TodayCard
         rows={[
           { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
           { key: 'group', icon: <PeopleIcon size={18} />, title: t('hoy.openGroup'), sub: `${groupName} · ${dayLabel}`, onClick: () => navigate(`/grupos/${groupId}`, { state: { from } }) },
           { key: 'reopen', icon: <RefreshIcon size={18} />, title: t('hoy.more.reopen'), sub: passageSummary(refs, locale), expanded: open, onClick: () => setOpen((o) => !o) },
+          extra,
         ]}
       />
       {open && <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />}
@@ -240,7 +247,7 @@ function GroupCover({ reading, name, children }) {
   )
 
   return (
-    <>
+    <div className="today-split flex flex-col">
     <div className={`on-cover relative mb-5 mt-3 pb-11 lg:mt-5 lg:px-7 lg:pb-12 lg:pt-6 ${read && justMarked ? 'check-draw-now' : ''}`}>
       <p role="status" className="sr-only">{read && justMarked ? t('hoy.markedNote') : ''}</p>
       <div aria-hidden="true" className={`today-cover ${read ? 'marked' : ''}`}>
@@ -254,6 +261,7 @@ function GroupCover({ reading, name, children }) {
       {read ? (
         <ClosedCover
           asking={asking}
+          pending={pending}
           label={t('hoy.close.today')}
           passage={passageSummary(refs, locale)}
           tomorrow={nextRefs ? passageSummary(nextRefs, locale) : null}
@@ -304,6 +312,7 @@ function GroupCover({ reading, name, children }) {
         />
       )}
     </div>
+    <div className="flex flex-col">
     {!isOnline() && !asking && <p role="status" className="-mb-4 mt-8 text-label text-ink-soft">{t('hoy.offline.fresh')}</p>}
     {asking ? (
       <div className="mt-12">
@@ -321,16 +330,15 @@ function GroupCover({ reading, name, children }) {
     ) : read ? (
       <div className="mt-12">
         <NoteSpot note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
-        {readDates && <div className="mb-8"><WeekSoFar readDates={readDates} total={readDates.size + closedDays} /></div>}
-        {children(read, more)}
+        {children(read, readDates && <WeekSoFar readDates={readDates} total={readDates.size + closedDays} />, more)}
       </div>
     ) : (
       <>
         {/* Cómo se usa: la misma ayuda que con plan propio, para quien llegó invitado. */}
         {rows?.length === 0 && closedDays === 0 && (
-          <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
+          <p className="mt-4 text-body leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
         )}
-        {children(read, more)}
+        {children(read)}
       </>
     )}
     <Suspense fallback={null}>
@@ -347,6 +355,7 @@ function GroupCover({ reading, name, children }) {
         />
       )}
     </Suspense>
-    </>
+    </div>
+    </div>
   )
 }

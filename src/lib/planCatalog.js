@@ -4,7 +4,7 @@
 // temporada del año cristiano, un libro puntual, recorrer toda la Biblia o un
 // hábito breve. La duración queda como metadato de cada tarjeta.
 
-import { sortBySeason } from './seasons.js'
+import { inSeason, sortBySeason } from './seasons.js'
 
 // Orden curado del catálogo (la terna de lanzamiento primero; lo demás después).
 // Da un orden estable y con intención, en vez de ordenar solo por duración —que
@@ -26,7 +26,7 @@ export const PLAN_ORDER = [
 ]
 
 // Orden de las puertas en la pantalla de planes.
-export const DOOR_ORDER = ['empezar', 'temporada', 'libro', 'toda', 'habito', 'mas']
+export const DOOR_ORDER = ['empezar', 'temporada', 'libro', 'toda', 'habito', 'mas', 'otra']
 
 // slug → puerta. Un slug sin entrada (plan nuevo todavía sin clasificar) cae en
 // 'mas' en vez de desaparecer del catálogo.
@@ -51,10 +51,21 @@ export function planDoor(slug) {
 }
 
 // El catálogo por puertas, sin las vacías; las temporadas, por calendario: primero la
-// que está en curso o llega antes. Igual en Planes y al elegir el primer plan.
+// que está en curso o llega antes. Fuera de fecha van al final («otra»): en enero no se
+// ofrece Adviento entre los primeros. Igual en Lecturas y al elegir el primer plan.
 export function plansByDoor(plans, todayISO) {
+  const planDoor = (slug) => (inSeason(slug, todayISO) ? PLAN_DOORS[slug] ?? 'mas' : 'otra')
   return DOOR_ORDER.map((door) => ({
     door,
     plans: sortBySeason(plans.filter((p) => planDoor(p.slug) === door), todayISO),
   })).filter((g) => g.plans.length > 0)
+}
+
+// Los que se ven sin pedir la lista entera: el de la temporada, si toca, y uno por cada
+// manera de leer. Lo que ya se está leyendo no viene en `plans`.
+const SHORTLIST = ['marcos', 'cronologico', 'evangelios', 'proverbios', 'primeros-pasos', 'mcheyne', '40-dias-con-dios']
+export function shortlist(plans, todayISO, n = 4) {
+  const season = sortBySeason(plans.filter((p) => planDoor(p.slug) === 'temporada' && inSeason(p.slug, todayISO)), todayISO)
+  const rest = SHORTLIST.map((slug) => plans.find((p) => p.slug === slug)).filter(Boolean)
+  return [...season, ...rest].slice(0, n)
 }

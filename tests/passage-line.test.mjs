@@ -17,7 +17,7 @@ test('libros distintos van separados, y el idioma cambia el nombre', () => {
 
 test('un pasaje con versículos no se junta con el capítulo siguiente', () => {
   const refs = [ch('Juan 3:16-21', 'JHN', 3), ch('Juan 4', 'JHN', 4)]
-  assert.equal(passageLine(refs, 'es'), 'Juan 3:16-21 · Juan 4')
+  assert.equal(passageLine(refs, 'es'), 'Juan 3:16–21 · Juan 4')
 })
 
 test('más de tres tramos: el resto como +N', () => {

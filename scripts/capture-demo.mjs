@@ -3,6 +3,7 @@
 //
 // Uso (con el dev server corriendo):
 //   BASE_URL=http://localhost:5173 node scripts/capture-demo.mjs
+//   (TZ=<zona donde sea de mañana> delante, para que salude con «Buen día»)
 //   node scripts/optimize-shots.mjs .shots-raw   → AVIF/WebP en src/assets/shots/
 //
 // No usa ninguna cuenta ni toca la base: cada pedido a Supabase se responde acá con los
@@ -15,6 +16,7 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
+import { WHATS_NEW_META_KEY, WHATS_NEW_VERSION } from '../src/lib/whatsNew.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
@@ -79,7 +81,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const exp = Math.floor(Date.now() / 1000) + 86400
 const user = {
   id: UID, email: 'lucia@example.com', aud: 'authenticated', role: 'authenticated', created_at: stamp(20), app_metadata: {},
-  user_metadata: { my_time: { enabled: false, inviteDismissed: true, updatedAt: 9e12 }, whats_new_seen: '9999' },
+  user_metadata: { my_time: { enabled: false, inviteDismissed: true, updatedAt: 9e12 }, [WHATS_NEW_META_KEY]: WHATS_NEW_VERSION },
 }
 const session = JSON.stringify({
   access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, exp, role: 'authenticated' })}.x`,
@@ -90,7 +92,7 @@ const SCREENS = [
   { name: 'hoy', path: '/', wait: 'Marcar como leído' },
   { name: 'orar', path: '/orar', wait: 'Amén' },
   { name: 'oracion', path: '/oracion', wait: 'Orar ahora' },
-  { name: 'progreso', path: '/progreso', wait: 'días en la Palabra' },
+  { name: 'progreso', path: '/progreso', wait: 'días con tu Biblia' },
   { name: 'biblioteca', path: '/materiales', wait: 'Pregunta' },
   { name: 'lector', path: '/materiales/heidelberg', wait: 'Pregunta 44' },
 ]
@@ -122,12 +124,13 @@ async function capture(mode) {
       headers: { ...CORS, 'content-range': `*/${Array.isArray(rows) ? rows.length : 1}` },
     })
   })
-  await page.evaluateOnNewDocument((k, s, uid) => {
+  await page.evaluateOnNewDocument((k, s, uid, seen) => {
     localStorage.setItem(k, s)
     localStorage.setItem(`ltb.onboarded_extras.${uid}`, '1')
     localStorage.setItem(`ltb.myTime.inviteDismissed.${uid}`, '1')
     localStorage.setItem('ltb.locale', 'es')
-  }, `sb-${ref}-auth-token`, session, UID)
+    localStorage.setItem(`ltb.whatsNewSeen.${uid}`, seen)
+  }, `sb-${ref}-auth-token`, session, UID, WHATS_NEW_VERSION)
   for (const s of SCREENS) {
     await page.goto(BASE + s.path, { waitUntil: 'load', timeout: 45000 })
     try {

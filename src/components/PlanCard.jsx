@@ -57,7 +57,7 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
     )
   }
   return (
-    <Link to={to} state={state} onClick={onSelect} className="row-main flex w-full items-center gap-4 py-4 text-left">
+    <Link to={to} state={state} onClick={onSelect} className="row-main flex w-full items-center gap-3 py-3.5 text-left">
       {body}
     </Link>
   )

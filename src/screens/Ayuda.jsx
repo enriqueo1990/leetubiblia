@@ -42,15 +42,15 @@ import { scrollTopOnEnter, useAppOrigin, useLandingView } from './landingHydrati
 
 const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
-  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si quedaron días sin marcar, la app te lo dice sin culpa y elegís: ponerte al día o correr la fecha.' },
+  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si quedaron días sin marcar, la app te lo dice sin culpa y elegís: ponerte al día o terminar el plan unos días después.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
   { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días con la Biblia, cuánto llevás del plan y tus últimas cinco semanas. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
-  { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de los grupos que seguís y las de tus materiales. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
+  { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de tu segundo plan, las de tus grupos y las de los libros que estás leyendo. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
   { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Progreso: tus días con la Biblia, los planes que terminaste y las oraciones con respuesta.' },
   { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Progreso, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },
 ]
 
-// Los 13 planes sembrados (supabase/migrations, reading_plans). Uno activo a la vez.
+// Los 13 planes sembrados (supabase/migrations, reading_plans).
 const PLANES = [
   { name: 'M’Cheyne', desc: 'Toda la Biblia en un año, cuatro pasajes por día.', dur: '365 días' },
   { name: 'Cronológico', desc: 'La Biblia en el orden en que ocurrieron los hechos.', dur: '365 días' },
@@ -227,7 +227,7 @@ export default function Ayuda() {
             <PhoneShot
               shot="hoy"
               caption="Hoy: tu lectura del día, solo en referencias."
-              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca."
+              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca con la pregunta que toca en cada uno."
             />
           </div>
         </div>
@@ -238,16 +238,16 @@ export default function Ayuda() {
             <Eyebrow>Pestaña · Progreso</Eyebrow>
             <SubTitle className="mt-4">Tu constancia, sin reproches</SubTitle>
             <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
-              Todos tus días en la Palabra, cuánto llevás del plan y un mapa de las últimas cinco semanas: cada cuadrado
-              pintado es un día que marcaste tu lectura. Los demás quedan suaves, sin avisos rojos. Ahí también está
+              Todos tus días con la Biblia, tu semana y cuánto llevás del plan, con la fecha en que lo terminás. Cada día
+              pintado es uno que marcaste tu lectura; los demás quedan suaves, sin avisos rojos. Ahí también está
               «Tus notas».
             </p>
           </div>
           <div className="mt-10 shrink-0 lg:mt-0">
             <PhoneShot
               shot="progreso"
-              caption="Progreso: tus días en la Palabra, tu plan y tu racha."
-              alt="Pantalla Progreso de la app: 13 días en la Palabra en números grandes, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
+              caption="Progreso: tus días con la Biblia, tu semana y tu plan."
+              alt="Pantalla Progreso de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados, el plan Cronológico con 13 de 365 días y la fecha en que termina, y «Tus notas»."
             />
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function Ayuda() {
           <Eyebrow>Planes de lectura</Eyebrow>
           <SubTitle className="mt-4">Trece planes, uno para cada temporada</SubTitle>
           <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
-            Desde 8 días hasta dos años. Un plan activo a la vez, para no dispersarte.
+            Desde 8 días hasta dos años. Elegís uno y, si querés, sumás un segundo a tu ritmo.
           </p>
           <ul className="mt-8 flex max-w-[760px] flex-col">
             {PLANES.map((p) => (
@@ -329,7 +329,7 @@ export default function Ayuda() {
             <PhoneShot
               shot="oracion"
               caption="Oración: tus pedidos y los ya respondidos."
-              alt="Pantalla Oración de la app: la tarjeta Orar ahora con cuatro pedidos para hoy, las pestañas Míos y De mis grupos, una lista de cuatro pedidos con un candado de privados y, debajo, los respondidos."
+              alt="Pantalla Oración de la app: el botón Orar ahora, que dice que hay cuatro pedidos; debajo, «Tus pedidos» con los cuatro, y «Hubo respuesta» con uno que ya la tuvo."
             />
           </div>
         </div>
@@ -382,7 +382,7 @@ export default function Ayuda() {
             Esta mañana, abrí tu Biblia
           </h2>
           <p className="mx-auto mt-4 max-w-[400px] text-[1.125rem] leading-relaxed text-ink-soft">
-            Lee Tu Biblia te acompaña el resto: el plan, la racha, la oración y tu gente.
+            Lee Tu Biblia te acompaña el resto: tus lecturas, tus notas, la oración y tu gente.
           </p>
           <div className="mx-auto mt-8 max-w-[300px]">
             {/* Quien llega desde Ajustes ya empezó: vuelve a donde estaba. */}

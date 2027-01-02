@@ -20,7 +20,12 @@ export default function CatchUpSheet({ r, onCatchUp, onClose }) {
     if (moving || isClosing()) return
     setMoving(true)
     // Guardado, el plan se vuelve a cargar: la hoja se va en el acto.
-    if (await r.reprogramar()) return onClose()
+    if (await r.reprogramar()) {
+      onClose()
+      // La lectura que sigue es otra: a la vista.
+      requestAnimationFrame(() => window.scrollTo(0, 0))
+      return
+    }
     setMoving(false)
   }
 
@@ -43,7 +48,7 @@ export default function CatchUpSheet({ r, onCatchUp, onClose }) {
         />
         <RoomRow
           title={moving ? t('hoy.reprogramando') : t('catchUp.move')}
-          sub={`${t('planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })} ${t('catchUp.moveHelp', { day: r.firstUnread })}`}
+          sub={`${t('planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })} ${t('catchUp.moveHelp', { count: r.behind })}`}
           disabled={moving}
           onClick={move}
         />

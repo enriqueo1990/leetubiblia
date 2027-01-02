@@ -8,8 +8,8 @@ import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
 
 // El cierre del día en Hoy: la misma tapa, más baja, dice qué leíste y qué te espera
-// mañana. Primero una sola pregunta (la nota); después, «Hasta mañana», tu semana y las
-// otras lecturas de hoy. Lo demás queda guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
+// mañana. Primero una sola pregunta (la nota); después, lo que quede por leer hoy (o
+// «Hasta mañana») y tu semana. Lo demás queda guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
 
 const Tick = ({ size, draw, style }) => (
   <span
@@ -29,9 +29,10 @@ function byeEm(text) {
   return pair <= 7 ? pair : Math.max(...words.map((w) => titleEm(w)))
 }
 
-// Lo que va sobre la tapa. `asking`: todavía falta la pregunta de la nota.
+// Lo que va sobre la tapa. `asking`: todavía falta la pregunta de la nota. `pending`:
+// cuántas lecturas quedan para hoy; con alguna, todavía no es «Hasta mañana».
 // `headingRef`: recibe el foco al cerrar. `names`: nombra las piezas mientras viajan.
-export function ClosedCover({ asking, passage, tomorrow, name, label, onUndo, headingRef, names = false, draw = false }) {
+export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, label, onUndo, headingRef, names = false, draw = false }) {
   const { t } = usePreferences()
   const vt = (n) => (names ? { viewTransitionName: n } : undefined)
   const undo = (
@@ -59,7 +60,8 @@ export function ClosedCover({ asking, passage, tomorrow, name, label, onUndo, he
       </div>
     )
   }
-  const bye = name ? t('hoy.close.byeName', { name }) : t('hoy.close.bye')
+  const key = pending > 0 ? 'hoy.close.done' : 'hoy.close.bye'
+  const bye = name ? t(`${key}Name`, { name }) : t(key)
   return (
     <>
       <div className="flex items-center gap-2.5">
@@ -77,7 +79,7 @@ export function ClosedCover({ asking, passage, tomorrow, name, label, onUndo, he
       >
         {bye}
       </h2>
-      {tomorrow && <p className="mt-3.5 text-[1.1875rem] leading-snug text-ink">{t('hoy.close.awaits', { passage: tomorrow })}</p>}
+      {tomorrow && <p className="mt-3.5 text-[1.1875rem] leading-snug text-ink">{t(pending > 0 ? 'hoy.close.tomorrow' : 'hoy.close.awaits', { passage: tomorrow })}</p>}
     </>
   )
 }
@@ -179,9 +181,9 @@ export function WeekSoFar({ readDates, total }) {
   const read = days.filter((iso) => readDates.has(iso)).length
   return (
     <Link to="/progreso" className="block">
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-section font-bold leading-snug tracking-tight text-ink">{t('progreso.thisWeek')}</span>
-        <span className="flex items-center gap-1.5 text-body text-ink-soft">
+      <span className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className="day-title whitespace-nowrap">{t('progreso.thisWeek')}</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-body text-ink-soft">
           {total} {t('progreso.daysWithBible', { count: total })}
           <RowChevron />
         </span>

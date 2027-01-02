@@ -467,7 +467,7 @@ export default function Ajustes() {
   if (section && !SECTIONS.includes(section)) return <Navigate to="/ajustes" replace />
 
   return (
-    <div className="pt-2 lg:mx-auto lg:max-w-content">
+    <div className="pt-2">
       {/* Ajustes cuelga de Hoy (engranaje en su header). Es un índice: cada
           sección abre su propia pantalla, con "‹ Ajustes" para volver. */}
       {section ? (
@@ -485,7 +485,7 @@ export default function Ajustes() {
       {!section && (
         <>
           {/* Tu perfil, arriba: quién sos y la puerta a tu cuenta. */}
-          <div className="mt-5">
+          <div className="mt-5 min-[1240px]:max-w-[calc(50%-28px)]">
             <RoomRow
               to="/ajustes/cuenta"
               lead={<UserAvatar name={profile?.display_name || user?.email} url={profile?.avatar_url} size={64} tone="solid" />}
@@ -494,7 +494,8 @@ export default function Ajustes() {
             />
           </div>
 
-          <section className="mt-7">
+          <div className="desk desk-even min-[1240px]:mt-9">
+          <section className="mt-7 min-[1240px]:mt-0">
             <SectionLabel className="mb-0">{t('ajustes.section.tuLectura')}</SectionLabel>
             <div className={ROWS}>
               <RoomRow
@@ -508,6 +509,7 @@ export default function Ajustes() {
             </div>
           </section>
 
+          <div>
           <section className="mt-9">
             <SectionLabel className="mb-0">{t('ajustes.section.laApp')}</SectionLabel>
             <div className={ROWS}>
@@ -518,6 +520,8 @@ export default function Ajustes() {
 
           {/* La invitación a donar, a la vista y agradecida (debajo de las secciones). */}
           <ThanksCard className="mt-9" />
+          </div>
+          </div>
         </>
       )}
 
@@ -748,7 +752,7 @@ export default function Ajustes() {
         </>
       )}
 
-      {!section && <p className="mt-8 text-center text-meta text-ink-soft">{t('ajustes.version', { version: APP_VERSION_LABEL })}</p>}
+      {!section && <p className="mt-8 text-center text-meta text-ink-soft lg:text-left">{t('ajustes.version', { version: APP_VERSION_LABEL })}</p>}
 
       {cropFile && (
         <AvatarCropper

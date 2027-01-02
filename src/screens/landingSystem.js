@@ -8,52 +8,16 @@
 // Reglas del sistema
 //  - Los colores NO se inventan: salen de los tokens de la app (tokens.css), así que
 //    acento, modo claro/noche y overrides (.light/.dark) funcionan solos.
-//  - Newsreader («voz del libro») para títulos, frases y referencias; la sans del
-//    sistema para todo lo funcional. La fuente es una subsetada y autoalojada que se
-//    usa SOLO en las landings (public/fonts, ~81 KB roman + cursiva); la app
-//    no usa serif.
+//  - La misma letra que la app: la sans del sistema, en negrita y apretada para los
+//    títulos (enero 2027; antes iban en Newsreader y parecían de otro producto).
 //  - Movimiento = mejora progresiva (@supports + prefers-reduced-motion).
 
-// Archivos de la fuente (nombres con versión: son inmutables, ver public/_headers).
-// El build (vite.config.js) precarga SOLO la roman: el H1 es roman.
-export const LANDING_FONT_ROMAN = '/fonts/newsreader-roman-v1.woff2'
-export const LANDING_FONT_ITALIC = '/fonts/newsreader-italic-v1.woff2'
-
 export const SYSTEM_CSS = `
-      /* ── Fuente: Newsreader subsetada (latín) + reserva con métricas ajustadas ── */
-      @font-face {
-        font-family: "Newsreader Landing";
-        font-style: normal; font-weight: 400 500; font-display: swap;
-        src: url(${LANDING_FONT_ROMAN}) format("woff2");
-      }
-      @font-face {
-        font-family: "Newsreader Landing";
-        font-style: italic; font-weight: 400 500; font-display: swap;
-        src: url(${LANDING_FONT_ITALIC}) format("woff2");
-      }
-      /* Reserva: Georgia con métricas ajustadas para que el cambio de fuente no mueva
-         nada. Anchos medidos en el navegador contra Newsreader (que cambia con el
-         tamaño por su eje opsz): roman 0,92 (18 px) → 0,99 (80 px), cursiva 0,84 →
-         0,91; se fija 97 % y 89 %, que son los del tramo de los títulos (44–80 px).
-         Las alturas (ascent 73,5 % / descent 26,5 % de Newsreader, leídas del archivo)
-         se dividen por size-adjust porque este también las escala. */
-      @font-face {
-        font-family: "Newsreader Landing Fallback";
-        src: local("Georgia");
-        size-adjust: 97%; ascent-override: 75.8%; descent-override: 27.3%; line-gap-override: 0%;
-      }
-      @font-face {
-        font-family: "Newsreader Landing Fallback";
-        font-style: italic;
-        src: local("Georgia Italic"), local("Georgia-Italic");
-        size-adjust: 89%; ascent-override: 82.6%; descent-override: 29.8%; line-gap-override: 0%;
-      }
-
       /* ── Tokens del sistema (los colores vienen de tokens.css) ── */
       :root {
-        --lk-serif: "Newsreader Landing", "Newsreader Landing Fallback", Georgia, "Times New Roman", serif;
+        --lk-title: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
 
-        /* Escala (E › b.1): Newsreader = títulos; sans = lo funcional. */
+        /* Escala (E › b.1). */
         --lk-fs-display: clamp(2.75rem, 1.55rem + 5.3vw, 5rem);   /* H1 hero y cierre: 44 → 80 px */
         --lk-fs-h2: clamp(2rem, 1.35rem + 2.7vw, 3.5rem);          /* 32 → 56 px */
         --lk-fs-h3: clamp(1.5rem, 1.25rem + 1vw, 2rem);            /* frases / H3 */
@@ -83,16 +47,16 @@ export const SYSTEM_CSS = `
       html { scroll-padding-top: calc(var(--lk-header-h) + 16px); }
 
       /* ── Tipografía ── */
-      .lk-serif, .lk-display, .lk-h2, .lk-h3, .lk-h4 {
-        font-family: var(--lk-serif); font-weight: 450; font-optical-sizing: auto;
+      .lk-display, .lk-h2, .lk-h3, .lk-h4 {
+        font-family: var(--lk-title); font-weight: 700;
         color: var(--text-primary); text-wrap: balance;
       }
       .lk-display { font-size: var(--lk-fs-display); line-height: 1.02; letter-spacing: -.025em; }
       .lk-h2 { font-size: var(--lk-fs-h2); line-height: 1.06; letter-spacing: -.022em; }
       .lk-h3 { font-size: var(--lk-fs-h3); line-height: 1.15; letter-spacing: -.015em; }
       .lk-h4 { font-size: var(--lk-fs-h4); line-height: 1.25; letter-spacing: -.012em; }
-      /* La cursiva es el énfasis y va en el acento entintado (AA). */
-      .lk-serif em, .lk-display em, .lk-h2 em, .lk-h3 em, .lk-h4 em { font-style: italic; color: var(--accent-ink); }
+      /* El énfasis es color, no cursiva: el acento entintado (AA). */
+      .lk-display em, .lk-h2 em, .lk-h3 em, .lk-h4 em { font-style: normal; color: var(--accent-ink); }
       .lk-lede { font-size: var(--lk-fs-lede); line-height: 1.5; color: var(--text-soft); text-wrap: pretty; }
       .lk-body { font-size: var(--lk-fs-body); line-height: 1.6; text-wrap: pretty; }
       .lk-small { font-size: var(--lk-fs-small); line-height: 1.5; }
@@ -178,6 +142,15 @@ export const SYSTEM_CSS = `
         font-size: 1.0625rem; line-height: 1; font-weight: 650; letter-spacing: -.01em; color: var(--text-primary);
       }
       .lk-brand-lg { gap: 12px; font-size: 1.25rem; }
+      /* Celular angosto: marca, botón y menú entran en la fila; a 320 px queda solo el ícono. */
+      @media (max-width: 399px) {
+        .lk-hdr-in { gap: 8px; }
+        .lk-hdr .lk-brand { gap: 8px; font-size: 1rem; }
+        .lk-hdr .lk-actions { gap: 2px; }
+        .lk-hdr .lk-btn-s { padding-inline: 12px; font-size: .9375rem; }
+        .lk-burger { margin-right: -10px; }
+      }
+      @media (max-width: 349px) { .lk-hdr .lk-brand { font-size: 0; gap: 0; } }
       .lk-nav { display: none; margin-left: 12px; gap: 4px; }
       .lk-nav a {
         display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px;
@@ -210,7 +183,7 @@ export const SYSTEM_CSS = `
       }
       .lk-burger-panel a {
         display: flex; align-items: center; justify-content: space-between; min-height: 52px; text-decoration: none;
-        font-family: var(--lk-serif); font-weight: 500; font-size: 1.25rem; line-height: 1;
+        font-family: var(--lk-title); font-weight: 600; font-size: 1.125rem; line-height: 1;
         color: var(--text-primary); border-bottom: 1px solid var(--hairline);
       }
       .lk-burger-panel a .lk-ico { width: 18px; height: 18px; color: var(--text-soft); }

@@ -32,7 +32,7 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, PlusIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
 import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from '../components/DayClosed.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
@@ -47,7 +47,9 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { cycleOf, nextCyclePatch } from '../lib/planCycle.js'
 import EmptyState from '../components/EmptyState.jsx'
 import GroupOnCover from '../components/GroupOnCover.jsx'
-import TodayExtras from '../components/TodayExtras.jsx'
+import TodayExtras, { ClosedDay } from '../components/TodayExtras.jsx'
+import { knownPending } from '../lib/pendingToday.js'
+import TodayExtraRows from '../components/TodayExtraRows.jsx'
 import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffer.js'
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
 import { hasSecondPlanSupport } from '../lib/secondPlan.js'
@@ -131,6 +133,8 @@ export default function Hoy() {
   const donationGoal = useDonationGoal()
   const [goalOfferClosed, setGoalOfferClosed] = useState(false)
   const [addingReading, setAddingReading] = useState(false)
+  // Cuántas de las otras lecturas quedan hoy: decide si la tapa ya dice «Hasta mañana».
+  const [extrasPending, setExtrasPending] = useState(() => knownPending(user?.id))
   const [newYearAnswer, setNewYearAnswer] = useState(() => readNewYearAnswer(user?.id))
   const [libraryMomentClosed, setLibraryMomentClosed] = useState(false)
   const [libraryMomentSticky, setLibraryMomentSticky] = useState(false) // agregado: queda el "Listo"
@@ -575,7 +579,7 @@ export default function Hoy() {
   const showInstallCard =
     !showNewYear &&
     canInstall &&
-    r.completedCount > 0 &&
+    doneShown &&
     !r.planFinished &&
     !justMarked &&
     !installCardDismissed &&
@@ -585,7 +589,7 @@ export default function Hoy() {
     !showNewYear &&
     !canInstall &&
     isIOSBrowser() &&
-    r.completedCount > 0 &&
+    doneShown &&
     !r.planFinished &&
     !justMarked &&
     !installCardDismissed &&
@@ -675,7 +679,8 @@ export default function Hoy() {
   const canWrite = reflectionsEnabled && !note && noteEditable
   const asking = closed && canWrite && ask != null
   const prayerNext = prayerDeck?.[0] ?? null
-  const todayBooks = new Set(groupPassages(refsShown ?? [], locale).map((g) => g.name))
+  // En qué libro sigue: el de hoy o, si dejó días sin leer, donde quedó.
+  const nextBooks = new Set(groupPassages((showWelcome ? resumeRefs : refsShown) ?? [], locale).map((g) => g.name))
   const tomorrow = nextRefs ? passageSummary(nextRefs, locale) : null
 
   // Una por año: se contesta al salir, por cualquiera de sus puertas.
@@ -731,7 +736,7 @@ export default function Hoy() {
     myTime.enabled && !viewingAhead && myTimeLeft && { key: 'mytime', icon: '✦', title: t('myTime.title'), onClick: () => setMyTimeOpen(true) },
     nextDay != null && { key: 'next', icon: <BookIcon size={18} />, title: t('hoy.readNextDay'), sub: (nextDay === nextAnchor && tomorrow) || undefined, onClick: () => readNext(nextDay) },
     refsShown?.length > 0 && { key: 'photo', icon: <CameraIcon size={18} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) },
-    { key: 'plan', icon: <ListIcon size={18} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate('/lecturas') },
+    { key: 'plan', icon: <ListIcon size={18} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate(`/planes/${planId}`, { state: { from: { to: '/', label: t('nav.hoy') } } }) },
     { key: 'reopen', icon: <RefreshIcon size={20} />, title: t('hoy.more.reopen'), sub: passageSummary(refsShown, locale), expanded: readOpen, onClick: () => setReadOpen((o) => !o) },
   ].filter(Boolean)
 
@@ -991,6 +996,7 @@ export default function Hoy() {
       {/* Con la tapa abierta va abajo, junto al botón que falló. */}
       {r.readWriteError && !onCover && <InlineError message={t('hoy.readWriteError')} className="mt-2" />}
 
+      <div className={`flex flex-1 flex-col ${onCover ? 'today-split' : 'desk-solo'}`}>
       {r.planFinished ? (
         <div className="mt-8">
           <div className="card overflow-hidden p-0">
@@ -1056,7 +1062,7 @@ export default function Hoy() {
         // La lectura de hoy va abierta sobre la tapa: el pasaje manda. Hecha, sigue
         // en la misma tapa, más baja y con su ✓ (en una tarjeta blanca parecía otra
         // pantalla). Arriba, en chico, el plan y "Día N"
-        // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia Lecturas; cuánto falta vive en
+        // (el señalador: sirve para ponerse al día o ir a la par de un grupo), tocable hacia el plan; cuánto falta vive en
         // Progreso. Leído, el día siguiente va en el pie.
         // Sin "volver": leer adelantado mueve tu "hoy", y el ancla (useReading)
         // te espera donde dejaste el marcador.
@@ -1106,6 +1112,7 @@ export default function Hoy() {
           ) : closed ? (
             <ClosedCover
               asking={asking}
+              pending={extrasPending}
               label={r.readDates.has(todayLocalISO()) ? t('hoy.close.today') : t('hoy.close.before')}
               passage={passageSummary(refsShown, locale)}
               tomorrow={tomorrow}
@@ -1118,7 +1125,8 @@ export default function Hoy() {
             <>
           {r.plan ? (
             <Link
-              to="/lecturas"
+              to={`/planes/${planId}`}
+              state={{ from: { to: '/', label: t('nav.hoy') } }}
               className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
             >
               <span className="line-clamp-2 leading-snug tabular-nums">
@@ -1255,7 +1263,7 @@ export default function Hoy() {
         <div style={morphing ? { viewTransitionName: 'today-rest' } : undefined}>
           {/* Cómo se usa: solo para quien nunca marcó una lectura, en ningún plan. */}
           {totalDays === 0 && !viewingAhead && !showWelcome && !readingUnavailable && (
-            <p className="mt-4 text-label leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
+            <p className="mt-4 text-body leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
           )}
 
           {asking && (
@@ -1278,18 +1286,28 @@ export default function Hoy() {
           {closed && !asking && (
             <div className="mt-12">
               <NoteSpot note={note} canWrite={canWrite} onOpen={() => setReflectOpen(true)} onWrite={() => setAsk('write')} />
-              <div className="mb-8">
-                <WeekSoFar readDates={r.readDates} total={totalDays} />
-              </div>
-              <TodayExtras key={localDay} bare />
-              {reminderOffer}
-              <KeepGoing userId={user?.id}>
-                <TodayCard rows={moreRows} />
-                {readOpen && (
-                  <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+              <ClosedDay
+                key={localDay}
+                onPending={setExtrasPending}
+                middle={<WeekSoFar readDates={r.readDates} total={totalDays} />}
+                offer={showReminderOffer ? reminderOffer : showInstallCard || showIOSInstallCard ? otherOffers : null}
+              >
+                {({ doneRows, onAdd }) => (
+                  <KeepGoing userId={user?.id}>
+                    <TodayCard rows={[...moreRows, { key: 'add', icon: <PlusIcon size={18} />, title: t('addReading.title'), onClick: onAdd }]} />
+                    {readOpen && (
+                      <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                    )}
+                    {doneRows.length > 0 && (
+                      <div className="mt-6">
+                        <h3 className="day-title min-h-11">{t('hoy.readTodayToo')}</h3>
+                        <div className="day-list"><TodayExtraRows rows={doneRows} /></div>
+                      </div>
+                    )}
+                    {!showInstallCard && !showIOSInstallCard && otherOffers}
+                  </KeepGoing>
                 )}
-                {otherOffers}
-              </KeepGoing>
+              </ClosedDay>
             </div>
           )}
           {behindNote}
@@ -1300,13 +1318,13 @@ export default function Hoy() {
       {/* Lo extra va después de la tarjeta del día (donde vive la acción). Con el día
           cerrado, debajo de tu semana. */}
       {!closed && (
-      <div className="lg:order-last" style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
+      <div style={morphing ? { viewTransitionName: 'today-extras' } : undefined}>
       {/* Lecturas secundarias del día. Una sola sección para no competir con la
           lectura principal: si no hay grupos/materiales, no ocupa lugar. Con el
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}
       {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
           son de una fecha). */}
-      <TodayExtras key={localDay} offerAdd={!showNewYear && !showWelcome} />
+      <TodayExtras key={localDay} onPending={setExtrasPending} offerAdd={!showNewYear && !showWelcome && !r.showBehind} />
 
       {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
           por vez y al final, sin cortar entre la lectura y lo tuyo. */}
@@ -1314,13 +1332,14 @@ export default function Hoy() {
       {otherOffers}
       </div>
       )}
+      </div>
 
       <Suspense fallback={null}>
         {showNewYear && (
           <NewYearScreen
             year={localDay.slice(0, 4)}
             name={name}
-            book={showWelcome || todayBooks.size !== 1 ? null : [...todayBooks][0]}
+            book={nextBooks.size === 1 ? [...nextBooks][0] : null}
             fresh={shouldShowWhatsNew({
               seenAccount: user?.user_metadata?.[WHATS_NEW_META_KEY] ?? null,
               seenLocal: readLocalWhatsNew(user?.id),
@@ -1331,6 +1350,14 @@ export default function Hoy() {
               window.dispatchEvent(new Event(OPEN_WHATS_NEW_EVENT))
             }}
             onKeep={answerNewYear}
+            onGoOn={
+              showWelcome
+                ? async () => {
+                    await r.reprogramar()
+                    answerNewYear()
+                  }
+                : null
+            }
             onRestart={() => {
               answerNewYear()
               navigate(`/planes/${planId}`, { state: { from: { to: '/', label: t('nav.hoy') }, restart: true } })

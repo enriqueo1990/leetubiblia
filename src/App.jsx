@@ -33,12 +33,13 @@ const Admin = lazy(() => import('./screens/Admin.jsx'))
 function NotFound() {
   const { t } = usePreferences()
   return (
-    <>
-      <p className="text-row text-ink">{t('notFound.title')}</p>
-      <Link to="/" className="btn btn-primary mt-6 inline-block px-8">
+    <div className="pt-2">
+      <h1 className="text-balance text-screen font-bold tracking-tight text-ink">{t('notFound.title')}</h1>
+      <p className="mt-2 text-row leading-snug text-ink-soft">{t('notFound.text')}</p>
+      <Link to="/" className="btn btn-primary btn-start mt-6 block">
         {t('notFound.goHome')}
       </Link>
-    </>
+    </div>
   )
 }
 
@@ -94,11 +95,7 @@ export default function App() {
               <Route path="materiales/:slug" element={<MaterialReader />} />
               <Route
                 path="*"
-                element={
-                  <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-                    <NotFound />
-                  </div>
-                }
+                element={<NotFound />}
               />
             </Route>
         </Routes>

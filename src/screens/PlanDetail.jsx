@@ -436,16 +436,24 @@ export default function PlanDetail() {
     <div className="pt-2">
       <BackLink to="/lecturas" label={t('nav.lecturas')} />
 
+      <div className="desk plan-desk">
+      <div>
       {isActive || isSecond ? (
         <>
-          <h1 className="mt-3 break-words text-display leading-[1.1] text-ink">{name}</h1>
-          {plan && mine && (mine.finished || mine.day != null) && (
-            <p className="mt-2 text-row tabular-nums text-ink-soft">
-              {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: plan.duration_days })}
-            </p>
-          )}
+          <div className="mt-4 flex items-center gap-5">
+            {plan && <PlanCover plan={plan} className="w-[96px]" />}
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
+              {plan && mine && (mine.finished || mine.day != null) && (
+                <p className="mt-2 text-row tabular-nums text-ink-soft">
+                  {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: plan.duration_days })}
+                  {!mine.finished && mine.percent > 0 && ` · ${mine.percent}\u00a0%`}
+                </p>
+              )}
+            </div>
+          </div>
           {plan && mine && !mine.finished && (
-            <PlanProgress big read={mine.read} total={plan.duration_days} percent={mine.percent} endsOn={mine.endsOn} behind={behind > 0} />
+            <PlanProgress big read={mine.read} percent={mine.percent} endsOn={mine.endsOn} behind={behind > 0} />
           )}
           {behind > 0 && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 text-callout text-ink-soft">
@@ -495,16 +503,16 @@ export default function PlanDetail() {
         </div>
       )}
 
-      {/* Acción */}
-      {plan && (
+      {/* Acción. En el plan de hoy ya leído no hay nada que empujar: quedan los días. */}
+      {plan && !(isActive && !r.planFinished && r.completed.has(r.displayDay)) && (
         <button
           type="button"
           onClick={() => (again ? askRestart() : isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
           disabled={saving || checking}
           aria-busy={saving || checking}
-          className={`btn btn-start mt-6 ${isActive ? 'btn-tint' : 'btn-primary'}`}
+          className={`btn btn-start mt-6 ${isActive && r.planFinished ? 'btn-tint' : 'btn-primary'}`}
         >
-          {again ? t('planes.readAgain') : isActive ? t('planes.goToday') : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
+          {again ? t('planes.readAgain') : isActive ? (r.planFinished || r.displayDay == null ? t('planes.goToday') : t('planes.readDay', { day: r.displayDay })) : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
             ? t('planes.activating')
             : nextDay && pickedDay == null
               ? t('planes.resumeAt', { day: nextDay })
@@ -555,7 +563,10 @@ export default function PlanDetail() {
         </div>
       )}
 
+      </div>
+
       {/* Los días: un vistazo; la lista entera, a un toque. */}
+      <div className="plan-days">
       <div ref={listRef} className="scroll-mt-4" />
       <SectionLabel
         className="mt-9"
@@ -653,6 +664,8 @@ export default function PlanDetail() {
         </button>
       )}
 
+      </div>
+
       {plan && (isActive || isSecond) && (
         <section className="mt-9">
           <SectionLabel className="mb-0">{t('planes.changeSomething')}</SectionLabel>
@@ -671,6 +684,7 @@ export default function PlanDetail() {
           {isSecond && <p className="mt-3 text-body leading-snug text-ink-soft">{t('planes.secondHelp')}</p>}
         </section>
       )}
+      </div>
 
       {openDay && (
         <PlanDayMarkSheet

@@ -163,6 +163,8 @@ function Journey() {
 
   return (
     <div className={`pt-2 ${contentIn}`}>
+      <div className="desk">
+      <div>
       {/* El número es lo único que pesa. Sin la tapa: la Biblia vive solo en Hoy. */}
       <h1>
         <span className="sr-only">{t('nav.progreso')}: </span>
@@ -217,6 +219,9 @@ function Journey() {
         </section>
       )}
 
+      </div>
+
+      <div>
       <section className="mt-8">
         <SectionLabel className="mb-0">{t(secondRow ? 'progreso.yourPlans' : 'planes.yourPlan')}</SectionLabel>
         {r.plan && !listedAsFinished ? (
@@ -301,6 +306,8 @@ function Journey() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
     </div>
   )
 }

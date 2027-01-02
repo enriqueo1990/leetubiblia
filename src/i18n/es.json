@@ -228,7 +228,7 @@
   "onboarding.install.continue": "Seguir en el navegador por ahora",
   "onboarding.choosePlan.subtitle": "Podés cambiarlo cuando quieras.",
   "resume.alreadyReadingQ": "¿Ya venías leyendo este plan?",
-  "hoy.firstDayHint": "Buscá estos pasajes en tu Biblia (o tocalos para abrirlos en tu app). Cuando termines, marcá el día.",
+  "hoy.firstDayHint": "Buscá la lectura en tu Biblia y, cuando termines, tocá «Marcar como leído». Si querés leer en el celular, tocá el pasaje.",
   "hoy.install.textIOS": "Agregala a tu pantalla de inicio para recibir el recordatorio y leer sin conexión. Al abrirla desde el ícono, tocá “Ya tengo cuenta” y entrá con tu correo.",
   "reminderOffer.title": "¿Te aviso mañana a las {time}?",
   "reminderOffer.text": "Un aviso suave para tu lectura. Podés cambiar la hora acá o en Ajustes.",
@@ -610,7 +610,7 @@
   "groupDetail.clearPlanConfirm": "Quitar",
   "groupDetail.noPrayers": {
     "one": "¿Por qué podemos orar? Solo lo ve este grupo.",
-    "other": "¿Por qué pueden orar por vos? Solo lo ven las {count} personas del grupo."
+    "other": "¿Querés que oremos por algo tuyo? Solo lo ven las {count} personas del grupo."
   },
   "groupDetail.yourPrayer": "Tu pedido",
   "groupDetail.partialLoadError": "Parte de la información del grupo no pudo actualizarse. Lo que ves puede estar incompleto.",
@@ -874,7 +874,7 @@
   "hoy.more.title": "Para seguir un rato",
   "hoy.more.pray": "Orar",
   "hoy.more.prayText": "De a un pedido, sin apuro",
-  "hoy.more.plan": "Mis lecturas",
+  "hoy.more.plan": "Ver mi plan",
   "hoy.more.reopen": "Volver a abrir la lectura",
   "hoy.back.title": "Qué bueno verte",
   "hoy.back.text": "Marcaste hasta el día {day}. ¿Cómo seguimos?",
@@ -948,8 +948,6 @@
   "oracion.goToGroups": "Ir a Grupos",
   "planes.ask": "¿Por dónde querés empezar?",
   "planes.askMore": "¿Qué más te gustaría leer?",
-  "planes.all": "Todos",
-  "planes.filters": "Elegir por motivo",
   "planes.startToday": "Empezar hoy",
   "planes.firstDays": "Los primeros días",
   "planes.theseDays": "Estos días",
@@ -993,7 +991,7 @@
   "ajustes.section.app": "Ayuda y contacto",
   "ajustes.section.ayuda": "¿Necesitás algo?",
   "ajustes.section.compartir": "Pasala",
-  "ajustes.coverSample": "Salmos 23",
+  "ajustes.coverSample": "Salmo 23",
   "ajustes.diarioTitle": "Anotar al terminar de leer",
   "ajustes.seeNotes": "Ver tus notas",
   "ajustes.seeNotesHelp": "También podés descargarlas en un archivo.",
@@ -1046,7 +1044,7 @@
   "groupDetail.shareIRead": "Compartir que leí",
   "planes.switchReturn": "Seguís donde lo dejaste: día {day}.",
   "groupDetail.shareAsk.whatOwner": "Cuando comparten cuatro personas o más, el grupo ve cuántas leyeron hoy, nunca quién no leyó. Vos, porque liderás, ves además la última lectura de quienes la comparten.",
-  "lecturas.libraryHelp": "Lecturas breves para sumar a tu día. Las que elijas aparecen en Hoy.",
+  "lecturas.libraryHelp": "Clásicos, devocionales y catecismos, de a unos minutos por día.",
   "category.moveOut": "Sacarla y dejarla suelta",
   "ajustes.section.look": "Letra, colores e idioma",
   "reminderOffer.dismiss": "No, gracias",
@@ -1096,8 +1094,11 @@
     "other": "{count} días"
   },
   "catchUp.pick": "Ver los días que faltan y marcarlos a tu ritmo.",
-  "catchUp.move": "Correr la fecha",
-  "catchUp.moveHelp": "Seguís en el día {day}, a un día por vez.",
+  "catchUp.move": "Terminar unos días después",
+  "catchUp.moveHelp": {
+    "one": "Leés el que falta y después seguís donde ibas. Lo que ya marcaste queda.",
+    "other": "Leés los {count} que faltan, uno por día, y después seguís donde ibas. Lo que ya marcaste queda."
+  },
   "planes.ends": "Terminás el {date}.",
   "planes.endsPace": "A un día por vez, terminás el {date}.",
   "planes.tapDay": "Tocá un día para marcarlo o sacarle la marca.",
@@ -1124,7 +1125,6 @@
   "groupDetail.kickFromGroup": "Quitar del grupo",
   "groupDetail.seeAllPeople": "Ver a las {count} personas",
   "groupDetail.whoWeAre": "Quiénes somos",
-  "lecturas.library": "Clásicos, devocionales y catecismos",
   "oracion.yoursTitle": "Tus pedidos",
   "oracion.groupTitle": "De tu grupo",
   "oracion.groupsTitle": "De tus grupos",
@@ -1139,5 +1139,22 @@
   "groupDetail.answeredBy": "{name}. Hubo respuesta.",
   "groupDetail.prayedForAll": "Hoy oraste por cada pedido",
   "groupDetail.theGroup": "El grupo",
-  "groupDetail.groupReading": "Lectura del grupo"
+  "groupDetail.groupReading": "Lectura del grupo",
+  "hoy.close.done": "¡Listo!",
+  "hoy.close.doneName": "¡Listo, {name}!",
+  "hoy.readTodayToo": "También leíste hoy",
+  "planes.door.otra": "Para otra época del año",
+  "lecturas.libraryAll": "Ver todo",
+  "lecturas.allPlans": "Ver los {count} planes",
+  "oracion.prayedForAll": "Hoy oraste por todos",
+  "oracion.prayAgain": "Orar otra vez",
+  "oracion.prayedSome": {
+    "one": "Hoy ya oraste por {count} pedido.",
+    "other": "Hoy ya oraste por {count} pedidos."
+  },
+  "oracion.oneByOne": {
+    "one": "Tenés {count} pedido para presentar.",
+    "other": "{count} pedidos, de a uno y sin apuro."
+  },
+  "notFound.text": "Puede que el enlace esté incompleto o que la página ya no exista."
 }

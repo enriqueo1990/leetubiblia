@@ -32,8 +32,9 @@ function makeConfetti() {
 // Año nuevo (lib/newYear.js): una fiesta a pantalla completa, una sola vez, para quien
 // viene con un plan del año anterior. Seguir es el botón; reiniciar, cambiar o sumar
 // están a un toque. `book`: el libro de hoy, si es uno solo. `fresh`: todavía no vio el
-// diseño nuevo, y se le cuenta acá.
-export default function NewYearScreen({ year, name, book, fresh, onKeep, onNews, onRestart, onChange, onAdd }) {
+// diseño nuevo, y se le cuenta acá. `onGoOn`: para quien dejó días sin leer, seguir es
+// retomar donde quedó (mueve el plan): con «sí» no se le vuelve a preguntar.
+export default function NewYearScreen({ year, name, book, fresh, onKeep, onGoOn = null, onNews, onRestart, onChange, onAdd }) {
   const { t } = usePreferences()
   const [confetti] = useState(makeConfetti)
   const [choosing, setChoosing] = useState(false)
@@ -42,6 +43,12 @@ export default function NewYearScreen({ year, name, book, fresh, onKeep, onNews,
   const listRef = useRef(null)
   useDialogFocus(panelRef)
   const close = () => leave(onKeep)
+  const [going, setGoing] = useState(false)
+  function goOn() {
+    if (!onGoOn) return close()
+    setGoing(true)
+    onGoOn()
+  }
   const back = () => (choosing ? setChoosing(false) : close())
   useBackClose(back)
 
@@ -136,8 +143,8 @@ export default function NewYearScreen({ year, name, book, fresh, onKeep, onNews,
           </div>
         ) : (
           <div className={`new-year-up ${fresh ? 'mt-3' : 'mt-6'}`}>
-            <button type="button" onClick={close} className="btn btn-primary">
-              {book ? t('newYear.goOnBook', { book }) : t('newYear.goOn')}
+            <button type="button" onClick={goOn} disabled={going} aria-busy={going} className="btn btn-primary">
+              {going ? t('hoy.reprogramando') : book ? t('newYear.goOnBook', { book }) : t('newYear.goOn')}
             </button>
             <button type="button" onClick={() => setChoosing(true)} className="text-action mt-1 font-semibold text-ink">
               {t('newYear.other')}

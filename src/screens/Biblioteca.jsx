@@ -17,7 +17,7 @@ import PhoneShot, { PhoneShotStyle } from './PhoneShot.jsx'
 import { InfoSprite, Ico, FaqList } from './infoParts.jsx'
 import { getMaterial } from '../lib/materials.js'
 import { materialTheme } from '../lib/materialTheme.js'
-import { artMarkup } from '../components/coverArt.js'
+import LandingCover from './LandingCover.jsx'
 
 // Landing pública /biblioteca — las «lecturas adicionales» de la app (en la app se
 // llaman Biblioteca / materiales de lectura): veintiún catecismos, confesiones, credos
@@ -35,27 +35,6 @@ import { artMarkup } from '../components/coverArt.js'
 // Prerender: se renderiza en Node (react-dom/server): nada de window/localStorage
 // al renderizar. Título, descripción y FAQ salen de bibliotecaCopy.js, la misma
 // fuente que usa el build para las meta tags y el FAQPage.
-
-// Tapa de un libro, la de BookCover.jsx dibujada en CSS (el componente de la app usa
-// usePreferences y fuentes registradas en runtime, y acá se prerenderiza): color,
-// el título arriba y el dibujo de la obra abajo.
-// Decorativa: el nombre completo va en texto debajo.
-function Cover({ slug, className = '' }) {
-  const th = materialTheme(slug)
-  return (
-    <span
-      className={`bb-cover ${className}`}
-      aria-hidden="true"
-      style={{ '--c': th.c, '--ink': th.ink, '--soft': th.soft }}
-    >
-      <svg className="bb-cover-art" viewBox="0 0 90 120" dangerouslySetInnerHTML={{ __html: artMarkup(th) }} />
-      <span className="bb-cover-in">
-        {th.kind && <span className="bb-cover-kind">{KIND_LABEL[th.kind]}</span>}
-        <span className="bb-cover-title">{th.title}</span>
-      </span>
-    </span>
-  )
-}
 
 const WHO = [
   {
@@ -102,8 +81,8 @@ const LEGEND = [
 ]
 
 const STEPS = [
-  ['Elegís un libro', 'Desde Hoy abrís la Biblioteca y tocás una portada: ves de qué trata y una muestra.'],
-  ['Lo sumás a tu estante', 'Con «Agregar a mi estante». Desde ese momento aparece en Hoy, debajo de tu lectura, en «También hoy».'],
+  ['Elegís un libro', 'Desde Hoy tocás «Sumar otra lectura» y elegís una portada: ves de qué trata y una muestra.'],
+  ['Lo sumás a tu día', 'Con «Empezar a leerlo». Desde ese momento aparece en Hoy, debajo de tu lectura, en «También hoy».'],
   ['Leés a tu ritmo', 'Una pregunta por día, varias de una vez o una pausa. Con «Marcar como leído» el marcador avanza. Sin atraso.'],
   ['Buscás los pasajes', 'Cada lectura trae sus pasajes de apoyo como referencias: los buscás en tu Biblia de papel o los abrís en tu app.'],
 ]
@@ -177,8 +156,8 @@ export default function Biblioteca() {
                 priority
                 tilt
                 width={310}
-                caption="La Biblioteca: tu estante y los libros para agregar."
-                alt="Pantalla Biblioteca de la app: «En tu estante», con las portadas del Catecismo de Heidelberg y del Catecismo Menor de Westminster y su avance, y debajo «Para agregar», con las portadas de la iglesia antigua: la Didajé, los credos y las Confesiones de Agustín."
+                caption="La Biblioteca: lo que estás leyendo y los estantes."
+                alt="Pantalla Biblioteca de la app: «Leyendo ahora», con las portadas del Catecismo de Heidelberg y del Catecismo Menor de Westminster y su avance, y debajo el estante «La iglesia antigua», con las portadas de la Didajé, los credos y las Confesiones de Agustín."
               />
             </div>
           </div>
@@ -269,8 +248,8 @@ export default function Biblioteca() {
                 Elegí por dónde <em>empezar</em>.
               </SectionTitle>
               <p className="in-lede">
-                Ninguno viene activado: agregás los que querés. Si no sabés cuál, la app sugiere empezar por el
-                Catecismo Menor de Westminster, las Lecturas matutinas o los Credos.
+                Ninguno viene activado: agregás los que querés. Si no sabés cuál, la app sugiere empezar por las
+                Lecturas matutinas, el Catecismo de Heidelberg o los Credos.
               </p>
             </div>
 
@@ -288,7 +267,7 @@ export default function Biblioteca() {
                       const book = BOOKS[slug]
                       return (
                         <li key={slug} className="bb-book">
-                          <Cover slug={slug} />
+                          <LandingCover slug={slug} kind={KIND_LABEL[materialTheme(slug).kind]} />
                           <div className="bb-book-t">
                             <h4>{getMaterial(slug).name}</h4>
                             <p className="bb-book-m">{[book.year, book.count].filter(Boolean).join(' · ')}</p>
@@ -340,7 +319,7 @@ export default function Biblioteca() {
                 shot="hoy"
                 width={310}
                 caption="Los libros de tu estante aparecen en Hoy, bajo tu lectura."
-                alt="Pantalla Hoy de la app: sobre una tapa azul, la lectura del plan Cronológico, Job 38 y 39, y debajo, en «También hoy», el Catecismo de Heidelberg y el Catecismo Menor de Westminster con la pregunta por la que va cada uno y un acceso a la Biblioteca."
+                alt="Pantalla Hoy de la app: sobre una tapa azul, la lectura del plan Cronológico, Job 38 y 39, y debajo, en «También hoy», el Catecismo de Heidelberg y el Catecismo Menor de Westminster con la pregunta que toca en cada uno."
               />
             </div>
           </div>
@@ -360,13 +339,8 @@ export default function Biblioteca() {
               <ul className="in-nolist">
                 {NOS.map(([title, desc]) => (
                   <li key={title} className="in-rv">
-                    <span className="in-no" aria-hidden="true">
-                      No
-                    </span>
-                    <div>
-                      <h3>{title}</h3>
-                      <p>{desc}</p>
-                    </div>
+                    <h3>{title}</h3>
+                    <p>{desc}</p>
                   </li>
                 ))}
               </ul>

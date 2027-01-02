@@ -19,8 +19,8 @@ const DonateFlow = lazy(() => import('./DonateFlow.jsx'))
 // primitivos de marca, íconos, header y footer globales. Las pantallas de la app
 // (demos con datos de ejemplo) viven en landingDemos.jsx. Vive
 // fuera del Gate. Concepto transversal: la app acompaña la Biblia FÍSICA, no la
-// reemplaza (product-principle-physical-bible). Un solo acento (Cielo), serif
-// Newsreader para los títulos y la sans del sistema para lo funcional.
+// reemplaza (product-principle-physical-bible). Un solo acento (Cielo) y la misma
+// letra que la app.
 // Toda landing debe montar <LandingStyle/> (clases lk-* e info-*).
 //
 // IMPORTANTE (prerender): estos componentes se renderizan en Node con react-dom/server
@@ -192,7 +192,7 @@ export function Eyebrow({ children, tone }) {
   return <p className={`lk-eyebrow ${tone ? `ht-${tone}` : ''}`}>{children}</p>
 }
 
-// Escala de títulos de las páginas públicas (E › b.1), en la «voz del libro»:
+// Escala de títulos de las páginas públicas (E › b.1), con la letra de la app:
 // SectionTitle (h2, 32 → 56 px) para cada sección y SubTitle (h3 semántico, 20 → 24 px)
 // para el detalle dentro de ella. Los hero y cierres usan `lk-display` directo en su
 // h1/h2. `className` suma lo propio del sitio (margen, ancho máximo). Énfasis: <em>.

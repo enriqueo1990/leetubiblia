@@ -914,9 +914,10 @@ function Reader({ slug }) {
           Va al FINAL del texto, no fija: se toca al terminar de leer, y mientras
           se lee no ocupa pantalla (la tab bar también se aparta al bajar). En
           una entrada corta el espaciador de arriba la deja al pie igual. Solo
-          "Elegir una frase" la fija abajo: ahí la acción se usa mientras se
-          recorre el texto. */}
-      {!finished && <div className={`${pick ? 'action-bar' : 'action-inline'} space-y-1`}>
+          "Elegir una frase" la fija abajo (la acción se usa mientras se recorre el
+          texto) y la portada la primera vez: la biografía es larga y el botón para
+          empezar quedaba dos pantallas más abajo. */}
+      {!finished && <div className={`${pick || (isIntro && (calendar || pos === 1)) ? 'action-bar' : 'action-inline'} space-y-1`}>
         {saveError === 'bottom' && saveErrorNote}
         {shareError && <InlineError message={t('materialReader.shareError')} className="pb-1" />}
         {pick ? (

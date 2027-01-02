@@ -15,6 +15,7 @@ import { CONTACT_EMAIL, MISSION_URL } from '../lib/developer.js'
 import { INFO_CSS } from './infoStyles.js'
 import { INFO_META, INFO_URL } from './infoCopy.js'
 import PhoneShot, { PhoneShotStyle } from './PhoneShot.jsx'
+import LandingCover from './LandingCover.jsx'
 import { InfoSprite, Ico, PaperBible, InstallGuide, InstallArt, FaqList } from './infoParts.jsx'
 
 // Retrato de «Quién hace» (scripts/optimize-portrait.mjs): AVIF con WebP de reserva.
@@ -40,6 +41,9 @@ const SHARE_HREF = `https://wa.me/?text=${encodeURIComponent(
   `Mirá esta app gratis para leer la Biblia cada día y acompañar a un grupo: ${INFO_URL}`
 )}`
 
+// Las tapas de la tarjeta «Materiales».
+const COVERS = ['heidelberg', 'spurgeon-matutinas', 'bunyan-peregrino']
+
 const PLANS = [
   'Marcos en 16 días',
   'Primeros pasos con Jesús',
@@ -64,7 +68,7 @@ const NOS = [
   ['No te cobramos.', 'Es gratis: sin pruebas, sin suscripción, sin letra chica.'],
   ['No castigamos.', 'Si un día no leés, no se enciende nada rojo. Mañana seguimos.'],
   ['No te comparamos.', 'Sin rankings. Entre miembros de un grupo nadie ve quién no leyó, y cada uno decide qué comparte.'],
-  ['No vendemos lo tuyo.', 'Tu diario es solo tuyo, tus oraciones son privadas hasta que las compartís, y podés borrar todo desde la app.'],
+  ['No vendemos lo tuyo.', 'Tus notas son solo tuyas, tus oraciones son privadas hasta que las compartís, y podés borrar todo desde la app.'],
 ]
 
 const LEADER_STEPS = [
@@ -130,7 +134,7 @@ export default function Info() {
               width={310}
               className="in-enter in-enter-2"
               caption="Hoy: lo que toca leer, solo en referencias."
-              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca."
+              alt="Pantalla Hoy de la app: sobre una tapa azul, el plan Cronológico en el día 14, con «Job» en letra grande, los capítulos 38 y 39 y el botón Marcar como leído; debajo, en «También hoy», dos catecismos de la Biblioteca con la pregunta que toca en cada uno."
             />
           </div>
         </section>
@@ -178,7 +182,7 @@ export default function Info() {
                 Tu constancia, <em>sin reproches</em>.
               </h2>
               <p className="in-lede">
-                Cada cuadrado pintado es un día que marcaste tu lectura. Los días sin lectura quedan en blanco: no se
+                Cada día pintado es un día que marcaste tu lectura. Los días sin lectura quedan en blanco: no se
                 ponen rojos ni te regañan, y si te atrasás, seguís desde donde quedaste.
               </p>
               <p className="in-lede">
@@ -189,8 +193,8 @@ export default function Info() {
               <PhoneShot
                 shot="progreso"
                 width={300}
-                caption="Progreso: tus días en la Palabra, tu plan y tu racha."
-                alt="Pantalla Progreso de la app: 13 días en la Palabra en números grandes, 13 de 365 días del plan Cronológico y el comienzo del calendario de las últimas cinco semanas, con 13 días de racha."
+                caption="Progreso: tus días con la Biblia, tu semana y tu plan."
+                alt="Pantalla Progreso de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados, el plan Cronológico con 13 de 365 días y la fecha en que termina, y «Tus notas»."
               />
             </div>
           </div>
@@ -217,10 +221,10 @@ export default function Info() {
                     <Ico name="book" />
                     Planes
                   </div>
-                  <h3>13 planes, uno a la vez</h3>
+                  <h3>13 planes, a tu ritmo</h3>
                   <p>
-                    Desde Marcos en 16 días hasta toda la Biblia en un año. Elegís uno y lo leés a tu ritmo, en tu
-                    Biblia.
+                    Desde Marcos en 16 días hasta toda la Biblia en un año. Elegís uno, lo leés en tu Biblia y, si
+                    querés, sumás otro.
                   </p>
                 </div>
                 <ul className="in-chips in-viz" aria-label="Algunos planes">
@@ -237,10 +241,10 @@ export default function Info() {
                 <div>
                   <div className="in-k">
                     <Ico name="chart" />
-                    Racha
+                    Progreso
                   </div>
                   <h3>Un día en blanco no es una derrota</h3>
-                  <p>Si te atrasás, te ofrece seguir desde donde quedaste. Sin avisos rojos.</p>
+                  <p>Si te atrasás, seguís desde donde quedaste. Sin avisos rojos.</p>
                 </div>
                 <div className="in-week in-viz" role="img" aria-label="Una semana de ejemplo: un solo día en blanco entre los leídos">
                   <span><i />L</span>
@@ -280,7 +284,7 @@ export default function Info() {
                 <div className="in-req in-viz">
                   <b>Por la operación de mi tío Raúl</b>
                   <div className="in-row">
-                    <span className="in-pill hs-oracion">Estoy orando</span>
+                    <span className="in-pill hs-oracion">Amén</span>
                     <span className="in-hands">
                       <i aria-hidden="true" style={{ background: '#57B795' }}>A</i>
                       <i aria-hidden="true" style={{ background: '#5B9FDF' }}>M</i>
@@ -304,9 +308,9 @@ export default function Info() {
                   </Link>
                 </div>
                 <div className="in-covers in-viz" aria-hidden="true">
-                  <div className="in-cover in-a"><small>Catecismo</small>Heidelberg</div>
-                  <div className="in-cover in-b"><small>Catecismo</small>Westminster</div>
-                  <div className="in-cover in-c"><small>Devocional</small>Spurgeon</div>
+                  {COVERS.map((slug) => (
+                    <LandingCover key={slug} slug={slug} />
+                  ))}
                 </div>
               </article>
 
@@ -359,10 +363,7 @@ export default function Info() {
                     </div>
                     <div className="in-head">
                       <b>Jóvenes</b>
-                      <span>9 de 12 leyeron esta semana</span>
-                    </div>
-                    <div className="in-bar" role="img" aria-label="9 de 12, un 75 por ciento">
-                      <i />
+                      <span>Hoy ya leyeron 9 personas</span>
                     </div>
                     <ul className="in-mini">
                       <li>
@@ -374,7 +375,7 @@ export default function Info() {
                       <li>
                         <Ico name="heart" />
                         <span>
-                          Pedidos compartidos<small>3 activos · 1 testimonio</small>
+                          Pedidos de oración<small>3 para orar juntos, uno con respuesta</small>
                         </span>
                       </li>
                     </ul>
@@ -404,11 +405,8 @@ export default function Info() {
               <ul className="in-nolist">
                 {NOS.map(([title, desc]) => (
                   <li key={title} className="in-rv">
-                    <span className="in-no" aria-hidden="true">No</span>
-                    <div>
-                      <h3>{title}</h3>
-                      <p>{desc}</p>
-                    </div>
+                    <h3>{title}</h3>
+                    <p>{desc}</p>
                   </li>
                 ))}
               </ul>
