@@ -17,6 +17,7 @@ import PhoneShot, { PhoneShotStyle } from './PhoneShot.jsx'
 import { InfoSprite, Ico, FaqList } from './infoParts.jsx'
 import { getMaterial } from '../lib/materials.js'
 import { materialTheme } from '../lib/materialTheme.js'
+import { artMarkup } from '../components/coverArt.js'
 
 // Landing pública /biblioteca — las «lecturas adicionales» de la app (en la app se
 // llaman Biblioteca / materiales de lectura): veintiún catecismos, confesiones, credos
@@ -37,7 +38,7 @@ import { materialTheme } from '../lib/materialTheme.js'
 
 // Tapa de un libro, la de BookCover.jsx dibujada en CSS (el componente de la app usa
 // usePreferences y fuentes registradas en runtime, y acá se prerenderiza): color,
-// lomo más oscuro a la izquierda, el tipo arriba y el título en la serif de la marca.
+// el título arriba y el dibujo de la obra abajo.
 // Decorativa: el nombre completo va en texto debajo.
 function Cover({ slug, className = '' }) {
   const th = materialTheme(slug)
@@ -45,9 +46,9 @@ function Cover({ slug, className = '' }) {
     <span
       className={`bb-cover ${className}`}
       aria-hidden="true"
-      style={{ '--c': th.c, '--sp': th.spine, '--ink': th.ink, '--soft': th.soft, '--acc': th.acc }}
+      style={{ '--c': th.c, '--ink': th.ink, '--soft': th.soft }}
     >
-      <span className="bb-cover-sp" />
+      <svg className="bb-cover-art" viewBox="0 0 90 120" dangerouslySetInnerHTML={{ __html: artMarkup(th) }} />
       <span className="bb-cover-in">
         {th.kind && <span className="bb-cover-kind">{KIND_LABEL[th.kind]}</span>}
         <span className="bb-cover-title">{th.title}</span>

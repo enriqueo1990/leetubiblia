@@ -1,5 +1,6 @@
-// Identidad de cada material: su color de portada (como una colección de
-// libros) y los datos que lleva la tapa (`title`: el nombre corto de la tapa,
+import { cover } from './coverHues.js'
+
+// Identidad de cada material: su tapa (tono y dibujo, ver coverHues.js) y los datos que lleva la tapa (`title`: el nombre corto de la tapa,
 // en español como el contenido; `kind`: el tipo, que se traduce; `year`).
 // Es la excepción deliberada a "un solo acento": vive en las portadas
 // (Biblioteca, Hoy), en lo que se comparte y, ya como tinta (bookAccentVars), en
@@ -15,27 +16,27 @@
 const PAPEL = { c: '#F8F7F4', ink: '#1C1C1E', soft: 'rgba(28,28,30,.62)' }
 
 const THEMES = {
-  didaje: { title: 'Didajé', c: '#5C6550', spine: '#454D3B', ink: '#F3F4EC', soft: 'rgba(243,244,236,.66)', acc: '#E6D39A', papelAcc: '#5C6550', motif: 'breadCup', year: 'Siglo I', kind: 'classic' },
-  credos: { title: 'De la iglesia antigua', c: '#4A2E4F', spine: '#37213A', ink: '#F4ECF3', soft: 'rgba(244,236,243,.62)', acc: '#E9C5A2', papelAcc: '#4A2E4F', motif: 'chiRho', year: '', kind: 'creeds' },
-  'agustin-confesiones': { title: 'Confesiones', c: '#7A5A2E', spine: '#5E4421', ink: '#FBF3E6', soft: 'rgba(251,243,230,.66)', acc: '#F1D08F', papelAcc: '#7A5A2E', motif: 'flamingHeart', byline: 'San Agustín', year: '397', kind: 'classic' },
-  'lutero-catecismo-menor': { title: 'Lutero', c: '#C9A646', spine: '#AD8C33', ink: '#2A2210', soft: 'rgba(42,34,16,.66)', acc: '#5A1F1F', papelAcc: '#8A6A1E', motif: 'lutherRose', year: '1529', kind: 'catechism' },
-  belga: { title: 'Belga', c: '#3D5567', spine: '#2D4151', ink: '#EEF2F5', soft: 'rgba(238,242,245,.64)', acc: '#EDBE8F', papelAcc: '#3D5567', motif: 'castle', year: '1561', kind: 'confession' },
-  heidelberg: { title: 'Heidelberg', c: '#1F3B2D', spine: '#152A20', ink: '#EFE9DB', soft: 'rgba(239,233,219,.64)', acc: '#C9D59E', papelAcc: '#1F3B2D', motif: 'anchor', year: '1563', kind: 'catechism' },
-  'calvino-vida-cristiana': { title: 'La vida cristiana', c: '#8A3A33', spine: '#6E2D27', ink: '#FBF0EA', soft: 'rgba(251,240,234,.66)', acc: '#F1C987', papelAcc: '#8A3A33', motif: 'offeredHeart', byline: 'Juan Calvino', year: '1559', kind: 'classic' },
-  dort: { title: 'Dort', c: '#2F2B28', spine: '#211E1C', ink: '#F2EDE6', soft: 'rgba(242,237,230,.62)', acc: '#E0B46A', papelAcc: '#2F2B28', motif: 'tulip', year: '1619', kind: 'canons' },
-  'westminster-confesion': { title: 'Westminster', c: '#2C4A7A', spine: '#203860', ink: '#EEF2F8', soft: 'rgba(238,242,248,.64)', acc: '#E6C66E', papelAcc: '#2C4A7A', motif: 'gothicArch', year: '1646', kind: 'confession' },
-  'westminster-menor': { title: 'Menor de Westminster', c: '#1B2944', spine: '#121D33', ink: '#EEF0F4', soft: 'rgba(238,240,244,.62)', acc: '#E6C66E', papelAcc: '#1B2944', motif: 'crown', year: '1647', kind: 'catechism' },
-  'westminster-mayor': { title: 'Mayor de Westminster', c: '#4A3B6B', spine: '#382C52', ink: '#F0EEF6', soft: 'rgba(240,238,246,.64)', acc: '#E6C66E', papelAcc: '#4A3B6B', motif: 'tablets', year: '1648', kind: 'catechism' },
-  'catecismo-ninos-pequenos': { title: 'Niños Pequeños', c: '#8DB6D6', spine: '#709CBF', ink: '#13233A', soft: 'rgba(19,35,58,.62)', acc: '#FFFFFF', papelAcc: '#3C6E96', motif: 'home', year: '1840', kind: 'children' },
-  'bunyan-peregrino': { title: 'El peregrino', c: '#355E73', spine: '#284A5B', ink: '#F1F6F8', soft: 'rgba(241,246,248,.66)', acc: '#F2D08F', papelAcc: '#355E73', motif: 'wicketGate', byline: 'John Bunyan', year: '1678', kind: 'classic' },
-  'bautista-1689': { title: 'Bautista de 1689', c: '#6B1E23', spine: '#511519', ink: '#F6ECDD', soft: 'rgba(246,236,221,.66)', acc: '#E2B66B', papelAcc: '#6B1E23', motif: 'waters', year: '1689', kind: 'confession' },
-  keach: { title: 'Keach', c: '#1E5560', spine: '#163F48', ink: '#EAF3F2', soft: 'rgba(234,243,242,.64)', acc: '#F0C98E', papelAcc: '#1E5560', motif: 'quill', year: '1693', kind: 'catechism' },
-  'bautista-new-hampshire': { title: 'New Hampshire', c: '#3F5A3A', spine: '#2F452B', ink: '#F1F2E8', soft: 'rgba(241,242,232,.64)', acc: '#E8C77E', papelAcc: '#3F5A3A', motif: 'mountains', year: '1833', kind: 'confession' },
-  spurgeon: { title: 'Spurgeon', c: '#8C4A2B', spine: '#6E3920', ink: '#FBEFE4', soft: 'rgba(251,239,228,.66)', acc: '#F2C58E', papelAcc: '#8C4A2B', motif: 'temple', year: '1855', kind: 'catechism' },
-  'ryle-santidad': { title: 'Santidad', c: '#7A2E45', spine: '#5E2235', ink: '#FBEFF2', soft: 'rgba(251,239,242,.66)', acc: '#F0C98E', papelAcc: '#7A2E45', motif: 'lamp', byline: 'J. C. Ryle', year: '1879', kind: 'classic' },
-  'spurgeon-matutinas': { title: 'Lecturas matutinas', c: '#C27B2E', spine: '#A3641F', ink: '#2A1907', soft: 'rgba(42,25,7,.66)', acc: '#FFF3E0', papelAcc: '#8A5317', bookAccDark: '#E3A866', motif: 'sunrise', byline: 'C. H. Spurgeon', year: '1865', kind: 'devotional' },
-  'spurgeon-vespertinas': { title: 'Lecturas vespertinas', c: '#2B3156', spine: '#1F2442', ink: '#EEF0F8', soft: 'rgba(238,240,248,.64)', acc: '#F2CB8A', papelAcc: '#2B3156', bookAccDark: '#A9B4E8', motif: 'moon', byline: 'C. H. Spurgeon', year: '1868', kind: 'devotional' },
-  'spurgeon-ninos': { title: 'Spurgeon para Niños', c: '#E58A6D', spine: '#CC7258', ink: '#2E140C', soft: 'rgba(46,20,12,.62)', acc: '#FFF4EC', papelAcc: '#A8492E', motif: 'storybook', year: '', kind: 'children' },
+  didaje: { title: 'Didajé', ...cover('coral', 'breadCup', 'sun', 'night'), year: 'Siglo I', kind: 'classic' },
+  credos: { title: 'De la iglesia antigua', ...cover('night', 'chiRho', 'sun', 'night'), year: '', kind: 'creeds' },
+  'agustin-confesiones': { title: 'Confesiones', ...cover('violet', 'flamingHeart', 'coral', 'sun'), byline: 'San Agustín', year: '397', kind: 'classic' },
+  'lutero-catecismo-menor': { title: 'Lutero', ...cover('sun', 'lutherRose', 'coral', 'night', 'white'), year: '1529', kind: 'catechism' },
+  belga: { title: 'Belga', ...cover('sky', 'castle', 'blue', 'coral', 'white'), year: '1561', kind: 'confession' },
+  heidelberg: { title: 'Heidelberg', ...cover('green', 'anchor', 'sun', 'night'), year: '1563', kind: 'catechism' },
+  'calvino-vida-cristiana': { title: 'La vida cristiana', ...cover('teal', 'offeredHeart', 'coral', 'night'), byline: 'Juan Calvino', year: '1559', kind: 'classic' },
+  dort: { title: 'Dort', ...cover('rose', 'tulip', 'coral', 'leaf', 'sun'), year: '1619', kind: 'canons' },
+  'westminster-confesion': { title: 'Westminster', ...cover('blue', 'gothicArch', 'sun', 'coral'), year: '1646', kind: 'confession' },
+  'westminster-menor': { title: 'Menor de Westminster', ...cover('night', 'crown', 'sun', 'coral'), year: '1647', kind: 'catechism' },
+  'westminster-mayor': { title: 'Mayor de Westminster', ...cover('violet', 'tablets', 'sun', 'night'), year: '1648', kind: 'catechism' },
+  'catecismo-ninos-pequenos': { title: 'Niños Pequeños', ...cover('sky', 'home', 'coral', 'night', 'white'), year: '1840', kind: 'children' },
+  'bunyan-peregrino': { title: 'El peregrino', ...cover('sky', 'path', 'sun', 'green', 'white'), byline: 'John Bunyan', year: '1678', kind: 'classic' },
+  'bautista-1689': { title: 'Bautista de 1689', ...cover('blue', 'waters', 'sky', 'night', 'white'), year: '1689', kind: 'confession' },
+  keach: { title: 'Keach', ...cover('sun', 'quill', 'coral', 'night', 'white'), year: '1693', kind: 'catechism' },
+  'bautista-new-hampshire': { title: 'New Hampshire', ...cover('green', 'mountains', 'sky', 'night', 'white'), year: '1833', kind: 'confession' },
+  spurgeon: { title: 'Spurgeon', ...cover('coral', 'temple', 'sun', 'night'), year: '1855', kind: 'catechism' },
+  'ryle-santidad': { title: 'Santidad', ...cover('violet', 'lamp', 'sun', 'night'), byline: 'J. C. Ryle', year: '1879', kind: 'classic' },
+  'spurgeon-matutinas': { title: 'Lecturas matutinas', ...cover('sun', 'sunrise', 'coral', 'night'), byline: 'C. H. Spurgeon', year: '1865', kind: 'devotional' },
+  'spurgeon-vespertinas': { title: 'Lecturas vespertinas', ...cover('night', 'moon', 'sun', 'violet', 'white'), byline: 'C. H. Spurgeon', year: '1868', kind: 'devotional' },
+  'spurgeon-ninos': { title: 'Spurgeon para Niños', ...cover('rose', 'storybook', 'sun', 'coral', 'white'), year: '', kind: 'children' },
 }
 
 // Tema neutro para lo que no es un material (una nota del día, el plan): la

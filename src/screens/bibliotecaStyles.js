@@ -9,18 +9,18 @@ export const BIBLIOTECA_CSS = `
 /* ── Tapa de un libro (BookCover de la app, en CSS) ──
    El tamaño de la letra sigue al ancho de la tapa (cqw): 160 px de ancho = los
    9 / 21 px de la tapa grande de la app. */
-.bb-cover{--cw:160px; container-type:inline-size; position:relative; display:flex; width:100%; aspect-ratio:3/4; overflow:hidden;
-  border-radius:6px 10px 10px 6px; background:var(--c); color:var(--ink);
-  box-shadow:0 1px 2px rgba(0,0,0,.12), 0 8px 18px rgba(40,25,10,.14), var(--cover-ring)}
-.bb-cover-sp{flex:none; width:9%; height:100%; background:var(--sp)}
-.bb-cover::after{content:""; position:absolute; top:0; bottom:0; left:9%; width:1.5px; background:rgba(255,255,255,.12)}
-.bb-cover-in{display:flex; flex:1; min-width:0; flex-direction:column; padding:14% 5% 11% 12%}
-.bb-cover-kind{font-weight:600; text-transform:uppercase; color:var(--acc); font-size:9px; letter-spacing:.18em; line-height:1.2}
-.bb-cover-title{margin-top:auto; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; font-weight:700; font-size:17px; line-height:1.06; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:break-word}
+.bb-cover{--cw:160px; container-type:inline-size; position:relative; display:block; width:100%; aspect-ratio:3/4; overflow:hidden;
+  border-radius:4px 10px 10px 4px; background:var(--c); color:var(--ink);
+  box-shadow:0 1px 2px rgba(18,32,47,.12), 0 8px 18px rgba(18,48,80,.12), var(--cover-ring)}
+.bb-cover-art{position:absolute; inset:0; width:100%; height:100%}
+.bb-cover-in{position:absolute; top:8%; left:9%; right:9%}
+.bb-cover-kind{display:block; margin-bottom:4%; font-weight:600; color:var(--soft); font-size:10px; line-height:1.25}
+.bb-cover-title{display:block; font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; font-weight:700; font-size:17px; line-height:1; letter-spacing:-.035em; text-wrap:balance; overflow-wrap:break-word}
 @supports (width:1cqw){
-  .bb-cover-kind{font-size:max(5.4cqw, 6.5px)}
-  .bb-cover-title{font-size:10.8cqw}
+  .bb-cover-kind{font-size:max(6.5cqw, 9px)}
+  .bb-cover-title{font-size:12.4cqw}
 }
+@container (max-width:104px){ .bb-cover-kind{display:none} }
 
 /* ── Hero: la captura de la Biblioteca ── */
 .bb-h1{max-width:13ch}

@@ -113,10 +113,9 @@ export default function Materiales() {
               const calendar = isCalendarMaterial(m.slug)
               const done = !calendar && position > total
               const progress = Math.min(1, (position - 1) / total)
-              const th = materialTheme(m.slug)
               const body = (
                 <>
-                  <BookCover slug={m.slug} meta={wide ? coverMeta(t, m.slug, th, total) : null} />
+                  <BookCover slug={m.slug} />
                   {/* Una línea por libro: la tapa ya dice qué es. La barra, solo donde
                       hay un recorrido (un devocional por fecha no lo tiene). */}
                   <p className="mt-2.5 text-body font-semibold leading-snug tabular-nums text-ink">
@@ -224,13 +223,6 @@ export default function Materiales() {
       )}
     </div>
   )
-}
-
-// "1563 · 129 preguntas": el año (si se conoce) y la cantidad, en la tapa grande.
-function coverMeta(t, slug, th, total) {
-  const unit = getMaterial(slug)?.unit ?? 'question'
-  const count = total != null ? t(`library.count.${unit}`, { count: total }) : null
-  return [th.year, count].filter(Boolean).join(' · ') || null
 }
 
 // Vista previa de un libro que no está en el estante: la tapa, los datos, de qué

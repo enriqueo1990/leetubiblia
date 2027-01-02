@@ -969,6 +969,12 @@
 }
 :root.dark .book { --book-acc: var(--book-acc-dark); }
 
+/* El tipo («Catecismo») sobre una tapa: en una angosta no se leería, así que no va. */
+.cover-kind { font-size: max(9px, 6.5cqi); }
+@container (max-width: 104px) {
+  .cover-kind { display: none; }
+}
+
 /* Texto corrido de libro: cuerpo generoso, renglones aireados.
    --reader-scale: el tamaño de lectura elegido en «Aa» (useReaderScale). */
 .book-text {
