@@ -19,7 +19,7 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
   const { t, locale } = usePreferences()
   const minutes = planMinutes[plan.slug]
   const facts =
-    meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null, planHelp(plan.slug, locale) && t('help.badge')].filter(Boolean).join(' · ')
+    meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null].filter(Boolean).join(' · ')
   const select = mode === 'select' || (mode === 'go' && active)
 
   const body = (
@@ -30,6 +30,7 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
         <span className={motive ? 'mt-1 block text-callout leading-snug text-ink' : 'block break-words text-row font-semibold leading-snug text-ink'}>{planName(t, plan)}</span>
         {!motive && plan.description && <span className="mt-0.5 block text-body leading-snug text-ink-soft">{planDescription(t, plan)}</span>}
         <span className="mt-1 block text-meta tabular-nums text-ink-soft">{facts}</span>
+        {!meta && planHelp(plan.slug, locale) && <span className="mt-0.5 block text-meta font-medium text-accent-ink">{t('help.badge')}</span>}
       </span>
       {select ? (
         <span

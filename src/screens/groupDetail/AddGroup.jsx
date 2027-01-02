@@ -237,7 +237,7 @@ export default function AddGroup({ view, setView, onFirst }) {
         <button type="button" onClick={() => setView('join')} disabled={!online} className="btn btn-primary">
           {t('grupos.joinTitle')}
         </button>
-        <button type="button" onClick={() => setView('create')} disabled={!online} className="btn btn-secondary">
+        <button type="button" onClick={() => setView('create')} disabled={!online} className="btn btn-tint">
           {t('grupos.createTitle')}
         </button>
       </div>

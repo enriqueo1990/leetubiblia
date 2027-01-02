@@ -90,6 +90,7 @@ function Waiting({ heading, rows, className = '' }) {
       <div className="day-list animate-pulse">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="day-row min-h-[64px]">
+            <span className="mr-3.5 h-11 w-11 shrink-0 rounded-inner bg-surface-alt" />
             <span className="h-4 w-1/2 rounded-full bg-surface-alt" />
           </div>
         ))}
@@ -123,7 +124,7 @@ export function TodayExtrasList({ extras, offerAdd = true, title }) {
           )}
           {error && <RetryError message={t('hoy.extrasLoadError')} onRetry={retry} />}
           {offerAdd && profile && (
-            <AddReadingRow onClick={onAdd} className={listed ? '' : 'border-b'} />
+            <AddReadingRow onClick={onAdd} aligned={rows.length > 0} className={listed ? '' : 'border-b'} />
           )}
         </div>
       )}

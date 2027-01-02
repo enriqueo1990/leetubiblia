@@ -93,7 +93,7 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
                     {numberOf(e)}
                   </span>
                   <span
-                    className="min-w-0 flex-1 truncate text-body text-ink"
+                    className="line-clamp-2 min-w-0 flex-1 text-body leading-snug text-ink"
                     style={isCurrent ? { color: 'var(--accent-ink)' } : undefined}
                   >
                     {e.question}

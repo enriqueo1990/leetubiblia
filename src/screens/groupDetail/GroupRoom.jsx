@@ -204,7 +204,7 @@ export default function GroupRoom({ id, only = false }) {
   }, [loadReaders])
 
   // «¿Compartís cuando leés?» se abre al tocar «Ver quiénes ya leyeron»; nunca sola.
-  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadReaders })
+  const { ask: askShare, sheet: shareSheet } = useShareReading({ groupId: id, isOwner, onShared: loadReaders })
 
   // Optimista PERO honesto (canon): si el guardado falla, se revierte y se avisa.
   // Idempotente en el servidor, igual que en Hoy.

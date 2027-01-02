@@ -180,7 +180,7 @@ export default function Lideres() {
         title="Lo que hace cada uno"
         steps={[
           [
-            'Abre el link y crea su cuenta',
+            'Abre el enlace y crea su cuenta',
             'Solo pone su correo: le llega un código para entrar. Sin contraseñas.',
           ],
           [
@@ -203,7 +203,7 @@ export default function Lideres() {
         ]}
       >
         <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
-          Tip: mandá estos cuatro pasos al chat junto con el link de invitación.
+          Un consejo: mandá estos cuatro pasos al chat junto con el enlace de invitación.
         </p>
       </Steps>
 
@@ -291,7 +291,7 @@ export default function Lideres() {
             Empezá hoy con tu grupo
           </h2>
           <p className="lk-lede mx-auto mt-4 max-w-[440px]">
-            Creá el grupo, elegí el plan y mandá el link. El resto lo van caminando juntos.
+            Creá el grupo, elegí el plan y mandá el enlace. El resto lo van caminando juntos.
           </p>
           <div className="mx-auto mt-8 max-w-[300px]">
             <AppLink page="lideres" where="cierre" className="lk-btn lk-btn-primary w-full">

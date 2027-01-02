@@ -74,7 +74,7 @@ const NOS = [
 const LEADER_STEPS = [
   ['Creá el grupo', 'Le ponés un nombre y listo.'],
   ['Elegí el plan', 'Uno de los 13, el mismo para todos.'],
-  ['Mandá el link', 'Cada quien se suma desde el link o con el código.'],
+  ['Mandá el enlace', 'Cada quien se suma desde el enlace o con el código.'],
 ]
 
 export default function Info() {

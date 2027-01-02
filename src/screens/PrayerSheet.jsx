@@ -1,3 +1,4 @@
+import { groupTone } from '../lib/groupTone.js'
 import { useEffect, useRef, useState } from 'react'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -24,9 +25,9 @@ function FieldLabel({ children, optional, htmlFor }) {
   const { t } = usePreferences()
   const Tag = htmlFor ? 'label' : 'p'
   return (
-    <Tag htmlFor={htmlFor} className="mb-1.5 mt-4 block eyebrow text-ink-soft">
+    <Tag htmlFor={htmlFor} className="mb-2 mt-5 block text-meta font-semibold text-ink">
       {children}
-      {optional && <span className="font-normal lowercase"> ({t('common.optional')})</span>}
+      {optional && <span className="font-normal text-ink-soft"> ({t('common.optional')})</span>}
     </Tag>
   )
 }
@@ -259,6 +260,7 @@ export default function PrayerSheet({
 
   return (
     <Sheet
+      tone={needsGroup ? groupTone(groupId) : ''}
       title={editing ? t('prayerSheet.editTitle') : t('prayerSheet.newTitle')}
       onCancel={handleClosed}
       closeRef={closeRef}
@@ -328,12 +330,7 @@ export default function PrayerSheet({
                   className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2.5 text-left"
                 >
                   <span className={`min-w-0 break-words text-row leading-snug text-ink ${on ? 'font-semibold' : ''}`}>{g.name}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent-action' : 'border-control-border'}`}
-                  >
-                    {on && <span className="h-3 w-3 rounded-full bg-accent-action" />}
-                  </span>
+                  <span aria-hidden="true" className="radio-dot" data-on={on || undefined} />
                 </button>
               )
             })}
@@ -369,7 +366,7 @@ export default function PrayerSheet({
                     {c.depth ? <span aria-hidden="true" className="text-ink-soft">↳ </span> : null}
                     {c.name}
                   </span>
-                  {categoryId === c.id && <span className="text-accent-ink">✓</span>}
+                  <span aria-hidden="true" className="radio-dot" data-on={categoryId === c.id || undefined} />
                 </button>
               ))}
             </div>

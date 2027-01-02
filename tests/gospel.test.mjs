@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GOSPEL_END, GOSPEL_STEPS } from '../src/data/gospel.js'
+import { GOSPEL_END, GOSPEL_INTRO, GOSPEL_STEPS } from '../src/data/gospel.js'
+import { GOSPEL_ART } from '../src/components/gospelArt.js'
 import { HUES } from '../src/lib/coverHues.js'
 import { youVersionUrl } from '../src/lib/bible.js'
 
@@ -14,6 +15,11 @@ test('«¿Quién es Jesús?»: cinco partes y cada enlace abre el pasaje que nom
   }
 })
 
-test('«¿Quién es Jesús?»: el color de cada parte existe y lleva letra blanca', () => {
-  for (const { hue } of GOSPEL_STEPS) assert.equal(HUES[hue]?.ink, '#FFFFFF')
+test('«¿Quién es Jesús?»: cada pantalla tiene su dibujo, y su color lleva letra blanca', () => {
+  const pages = [GOSPEL_INTRO, ...GOSPEL_STEPS, GOSPEL_END]
+  for (const { hue, art } of pages) {
+    assert.equal(HUES[hue]?.ink, '#FFFFFF')
+    assert.match(GOSPEL_ART[art](), /^<(path|circle|g)/)
+  }
+  assert.equal(new Set(pages.map((p) => p.art)).size, pages.length)
 })

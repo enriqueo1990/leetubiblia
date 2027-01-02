@@ -207,6 +207,7 @@ export default function PrayerDetail() {
   // El detalle aparece en lugar de su esqueleto (no hay caché: siempre lo hubo).
   const contentIn = useContentIn(!!data)
   const [error, setError] = useState(null)
+  const [gone, setGone] = useState(false)
   const [editing, setEditing] = useState(false)
   const [groups, setGroups] = useState([])
   const [categories, setCategories] = useState([])
@@ -232,7 +233,9 @@ export default function PrayerDetail() {
       const p = await getPrayerDetail(Number(id), user?.id)
       // Si vengo de tocar «Orar» en la sala y todavía se está guardando, acá también se ve.
       setData(keepMyTaps([p], { user_id: user?.id, display_name: t('common.you') }, since)[0])
-    } catch {
+    } catch (e) {
+      // PGRST116: la consulta anduvo y el pedido no está (borrado, o ya no se comparte).
+      setGone(e?.code === 'PGRST116')
       setError(t('prayerDetail.loadError'))
     }
   }, [id, user, t])
@@ -272,7 +275,7 @@ export default function PrayerDetail() {
     return (
       <div className="pt-2">
         <BackLink to="/oracion" label={t('nav.oracion')} />
-        <RetryError message={error} onRetry={load} />
+        {gone ? <p role="alert" className="mt-6 text-row leading-snug text-ink">{t('prayerDetail.gone')}</p> : <RetryError message={error} onRetry={load} />}
       </div>
     )
   }
@@ -484,15 +487,6 @@ export default function PrayerDetail() {
               <div className="mt-3 flex gap-2.5 lg:max-w-[320px]">
                 <button
                   type="button"
-                  onClick={saveUpdate}
-                  disabled={!updateBody.trim() || savingUpdate || !online}
-                  aria-busy={savingUpdate}
-                  className="btn btn-primary flex-1"
-                >
-                  {savingUpdate ? t('common.saving') : t('common.save')}
-                </button>
-                <button
-                  type="button"
                   onClick={() => {
                     setAdding(false)
                     setUpdateBody('')
@@ -502,10 +496,19 @@ export default function PrayerDetail() {
                 >
                   {t('common.cancel')}
                 </button>
+                <button
+                  type="button"
+                  onClick={saveUpdate}
+                  disabled={!updateBody.trim() || savingUpdate || !online}
+                  aria-busy={savingUpdate}
+                  className="btn btn-primary flex-1"
+                >
+                  {savingUpdate ? t('common.saving') : t('common.save')}
+                </button>
               </div>
             </div>
           )}
-          <ul className="divide-y divide-hairline border-b border-hairline">
+          <ul className={`divide-y divide-hairline ${updates.length > 0 ? 'border-b border-hairline' : ''}`}>
             {updates.map((u) => (
               <li key={u.id} className="flex items-start gap-3 py-3.5">
                 <span className="w-[4.25rem] shrink-0 pt-px text-body text-ink-soft">{fmtD(u.created_at)}</span>

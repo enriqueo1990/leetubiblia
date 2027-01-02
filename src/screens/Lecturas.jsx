@@ -15,6 +15,7 @@ import { showNotice } from '../lib/notice.js'
 import { swipeHintNeeded } from '../lib/swipeHint.js'
 import { useLeaveReading } from '../hooks/useLeaveReading.js'
 import BookCover from '../components/BookCover.jsx'
+import IconTile from '../components/IconTile.jsx'
 import PlanCover from '../components/PlanCover.jsx'
 import PlanProgress from '../components/PlanProgress.jsx'
 import ProgressLine from '../components/ProgressLine.jsx'
@@ -30,14 +31,6 @@ import SwipeRow from '../components/SwipeRow.jsx'
 // aparte: los planes (/planes), la Biblioteca y «Tu recorrido», cada uno en su página. Lo que
 // se está leyendo se deja deslizando la fila: conserva su lugar y pasa a «Para retomar», de
 // donde también se puede quitar.
-function Tile({ icon: Glyph }) {
-  return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-inner bg-accent-tint text-accent-ink" aria-hidden="true">
-      <Glyph size={22} />
-    </span>
-  )
-}
-
 export default function Lecturas() {
   const { user, profile } = useAuth()
   const { t, locale } = usePreferences()
@@ -241,11 +234,11 @@ export default function Lecturas() {
       <section className="mt-9">
         <SectionLabel className="mb-0">{t('lecturas.explore')}</SectionLabel>
         <div className={`${ROWS} desk-rows`}>
-          <RoomRow to="/planes" state={state} onClick={keepPlace} lead={<Tile icon={CalendarIcon} />} title={t('lecturas.choosePlan')} sub={t(reading ? 'lecturas.choosePlanHelp' : 'lecturas.noPlan')} />
-          <RoomRow to="/materiales" state={state} onClick={keepPlace} lead={<Tile icon={BooksIcon} />} title={t('nav.materiales')} sub={t('lecturas.libraryHelp')} />
-          <RoomRow to="/progreso" state={state} onClick={keepPlace} lead={<Tile icon={ChartIcon} />} title={t('nav.progreso')} sub={t('lecturas.journeyHelp')} />
+          <RoomRow to="/planes" state={state} onClick={keepPlace} lead={<IconTile icon={CalendarIcon} />} title={t('lecturas.choosePlan')} sub={t(reading ? 'lecturas.choosePlanHelp' : 'lecturas.noPlan')} />
+          <RoomRow to="/materiales" state={state} onClick={keepPlace} lead={<IconTile icon={BooksIcon} />} title={t('nav.materiales')} sub={t('lecturas.libraryHelp')} />
+          <RoomRow to="/progreso" state={state} onClick={keepPlace} lead={<IconTile icon={ChartIcon} />} title={t('nav.progreso')} sub={t('lecturas.journeyHelp')} />
           {String(locale).startsWith('es') && (
-            <RoomRow to="/quien-es-jesus" state={state} onClick={keepPlace} lead={<Tile icon={CrossIcon} />} title={t('gospel.title')} sub={t('lecturas.gospelHelp')} />
+            <RoomRow to="/quien-es-jesus" state={state} onClick={keepPlace} lead={<IconTile icon={CrossIcon} />} title={t('gospel.title')} sub={t('lecturas.gospelHelp')} />
           )}
         </div>
       </section>

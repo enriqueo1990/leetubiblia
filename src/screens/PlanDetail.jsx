@@ -513,12 +513,12 @@ export default function PlanDetail() {
       {plan && !(isActive && !r.planFinished && r.completed.has(r.displayDay)) && (
         <button
           type="button"
-          onClick={() => (again ? askRestart() : isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
+          onClick={() => (again ? askRestart() : isActive && r.planFinished ? navigate('/planes', { state: from }) : isSecond ? navigate(`/planes/${planId}/lectura`) : onActivateClick())}
           disabled={saving || checking}
           aria-busy={saving || checking}
           className={`btn btn-start mt-6 ${isActive && r.planFinished ? 'btn-tint' : 'btn-primary'}`}
         >
-          {again ? t('planes.readAgain') : isActive ? (r.planFinished || r.displayDay == null ? t('planes.goToday') : t('planes.readDay', { day: r.displayDay })) : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
+          {again ? t('planes.readAgain') : isActive ? (r.planFinished ? t('hoy.chooseAnotherPlan') : r.displayDay == null ? t('planes.goToday') : t('planes.readDay', { day: r.displayDay })) : isSecond ? t(nextDay || !readCount ? 'planes.readDay' : 'planes.openReading', { day: nextDay ?? 1 }) : saving
             ? t('planes.activating')
             : nextDay && pickedDay == null
               ? t('planes.resumeAt', { day: nextDay })
@@ -598,7 +598,7 @@ export default function PlanDetail() {
           ) : null
         }
       >
-        {t(missing ? 'planes.missingDays' : collapsed && !place ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
+        {t(missing ? 'planes.missingDays' : collapsed && !place && !(isActive && r.planFinished) ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
       </SectionLabel>
       {days && (isActive || isSecond) && (
         <p className="mb-1 text-body leading-snug text-ink-soft">{t('planes.tapDay')}</p>
@@ -672,14 +672,14 @@ export default function PlanDetail() {
 
       </div>
 
-      {plan && (isActive || isSecond) && (
+      {plan && (isSecond || (isActive && (!r.planFinished || (canPair && !secondId)))) && (
         <section className="mt-9">
           <SectionLabel className="mb-0">{t('planes.changeSomething')}</SectionLabel>
           <div className={ROWS}>
             {isActive && !r.planFinished && r.displayDay != null && (
               <RoomRow title={t('planes.otherDay')} sub={t('planes.otherDayHelp')} onClick={() => setDayOpen(true)} />
             )}
-            {isActive && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/planes" state={from} />}
+            {isActive && !r.planFinished && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/planes" state={from} />}
             {isActive && canPair && !secondId && (
               <RoomRow title={t('addReading.title')} sub={t('planes.addAnotherHelp')} onClick={() => setAdding(true)} />
             )}

@@ -546,12 +546,16 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
 .on-cover .btn-primary { background: #FFFFFF; color: var(--cover); }
 .on-cover .btn-secondary { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.6); }
 .cover-cell { background: rgba(255, 255, 255, 0.14); }
-/* «¿Quién es Jesús?»: cada parte en su color; de noche, el mismo con menos luz. */
-.gospel-part { --cover: var(--hue); }
+/* «¿Quién es Jesús?»: cada pantalla en su color. El cielo del dibujo es el tono de la tapa y
+   el texto va sobre el suelo, el mismo tono más hondo. De noche, con menos luz. */
+.gospel { --cover: var(--ground); --top: var(--sky); }
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) .gospel-part { --cover: color-mix(in srgb, var(--hue) 68%, #0B1119); }
+  :root:not(.light) .gospel { --cover: color-mix(in srgb, var(--ground) 72%, #0B1119); --top: color-mix(in srgb, var(--sky) 78%, #0B1119); }
 }
-:root.dark .gospel-part { --cover: color-mix(in srgb, var(--hue) 68%, #0B1119); }
+:root.dark .gospel { --cover: color-mix(in srgb, var(--ground) 72%, #0B1119); --top: color-mix(in srgb, var(--sky) 78%, #0B1119); }
+/* El sol, la estrella o el moño suben a su lugar al entrar. */
+.gospel-rise { animation: gospel-rise 1100ms var(--ease-out) backwards; }
+@keyframes gospel-rise { from { transform: translateY(34px); } }
 .today-cover {
   position: absolute;
   inset: -320px calc(50% - 50vw) 0; /* de borde a borde, también en una ventana más ancha que la columna */
@@ -665,7 +669,7 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
   .day-title:focus { outline: none; } /* recibe el foco al marcar; no es un control */
   /* El círculo de una opción (ChoiceList). */
   .radio-dot { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--control-border); border-radius: 50%; cursor: pointer; }
-  .radio-dot:checked { border: 7px solid var(--accent-action); }
+  .radio-dot:checked, .radio-dot[data-on] { border: 7px solid var(--accent-action); }
   .day-list { margin-inline: -12px; }
   .day-row { position: relative; display: flex; width: 100%; align-items: center; padding-inline: 12px; border-radius: 14px; }
   .day-row + .day-row::before,
@@ -917,7 +921,7 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
   .btn-primary:disabled {
     background-color: var(--surface-alt);
     color: var(--text-soft);
-    border: 1px solid var(--control-border);
+    border: 1px solid transparent;
     opacity: 1 !important;
   }
   /* Trabajando (guardando, enviando): sigue viéndose como botón primario, un
@@ -1158,8 +1162,9 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
   line-height: 1.6;
   color: var(--text-primary);
   text-wrap: pretty;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  /* Sin guiones de corte: en un renglón angosto parten media página («pa-cientes»). */
+  hyphens: manual;
+  -webkit-hyphens: manual;
 }
 /* Un salto simple dentro de un párrafo es intencional: versos, el Padrenuestro,
    las listas del Catecismo Mayor. */

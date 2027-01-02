@@ -4,10 +4,10 @@
 // con `className` ("mt-9"); el de abajo es mb-2 salvo que se pase otro (mb-*).
 //
 //   action   botón o enlace a la derecha del título ("Editar")
-//   as       otra etiqueta: el rótulo chico en mayúsculas, para las opciones de una hoja
+//   as       otra etiqueta: el rótulo chico, para las opciones de una hoja (igual que el de un campo)
 export default function SectionLabel({ children, action = null, as: Tag = 'h2', className = '', ...props }) {
   const margin = /(^|\s)mb-/.test(className) ? '' : 'mb-2'
-  const look = Tag === 'h2' ? 'text-[1.375rem] font-bold leading-snug tracking-[-0.02em] text-ink' : 'eyebrow text-ink-soft'
+  const look = Tag === 'h2' ? 'text-[1.375rem] font-bold leading-snug tracking-[-0.02em] text-ink' : 'text-meta font-semibold text-ink'
   const label = (
     <Tag className={`${look} ${action ? '' : `${margin} ${className}`}`} {...props}>
       {children}

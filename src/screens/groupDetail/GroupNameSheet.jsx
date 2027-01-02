@@ -3,6 +3,7 @@ import { usePreferences } from '../../lib/preferences.jsx'
 import InlineError from '../../components/InlineError.jsx'
 import Sheet, { useSheetCloseRef } from '../../components/Sheet.jsx'
 import { inputStyleOnCard } from '../../components/formStyles.js'
+import { groupTone } from '../../lib/groupTone.js'
 import { renameGroup } from '../../lib/db.js'
 
 export default function GroupNameSheet({ group, onClose, onSaved }) {
@@ -31,6 +32,7 @@ export default function GroupNameSheet({ group, onClose, onSaved }) {
 
   return (
     <Sheet
+      tone={groupTone(group.id)}
       title={t('groupDetail.editNameAria')}
       onCancel={onClose}
       closeRef={closeRef}

@@ -7,7 +7,8 @@ import { useAuth } from '../lib/auth.jsx'
 import { lastPending } from '../lib/pendingToday.js'
 import { passageUrl } from '../lib/bible.js'
 import { bookLabel } from '../i18n/books.js'
-import { CameraIcon, CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
+import { CalendarIcon, CameraIcon, CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
+import IconTile from './IconTile.jsx'
 import AddReadingRow from './AddReadingRow.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
@@ -323,7 +324,8 @@ export function KeepReading({ next = null, onAdd }) {
       <h2 id="seguir" className="day-title min-h-11">{t('hoy.keep.title')}</h2>
       {next && (
         <div className="day-list">
-          <button type="button" onClick={next.onClick} className="day-row min-h-[64px] justify-between gap-4 py-2.5 text-left">
+          <button type="button" onClick={next.onClick} className="day-row min-h-[64px] gap-3.5 py-2.5 text-left">
+            <IconTile icon={CalendarIcon} />
             <span className="min-w-0 flex-1">
               <span className="block text-[1.125rem] font-bold leading-snug tracking-[-0.01em] text-ink">{t('hoy.readNextDay')}</span>
               {next.passage && <span className="mt-0.5 line-clamp-2 text-body leading-snug tabular-nums text-ink-soft">{next.passage}</span>}
@@ -332,7 +334,7 @@ export function KeepReading({ next = null, onAdd }) {
           </button>
         </div>
       )}
-      {onAdd && <AddReadingRow onClick={onAdd} className={next ? '' : 'border-b'} />}
+      {onAdd && <AddReadingRow onClick={onAdd} aligned={Boolean(next)} className={next ? '' : 'border-b'} />}
     </section>
   )
 }

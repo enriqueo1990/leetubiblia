@@ -25,13 +25,13 @@ import { ribbonPlaces } from '../lib/biblePlace.js'
 import { groupPassages, passageSummary } from '../lib/passageGroups.js'
 import { dayPeriod, firstName } from '../lib/dayLight.js'
 import { planName } from '../lib/planLabels.js'
-import { shareCompletion } from '../lib/shareImage.js'
+import { completionDates, shareCompletion } from '../lib/shareImage.js'
 import { recordFunnel } from '../lib/diag.js'
 import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { BookIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import { ClosedCover, KeepReading, NoteQuestion, NoteSpot, PrayInvite, WeekSoFar } from '../components/DayClosed.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
@@ -58,7 +58,7 @@ import { isNewYearPreview, isNewYearSeason, readNewYearAnswer, saveNewYearAnswer
 import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
-import StatTile from '../components/StatTile.jsx'
+import PlanCover from '../components/PlanCover.jsx'
 import { useTimedNotice, useContentIn, useMorph } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
@@ -376,9 +376,7 @@ export default function Hoy() {
   const maxStreak = longestStreak(r.readDates)
   const startedOn = profile?.plan_start_date ?? null
   const completedOn = [...r.readDates].sort().at(-1) ?? todayLocalISO()
-  const fmtShort = (iso) =>
-    fmtISODate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
-  const dateRange = startedOn ? `${fmtShort(startedOn)} — ${fmtShort(completedOn)}` : fmtShort(completedOn)
+  const dateRange = completionDates(t, locale, startedOn, completedOn)
 
   // Al ver el festejo, guardar el logro una vez (idempotente por día en la DB).
   useEffect(() => {
@@ -441,7 +439,6 @@ export default function Hoy() {
       const res = await shareCompletion({
         planName: planName(t, r.plan),
         daysRead: r.completedCount,
-        longestStreak: maxStreak,
         startedOn,
         completedOn,
         t,
@@ -946,35 +943,18 @@ export default function Hoy() {
       <div className={`flex flex-1 flex-col ${onCover ? 'today-split' : 'desk-solo'}`}>
       {r.planFinished ? (
         <div className="mt-8">
-          <div className="card overflow-hidden p-0">
-            {/* Cabecera cálida tipo certificado */}
-            <div
-              className="px-6 pb-6 pt-8 text-center bg-accent-tint"
-            >
-              <div
-                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface text-accent-ink"
-              >
-                <CheckIcon size={32} strokeWidth={2.4} />
-              </div>
-              <p
-                className="mt-4 eyebrow text-accent-ink"
-              >
-                {t('hoy.planCompleted')}
+          {/* La misma cabecera del plan en Lecturas: su tapa y lo que pasó. */}
+          <div className="flex items-center gap-5">
+            <PlanCover plan={r.plan} className="w-[112px]" />
+            <div className="min-w-0 flex-1">
+              <p className="text-row text-ink-soft">{t('hoy.finishedReading')}</p>
+              <h2 className="mt-1 break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{planName(t, r.plan)}</h2>
+              <p className="mt-2 text-row text-ink-soft">
+                {r.completedCount} {t('hoy.daysRead', { count: r.completedCount })}
               </p>
-              <p className="mt-1.5 text-body text-ink-soft">{t('hoy.finishedReading')}</p>
-              <h2 className="mt-1 text-detail font-bold leading-tight text-ink">{planName(t, r.plan)}</h2>
             </div>
-            {/* Stats ajustados al plan real */}
-            <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline">
-              <StatTile bare center className="py-5" value={r.completedCount} label={t('hoy.daysRead', { count: r.completedCount })} />
-              <StatTile bare center className="py-5" value={maxStreak} label={t('hoy.maxStreak', { count: maxStreak })} />
-            </div>
-            {dateRange && (
-              <p className="border-t border-hairline py-3 text-center text-label text-ink-soft">
-                {dateRange}
-              </p>
-            )}
           </div>
+          {dateRange && <p className="mt-4 text-callout leading-snug text-ink-soft">{dateRange}</p>}
 
           <PlanEnd slug={r.plan?.slug} from={{ to: '/', label: t('nav.hoy') }} className="mt-6" />
 
@@ -982,22 +962,22 @@ export default function Hoy() {
           <div className="mt-5 space-y-3">
             <button
               type="button"
-              onClick={handleShare}
-              disabled={sharing}
-              aria-busy={sharing}
-              className="btn btn-primary flex items-center justify-center gap-2"
+              onClick={() => navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })}
+              className="btn btn-primary"
             >
-              <ShareIcon size={18} /> {sharing ? t('hoy.generatingImage') : t('hoy.shareAchievement')}
-            </button>
-            <button type="button" onClick={() => setConfirmRenew(true)} className="btn btn-secondary">
-              {t('hoy.readPlanAgain')}
+              {t('hoy.chooseAnotherPlan')}
             </button>
             <button
               type="button"
-              onClick={() => navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })}
-              className="text-action text-accent-ink"
+              onClick={handleShare}
+              disabled={sharing}
+              aria-busy={sharing}
+              className="btn btn-tint flex items-center justify-center gap-2"
             >
-              {t('hoy.chooseAnotherPlan')}
+              <ShareIcon size={18} /> {sharing ? t('hoy.generatingImage') : t('hoy.shareAchievement')}
+            </button>
+            <button type="button" onClick={() => setConfirmRenew(true)} className="text-action text-accent-ink">
+              {t('hoy.readPlanAgain')}
             </button>
           </div>
           {shareNote === 'downloaded' && (
@@ -1160,10 +1140,9 @@ export default function Hoy() {
                     <button
                       type="button"
                       onClick={markShownDay}
-                      aria-label={t('hoy.markRead')}
                       className="btn btn-secondary min-h-[52px] w-auto grow whitespace-nowrap px-1.5 py-[11px] text-callout font-semibold text-ink lg:min-h-11 lg:grow-0 lg:px-5"
                     >
-                      {t('hoy.markShort')}
+                      {t('hoy.markRead')}
                     </button>
                   </div>
                 ) : (

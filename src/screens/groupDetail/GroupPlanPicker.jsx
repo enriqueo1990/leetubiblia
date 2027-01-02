@@ -1,3 +1,4 @@
+import { groupTone } from '../../lib/groupTone.js'
 import { useState } from 'react'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { useSheetCloseRef } from '../../components/Sheet.jsx'
@@ -41,6 +42,7 @@ export default function GroupPlanPicker({ group, ways = false, onSaved, onClose 
   return (
     <>
       <GroupPlanSheet
+        tone={groupTone(group.id)}
         ways={ways}
         currentPlanId={group.plan_id ?? null}
         startDate={group.plan_start_date ?? null}

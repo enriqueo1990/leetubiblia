@@ -58,7 +58,7 @@ export default function GroupReaders({ readers, me, total, iShare, onAskShare, j
                     <CheckIcon size={13} strokeWidth={3.2} draw={p.user_id === 'me' && justRead} />
                   </span>
                 </span>
-                <span className="w-full truncate px-1 text-center text-meta text-ink">{name}</span>
+                <span className="w-full truncate text-center text-meta text-ink">{name}</span>
               </li>
             )
           })}

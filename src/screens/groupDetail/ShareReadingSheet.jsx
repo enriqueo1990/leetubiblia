@@ -11,7 +11,7 @@ import { BookIcon } from '../../components/icons.jsx'
 //
 // `onShare()` guarda y devuelve true si quedó; entonces la hoja se va con su
 // salida y después llama a `onClose` (no a onLater: no es un «más tarde»).
-export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }) {
+export default function ShareReadingSheet({ tone = '', isOwner, onShare, onLater, onClose }) {
   const { t } = usePreferences()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
@@ -31,6 +31,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }
 
   return (
     <Sheet
+      tone={tone}
       title={t('groupDetail.shareAsk.when')}
       onCancel={onLater}
       closeRef={closeRef}

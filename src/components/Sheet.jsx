@@ -80,7 +80,7 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 // `locked`: se está guardando; ✕, velo, Escape, «atrás» y deslizar no hacen nada
 // (ofrecer «Descartar» sería mentira: puede guardarse igual). Quien lo pasa tiene que
 // soltarlo si la red no responde.
-export default function Sheet({ title, onCancel, action, children, footer, dirty = false, locked = false, plain = false, closeRef }) {
+export default function Sheet({ title, onCancel, action, children, footer, dirty = false, locked = false, plain = false, tone = '', closeRef }) {
   const { t } = usePreferences()
   const panelRef = useRef(null)
   // El foco previo se captura en el primer render (antes de que React aplique un
@@ -295,7 +295,7 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className={`relative flex max-h-full w-full max-w-content flex-col rounded-container bg-app ${
+          className={`${tone} relative flex max-h-full w-full max-w-content flex-col rounded-container bg-app ${
             closing ? 'sheet-out' : 'sheet-in pointer-events-auto'
           }`}
           style={{ boxShadow: 'var(--shadow-overlay)' }}

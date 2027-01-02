@@ -16,7 +16,7 @@ import WayRow from './WayRow.jsx'
 // y solo falta cuál.
 // Guardar vive en el dueño (puede pedir confirmación antes): `closeRef` (de
 // useSheetCloseRef, en el dueño) le deja cerrar la hoja con su salida.
-export default function GroupPlanSheet({ ways = false, currentPlanId, startDate = null, saving, error, onSet, onCancel, closeRef }) {
+export default function GroupPlanSheet({ ways = false, currentPlanId, startDate = null, saving, error, onSet, onCancel, closeRef, tone = '' }) {
   const { t } = usePreferences()
   const [plans, setPlans] = useState(null) // null = cargando
   const [loadError, setLoadError] = useState(false)
@@ -42,6 +42,7 @@ export default function GroupPlanSheet({ ways = false, currentPlanId, startDate 
 
   return (
     <Sheet
+      tone={tone}
       title={t(ways ? 'groupDetail.howQuestion' : 'groupDetail.pickPlan')}
       onCancel={onCancel}
       closeRef={closeRef}

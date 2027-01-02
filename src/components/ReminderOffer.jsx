@@ -4,6 +4,7 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { inputStyleOnCard } from './formStyles.js'
 import { subscribeToPush } from '../lib/push.js'
 import { dismissReminderOffer } from '../lib/reminderOffer.js'
+import IconTile from './IconTile.jsx'
 import { BellIcon, RowChevron, XIcon } from './icons.jsx'
 
 // Oferta del recordatorio diario en Hoy, justo después de marcar una lectura.
@@ -87,10 +88,8 @@ export default function ReminderOffer({ onStart, onClose }) {
   if (!open) {
     return (
       <div className="mt-6 flex items-center border-t border-hairline">
-        <button type="button" onClick={() => setOpen(true)} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 text-left">
-          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink">
-            <BellIcon size={18} />
-          </span>
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3.5 py-2.5 text-left">
+          <IconTile icon={BellIcon} />
           <span className="min-w-0 flex-1 text-row font-semibold leading-[1.3] text-ink">{t('reminderOffer.title', { time: time.replace(/^0/, '') })}</span>
           <RowChevron />
         </button>
@@ -104,12 +103,7 @@ export default function ReminderOffer({ onStart, onClose }) {
   return (
     <section className="card mt-6 p-4" aria-labelledby="reminder-offer-title">
       <div className="flex items-start gap-3">
-        <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-ink"
-          aria-hidden="true"
-        >
-          <BellIcon size={20} />
-        </div>
+        <IconTile icon={BellIcon} />
         <div className="min-w-0 flex-1">
           <h2 id="reminder-offer-title" className="text-row font-semibold text-ink">
             {t('reminderOffer.title', { time })}
@@ -140,7 +134,7 @@ export default function ReminderOffer({ onStart, onClose }) {
 
       <button
         type="button"
-        className="btn btn-secondary mt-4 text-accent-ink border-accent-ink"
+        className="btn btn-tint mt-4"
         onClick={activate}
         disabled={busy}
         // Secundario: la barra de acción de Hoy ya tiene el botón principal.

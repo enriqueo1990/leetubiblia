@@ -31,7 +31,7 @@ function GroupBlock({ group, news }) {
   const lines = [
     day?.refs?.length > 0 && t(day.read ? 'grupos.youRead' : 'grupos.readingToday', { passage: passageSummary(day.refs, locale) }),
     readers.length > 0 &&
-      t(day?.read ? 'grupos.alsoRead' : 'grupos.alreadyRead', {
+      t(day?.read ? 'grupos.alsoRead' : day?.refs?.length > 0 ? 'grupos.alreadyReadShort' : 'grupos.alreadyRead', {
         names: nameList(readers.map((n) => n.trim().split(/\s+/)[0]), locale, (n) => t('grupos.moreNames', { count: n })),
         count: readers.length,
       }),
@@ -43,20 +43,17 @@ function GroupBlock({ group, news }) {
     <Link
       to={`/grupos/${group.id}`}
       state={{ from: { to: '/grupos', label: t('nav.grupos') } }}
-      className={`${groupTone(group.id)} row-main flex flex-col gap-3.5 rounded-[28px] bg-accent-tint px-6 py-6 text-accent-ink`}
+      className={`${groupTone(group.id)} row-main block rounded-[22px] bg-accent-tint px-[18px] py-3 text-accent-ink`}
     >
-      <Avatars people={group.faces} count={group.member_count} size={46} solid surface="var(--accent-tint)" />
-      {/* El nombre distingue un grupo de otro: entero, aunque sea largo. */}
-      <h2 className="line-clamp-4 break-words text-[2rem] font-bold leading-[1.06] tracking-[-0.03em]">{group.name}</h2>
-      {lines.length > 0 && (
-        <span className="block text-row leading-snug">
-          {lines.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </span>
-      )}
+      <div className="flex items-start justify-between gap-3">
+        {/* El nombre distingue un grupo de otro: entero, aunque sea largo. */}
+        <h2 className="line-clamp-4 min-w-0 break-words text-section font-bold leading-[1.15] tracking-[-0.02em]">{group.name}</h2>
+        <div className="-my-0.5 shrink-0">
+          <Avatars people={group.faces} count={group.member_count} size={28} solid surface="var(--accent-tint)" />
+        </div>
+      </div>
+      {/* Las frases seguidas, no una por renglón: así entran cinco o seis grupos sin deslizar. */}
+      {lines.length > 0 && <p className="mt-1 text-body leading-snug">{lines.join(' ')}</p>}
     </Link>
   )
 }
@@ -200,7 +197,7 @@ export default function Grupos() {
       )}
 
       {groups?.length > 1 && (
-        <ul className={`mt-5 grid gap-5 min-[1240px]:grid-cols-2 ${groupsIn}`}>
+        <ul className={`mt-4 grid gap-2.5 min-[1240px]:grid-cols-2 ${groupsIn}`}>
           {groups.map((g) => (
             <li key={g.id}>
               <GroupBlock group={g} news={news?.[g.id]} />

@@ -262,10 +262,6 @@
     "one": "dia lido",
     "other": "dias lidos"
   },
-  "hoy.maxStreak": {
-    "one": "dia de melhor sequência",
-    "other": "dias de melhor sequência"
-  },
   "hoy.generatingImage": "Gerando imagem…",
   "hoy.shareAchievement": "Compartilhar",
   "hoy.readPlanAgain": "Ler este plano de novo",
@@ -273,7 +269,6 @@
   "hoy.imageDownloaded": "Imagem baixada. Compartilhe onde quiser!",
   "hoy.imageError": "Não foi possível gerar a imagem. Tente de novo.",
   "hoy.markRead": "Marcar como lido",
-  "hoy.markShort": "Marcar lido",
   "hoy.read": "Lido",
   "hoy.readToday": "Lido hoje",
   "hoy.markedNote": "Por hoje é isso. Até amanhã.",
@@ -782,10 +777,6 @@
   "shareImage.dayInWord": {
     "one": "dia na Palavra",
     "other": "dias na Palavra"
-  },
-  "shareImage.dayMaxStreak": {
-    "one": "dia de melhor sequência",
-    "other": "dias de melhor sequência"
   },
   "shareImage.footer": "Um dia de cada vez, em Sua Palavra",
   "shareImage.fromApp": "Do Lee Tu Biblia: {url}",

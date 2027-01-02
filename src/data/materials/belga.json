@@ -1,7 +1,7 @@
 {
   "slug": "belga",
   "name": "Confesión Belga",
-  "description": "Confesión de fe reformada de 1561, redactada por Guido de Brès y revisada por el Sínodo de Dort (1618-1619), en 37 artículos. Recorre la fe cristiana de Dios y las Escrituras hasta el juicio final.",
+  "description": "Confesión de fe reformada de 1561, redactada por Guido de Brès y revisada por el Sínodo de Dort (1618–1619), en 37 artículos. Recorre la fe cristiana de Dios y las Escrituras hasta el juicio final.",
   "cadence": "sequence",
   "source": "Traducción original al español realizada a partir de la edición inglesa histórica de dominio público (Philip Schaff, The Creeds of Christendom, 1877), hecha sobre el texto latino revisado y aprobado por el Sínodo de Dort (1619). El artículo 9 cita 1 Juan 5:7 según el texto bíblico de la época, que muchas Biblias actuales no incluyen. La agrupación en secciones y las referencias bíblicas de apoyo son de esta edición.",
   "intro": [

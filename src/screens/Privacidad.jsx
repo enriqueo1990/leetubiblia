@@ -33,12 +33,12 @@ const DATOS = [
   {
     icon: <BookIcon size={22} />,
     title: 'Tu lectura y tu progreso',
-    desc: 'Qué plan seguís, qué días marcaste como leídos y tu racha. Sirve para mostrarte tu avance y la lectura de hoy.',
+    desc: 'Qué plan seguís, qué días marcaste como leídos y cuántos llevás seguidos. Sirve para mostrarte tu avance y la lectura de hoy.',
   },
   {
     icon: <PencilIcon size={22} />,
     title: 'Tus notas',
-    desc: 'Las reflexiones que anotás. Son privadas: solo vos las ves. No se comparten con nadie, nunca.',
+    desc: 'Lo que anotás de cada lectura. Es privado: solo vos lo ves. No se comparte con nadie, nunca.',
   },
   {
     icon: <HeartIcon size={22} />,
@@ -216,7 +216,7 @@ export default function Privacidad() {
             <p className="mt-3 text-body leading-relaxed text-ink-soft">
               Tus datos se guardan de forma segura en nuestro proveedor de
               infraestructura (Supabase). La app se instala en tu teléfono y
-              muestra tu lectura de hoy aún sin conexión.
+              muestra tu lectura de hoy aun sin conexión.
             </p>
           </div>
         </div>
@@ -229,7 +229,7 @@ export default function Privacidad() {
           <SectionTitle className="mt-4">Podés irte con todo lo tuyo</SectionTitle>
           <p className="mt-5 max-w-[560px] text-callout leading-relaxed text-ink-soft">
             En <b className="font-semibold text-accent-ink">Ajustes → Eliminar cuenta</b> borrás tu
-            cuenta y con ella todos tus datos —tu lectura, tus reflexiones, tus
+            cuenta y con ella todos tus datos —tu lectura, tus notas, tus
             oraciones y tus membresías de grupo—. El borrado es completo y no se
             puede deshacer. También podés apagar cualquiera de los avisos —el
             recordatorio diario y los pedidos del grupo— desde Ajustes, en cualquier momento.

@@ -15,7 +15,16 @@ const TOP = 92
 const BOTTOM = H - 80
 const LOGO = 54
 
-export async function buildCompletionImage({ planName, daysRead, longestStreak, startedOn, completedOn, t, locale, scale }) {
+// «Del 13 de diciembre de 2026 al 2 de enero de 2027»; el año, solo en los
+// planes largos: en uno corto se entiende sin decirlo.
+export function completionDates(t, locale, startedOn, completedOn) {
+  const long = startedOn && Date.parse(completedOn) - Date.parse(startedOn) > 300 * 86400000
+  const fmt = (iso) => fmtISODate(iso, locale, { day: 'numeric', month: 'long', ...(long ? { year: 'numeric' } : {}) })
+  const to = fmt(completedOn)
+  return startedOn && to ? t('hoy.finishedRange', { from: fmt(startedOn), to }) : to
+}
+
+export async function buildCompletionImage({ planName, daysRead, startedOn, completedOn, t, locale, scale }) {
   const pal = coverPalette(null, 'color')
   const { canvas, ctx } = makeCanvas(W, H, scale)
 
@@ -67,11 +76,10 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
   }
   ctx.letterSpacing = '0px'
 
-  // Las dos cifras, como en Strava: el dato manda, la etiqueta acompaña.
+  // Los días leídos, sin racha: terminar es la noticia, no cuántos seguidos.
   const statsY = Math.max(y + 110, 820)
   const stats = [
     [String(daysRead), t('shareImage.dayInWord', { count: daysRead })],
-    [String(longestStreak), t('shareImage.dayMaxStreak', { count: longestStreak })],
   ]
   stats.forEach(([big, label], i) => {
     const sx = X + i * (TEXT_W / 2)
@@ -86,13 +94,11 @@ export async function buildCompletionImage({ planName, daysRead, longestStreak, 
   })
 
   // Fechas, y al pie la frase de la marca y la firma.
-  const dateOpts = { day: 'numeric', month: 'short', year: 'numeric' }
-  const desde = fmtISODate(startedOn, locale, dateOpts)
-  const hasta = fmtISODate(completedOn, locale, dateOpts)
-  if (hasta) {
+  const dates = completionDates(t, locale, startedOn, completedOn)
+  if (dates) {
     ctx.font = `500 30px ${SANS}`
     ctx.fillStyle = pal.soft
-    ctx.fillText(desde ? `${desde} — ${hasta}` : hasta, X, statsY + 140)
+    ctx.fillText(dates, X, statsY + 140)
   }
   ctx.font = `500 34px ${SANS}`
   ctx.fillStyle = pal.acc

@@ -40,7 +40,7 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
   return (
     <div className={className}>
       {showLabel && (
-        <p className="mb-2 block text-meta font-medium text-ink" aria-hidden="true">
+        <p className="mb-2 block text-meta font-semibold text-ink" aria-hidden="true">
           {t('meeting.label')}
         </p>
       )}
@@ -55,7 +55,7 @@ export default function MeetingPicker({ value, onChange, custom, setCustom, clas
               className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
             >
               <span className={`text-callout ${r.key === 'none' ? 'text-ink-soft' : 'text-ink'}`}>{r.label}</span>
-              {choice === r.key && <span className="text-accent-ink">✓</span>}
+              <span aria-hidden="true" className="radio-dot" data-on={choice === r.key || undefined} />
             </button>
 
             {r.key === 'custom' && choice === 'custom' && (

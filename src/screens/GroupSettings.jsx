@@ -15,6 +15,7 @@ import { deleteGroup, followGroupPlan, getPlan, leaveGroup, regenerateInviteCode
 import { readCache } from '../lib/memCache.js'
 import { meetingFromGroup, meetingPhrase } from '../lib/meeting.js'
 import { groupTone } from '../lib/groupTone.js'
+import { capitalize } from '../i18n/dates.js'
 import { planName } from '../lib/planLabels.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
 import AddGroup from './groupDetail/AddGroup.jsx'
@@ -46,7 +47,7 @@ export default function GroupSettings() {
   const [confirm, setConfirm] = useState(null) // { kind: 'regen' | 'delete' | 'leave' | 'kick', member? }
   const [busy, setBusy] = useState(false)
   const [confirmError, setConfirmError] = useState(null)
-  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner })
+  const { ask: askShare, sheet: shareSheet } = useShareReading({ groupId: id, isOwner })
 
   const planId = data?.group.plan_id ?? null
   const loadPlan = useCallback(async () => {
@@ -80,7 +81,7 @@ export default function GroupSettings() {
   }
 
   const { members } = data
-  const meeting = meetingPhrase(t, meetingFromGroup(group))
+  const meeting = capitalize(meetingPhrase(t, meetingFromGroup(group)))
   // Con mi plan en el mismo día que el grupo, su lectura ya es la de Hoy: nada que elegir.
   const isMyPlan = profile?.active_plan_id === planId && profile?.plan_start_date === group.plan_start_date
   const inToday = following ?? !!me?.follow_plan

@@ -42,8 +42,8 @@ export default function GroupInviteSheet({ group, onClose }) {
   }
 
   return (
-    <Sheet title={t('groupDetail.inviteAria')} onCancel={onClose}>
-      <div className={`${groupTone(group.id)} pb-1`}>
+    <Sheet tone={groupTone(group.id)} title={t('groupDetail.inviteAria')} onCancel={onClose}>
+      <div className="pb-1">
         <p className="text-row leading-snug text-ink">{t('groupDetail.inviteDesc')}</p>
         <button type="button" onClick={share} className="btn btn-primary mt-5">
           {done === 'link' ? t('groupDetail.srInviteCopied') : t('groupDetail.sendLink')}

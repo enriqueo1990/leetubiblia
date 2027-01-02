@@ -15,7 +15,6 @@ export default function MyNameField({ value, onChange, id = 'my-name', autoFocus
         type="text"
         autoComplete="name"
         autoFocus={autoFocus}
-        placeholder={t('ajustes.tuNombre')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-input px-4 py-3 text-callout outline-none"

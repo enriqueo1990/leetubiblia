@@ -212,6 +212,13 @@ export const SunIcon = (p) => (
   </Icon>
 )
 
+// Un devocional de la tarde — luna (moon).
+export const MoonIcon = (p) => (
+  <Icon {...p}>
+    <path d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z" />
+  </Icon>
+)
+
 // La app — círculo con "i" (info.circle).
 export const InfoIcon = (p) => (
   <Icon {...p}>

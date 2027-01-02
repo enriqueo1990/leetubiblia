@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BookIcon,
+  BooksIcon,
   HeartIcon,
   PeopleIcon,
   ChartIcon,
@@ -21,7 +22,6 @@ import {
   Eyebrow,
   PaletteIcon,
   WifiOffIcon,
-  AwardIcon,
   HandsIcon,
   BackToIndex,
   SectionTitle,
@@ -44,9 +44,9 @@ const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si quedaron días sin marcar, la app te lo dice sin culpa y elegís: ponerte al día o terminar el plan unos días después.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
-  { icon: <ChartIcon size={22} />, name: 'Lecturas', desc: 'Lo que estás leyendo, con cuánto llevás de cada plan. Desde ahí elegís otro plan o un libro de la Biblioteca. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
+  { icon: <BooksIcon size={22} />, name: 'Lecturas', desc: 'Lo que estás leyendo, con cuánto llevás de cada plan. Desde ahí elegís otro plan o un libro de la Biblioteca. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de tu segundo plan, las de tus grupos y las de los libros que estás leyendo. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
-  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Lecturas: tus días con la Biblia, tus últimas cinco semanas y los planes que terminaste.' },
+  { icon: <ChartIcon size={22} />, name: 'Tu recorrido', desc: 'En Lecturas: tus días con la Biblia, tus últimas cinco semanas y los planes que terminaste.' },
   { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Tu recorrido, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },
 ]
 
@@ -104,7 +104,7 @@ const ORACION = [
 ]
 
 const GRUPOS = [
-  { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
+  { icon: <LockIcon size={22} />, name: 'Entrá con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
   { icon: <BookIcon size={22} />, name: 'Leer juntos', desc: 'Quien lidera elige: un mismo plan para todo el grupo, que aparece también en tu Hoy sin soltar el tuyo, o cada persona con su lectura. De las dos maneras ven quiénes ya leyeron hoy, entre quienes lo comparten.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
   { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, abrí el engranaje del grupo y tocá un nombre: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
@@ -119,7 +119,7 @@ const AJUSTES = [
   { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },
   { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Tus grupos ven tu nombre los días que leés, y vos ves el de quienes también lo comparten. Nunca se señala a quien no leyó. Quien lidera ve además tu última lectura, para acompañarte. Lo apagás cuando quieras.' },
   { icon: <PencilIcon size={22} />, name: 'Descargar tus notas', desc: 'En Lecturas › Tu recorrido › Tus notas, tocá «Descargar» y llevátelas en un archivo de texto.' },
-  { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aún sin internet.' },
+  { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aun sin internet.' },
 ]
 
 // Rejilla de funciones: badge + nombre + descripción. Aire, sin tarjetas flotantes.

@@ -4,6 +4,7 @@ import InlineError from '../../components/InlineError.jsx'
 import Sheet, { useSheetCloseRef } from '../../components/Sheet.jsx'
 import MeetingPicker from '../../components/MeetingPicker.jsx'
 import { meetingChoice, meetingFromGroup } from '../../lib/meeting.js'
+import { groupTone } from '../../lib/groupTone.js'
 import { setGroupMeeting } from '../../lib/db.js'
 
 // Hoja del administrador para cambiar cada cuánto se junta el grupo.
@@ -34,6 +35,7 @@ export default function MeetingSheet({ group, onClose, onSaved }) {
 
   return (
     <Sheet
+      tone={groupTone(group.id)}
       title={t('meeting.sheetTitle')}
       onCancel={onClose}
       closeRef={closeRef}

@@ -68,7 +68,7 @@ export default function CategorySheet({ category, categories, onClose, onSaved }
         </button>
       }
     >
-      <label htmlFor="category-name" className="mb-1.5 mt-4 block eyebrow text-ink-soft">
+      <label htmlFor="category-name" className="mb-2 mt-5 block text-meta font-semibold text-ink">
         {t('category.fieldName')}
       </label>
       <input

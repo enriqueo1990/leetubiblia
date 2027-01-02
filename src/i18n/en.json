@@ -262,10 +262,6 @@
     "one": "day read",
     "other": "days read"
   },
-  "hoy.maxStreak": {
-    "one": "day best streak",
-    "other": "days best streak"
-  },
   "hoy.generatingImage": "Generating image…",
   "hoy.shareAchievement": "Share",
   "hoy.readPlanAgain": "Read this plan again",
@@ -273,7 +269,6 @@
   "hoy.imageDownloaded": "Image downloaded. Share it wherever you like!",
   "hoy.imageError": "Couldn't generate the image. Try again.",
   "hoy.markRead": "Mark as read",
-  "hoy.markShort": "Mark as read",
   "hoy.read": "Read",
   "hoy.readToday": "Read today",
   "hoy.markedNote": "Done for today. See you tomorrow.",
@@ -782,10 +777,6 @@
   "shareImage.dayInWord": {
     "one": "day in the Word",
     "other": "days in the Word"
-  },
-  "shareImage.dayMaxStreak": {
-    "one": "day best streak",
-    "other": "days best streak"
   },
   "shareImage.footer": "One day at a time, in His Word",
   "shareImage.fromApp": "From Lee Tu Biblia: {url}",

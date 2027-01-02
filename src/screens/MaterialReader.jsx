@@ -95,17 +95,6 @@ function refGroups(refs) {
   return groups
 }
 
-// Ornamento de libro entre el encabezado y el texto: dos filetes y un rombo,
-// en la tinta del material.
-function BookOrnament({ className = '' }) {
-  return (
-    <svg width="120" height="12" viewBox="0 0 120 12" aria-hidden="true" className={`mx-auto block ${className}`}>
-      <path d="M0 6h50M70 6h50" stroke="var(--book-acc)" strokeOpacity="0.45" strokeWidth="1" />
-      <path d="M60 1l5 5-5 5-5-5z" fill="var(--book-acc)" />
-    </svg>
-  )
-}
-
 // Texto corrido de libro: un párrafo por bloque. Los párrafos que traen su número ("6. Todo el consejo…", como
 // en la Confesión de 1689) lo llevan al margen, como en una edición impresa.
 function BookText({ text, size = 'md', className = '' }) {
@@ -733,10 +722,9 @@ function Reader({ slug }) {
             {content.author && <p className="mt-1.5 text-body text-ink-soft">{content.author}</p>}
             {coverCount && <p className="mt-1 text-label text-ink-soft">{coverCount}</p>}
             {locale !== 'es' && <p className="mt-1 text-label text-ink-soft">{t('materiales.inSpanish')}</p>}
-            <BookOrnament className="mt-5" />
           </div>
           <p className="sr-only">{t('materialReader.intro')}</p>
-          <BookText text={content.intro.join('\n\n')} small className="mt-5" />
+          <BookText text={content.intro.join('\n\n')} small className="mt-8" />
         </div>
       ) : (
       <div key={n} className={`${turned || appeared} mt-5`}>
@@ -906,14 +894,11 @@ function Reader({ slug }) {
             ))}
           </div>
         )}
-        {/* Devocional: cierre con ornamento y lo que viene mañana. */}
+        {/* Devocional: lo que viene mañana. */}
         {tomorrow && !pick && (
-          <>
-            <BookOrnament className="mt-8" />
-            <p className="mb-6 mt-3.5 text-center text-label leading-snug text-ink-soft">
-              {t('materialReader.tomorrow', { title: tomorrow.question })}
-            </p>
-          </>
+          <p className="mb-6 mt-8 border-t border-hairline pt-4 text-meta leading-snug text-ink-soft">
+            {t('materialReader.tomorrow', { title: tomorrow.question })}
+          </p>
         )}
       </div>
       )}

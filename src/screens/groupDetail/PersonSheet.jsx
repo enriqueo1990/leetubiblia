@@ -57,8 +57,8 @@ export default function PersonSheet({ group, person, onShare, onKick, onClose })
   }
 
   return (
-    <Sheet title={name} onCancel={onClose} closeRef={closeRef}>
-      <div className={`${groupTone(group.id)} pb-1`}>
+    <Sheet tone={groupTone(group.id)} title={name} onCancel={onClose} closeRef={closeRef}>
+      <div className="pb-1">
         <div className="flex items-center gap-4">
           <UserAvatar name={name} url={person.avatar_url} size={60} tone="solid" />
           <div className="min-w-0 text-row leading-snug text-ink">
