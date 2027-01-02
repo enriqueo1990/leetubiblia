@@ -9,13 +9,15 @@ import { markSwipeUsed } from '../lib/swipeHint.js'
 //   about     el nombre de la fila, para el lector de pantalla
 //   danger    saca algo de la lista para siempre
 //   onAction  async () => ok; con `false`, la fila vuelve
+//   stays     la acción lleva a otra página: la fila no sale de la lista
+//   tone      la clase de color de un grupo (lib/groupTone.js)
 //
 // Con teclado o lector de pantalla el botón está siempre: la fila se abre al enfocarlo.
 // Si la lista va de borde a borde, `--swipe-bleed` (index.css) dice cuánto falta hasta él.
 const EXTRA = 40 // lo que el botón sigue más allá del borde, para no despegarse (index.css)
 const SLOP = 8 // lo que se mueve el dedo antes de decidir si baja la página o corre la fila
 
-export default function SwipeRow({ label, about, danger = false, onAction, children }) {
+export default function SwipeRow({ label, about, danger = false, stays = false, tone = '', onAction, children }) {
   const host = useRef(null)
   const face = useRef(null)
   const button = useRef(null)
@@ -128,6 +130,7 @@ export default function SwipeRow({ label, about, danger = false, onAction, child
 
   async function act() {
     if (busy) return
+    if (stays) return onAction()
     setBusy(true)
     // La fila se va para su lado y las de abajo suben.
     const el = host.current
@@ -165,7 +168,7 @@ export default function SwipeRow({ label, about, danger = false, onAction, child
         onFocus={(e) => e.target.matches(':focus-visible') && !openRef.current && settle(true)}
         onBlur={() => openRef.current && !busy && settle(false)}
         aria-label={`${label}: ${about}`}
-        className={`swipe-action ${danger ? 'bg-danger text-[color:var(--on-danger)]' : 'bg-accent-tint text-accent-ink'}`}
+        className={`swipe-action ${tone} ${danger ? 'bg-danger text-[color:var(--on-danger)]' : 'bg-accent-tint text-accent-ink'}`}
       >
         <span>{label}</span>
       </button>

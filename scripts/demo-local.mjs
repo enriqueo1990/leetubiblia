@@ -107,6 +107,13 @@ const CASES = {
     follow: true,
     groupPlan: 'marcos',
   },
+  marcosSinSumarse: {
+    title: 'Lee Marcos y su grupo también, sin sumarse',
+    text: 'Si deja su plan, tiene que quedar en «Para retomar».',
+    profile: () => ({ active_plan_id: planId('marcos'), plan_start_date: day(7) }),
+    progress: () => readDays('marcos', 2, 7),
+    groupPlan: 'marcos',
+  },
   marcosSegundo: {
     title: 'Marcos es su segundo plan',
     text: 'La ayuda también está cuando abre esa lectura desde Hoy.',

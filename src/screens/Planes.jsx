@@ -7,6 +7,8 @@ import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
 import { getPlans, todayLocalISO } from '../lib/db.js'
 import { plansByDoor } from '../lib/planCatalog.js'
 import { pausedPlans, secondPlanOf } from '../lib/secondPlan.js'
+import { groupsInReading } from '../lib/groupReadings.js'
+import { useGroupPlans } from '../hooks/useGroupPlans.js'
 import BackLink from '../components/BackLink.jsx'
 import PlanCard from '../components/PlanCard.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -41,6 +43,7 @@ export default function Planes() {
   const reading = [profile?.active_plan_id, secondPlanOf(profile)]
   const available = plans?.filter((p) => !reading.includes(p.id)) ?? []
   const begun = plans && readRows ? pausedPlans(plans, readRows, reading) : []
+  const withGroup = groupsInReading(useGroupPlans(user?.id), plans)
   const state = { from: { to: '/planes', label: t('lecturas.plans'), back: location.state?.from } }
 
   return (
@@ -55,6 +58,7 @@ export default function Planes() {
           <div className={`${ROWS} desk-rows`}>
             {section.plans.map((plan) => {
               const paused = begun.find((x) => x.plan.id === plan.id)
+              const group = withGroup.find((x) => x.plan.id === plan.id)?.g
               return (
                 <PlanCard
                   key={plan.id}
@@ -62,7 +66,7 @@ export default function Planes() {
                   to={`/planes/${plan.id}`}
                   state={state}
                   onSelect={() => rememberPlace()}
-                  meta={paused ? t('progreso.planDays', { read: paused.read, total: plan.duration_days }) : null}
+                  meta={group ? t('planes.withGroup', { group: group.name }) : paused ? t('progreso.planDays', { read: paused.read, total: plan.duration_days }) : null}
                 />
               )
             })}

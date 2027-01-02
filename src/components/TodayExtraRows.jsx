@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { passageSummary } from '../lib/passageGroups.js'
 import { useLeaveReading } from '../hooks/useLeaveReading.js'
@@ -13,7 +13,7 @@ import SwipeRow from './SwipeRow.jsx'
 // se sabía qué era. Sin portadas: con ellas la lista parecía otra app debajo de la lectura;
 // un ícono chico distingue el segundo plan, el grupo, el devocional y los textos históricos.
 // Lo leído hoy se apaga y cambia la flecha por su ✓. Un libro o el segundo plan se dejan
-// deslizando; la lectura de un grupo no es de uno solo: se maneja en el grupo.
+// deslizando; la lectura de un grupo no es de uno solo: deslizarla lleva al grupo.
 const iconOf = (type, slug) =>
   type === 'plan' ? CalendarIcon : type === 'group' ? PeopleIcon : !isCalendarMaterial(slug) ? BooksIcon : slug.endsWith('vespertinas') ? MoonIcon : SunIcon
 
@@ -21,6 +21,7 @@ export default function TodayExtraRows({ rows }) {
   const { t, locale } = usePreferences()
   const from = { to: '/', label: t('nav.hoy') }
   const { leaveBook, leaveSecondPlan } = useLeaveReading()
+  const navigate = useNavigate()
 
   return rows.map(({ key, type, item, pending }) => {
     const group = type === 'group'
@@ -48,13 +49,19 @@ export default function TodayExtraRows({ rows }) {
         {pending ? <RowChevron /> : <CheckIcon size={19} strokeWidth={2.4} className="shrink-0 text-accent-ink" />}
       </Link>
     )
-    if (group) return row
+    if (group) {
+      return (
+        <SwipeRow key={key} label={t('reading.goToGroup')} about={name} stays tone={groupTone(item.groupId)} onAction={() => navigate(`/grupos/${item.groupId}`, { state: { from } })}>
+          {row}
+        </SwipeRow>
+      )
+    }
     return (
       <SwipeRow
         key={key}
         label={t('reading.leave')}
         about={name}
-        onAction={() => (plan ? leaveSecondPlan(name, item.map?.size > 0 && item.day != null) : leaveBook(item.slug))}
+        onAction={() => (plan ? leaveSecondPlan(name, item.map?.size > 0 && item.day != null, rows.find((x) => x.type === 'group' && x.item.planId === item.planId)?.item.groupName) : leaveBook(item.slug))}
       >
         {row}
       </SwipeRow>

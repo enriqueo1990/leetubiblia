@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
+import { useGroupPlans } from '../hooks/useGroupPlans.js'
 import { useReadRows } from '../hooks/useReadRows.js'
 import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
 import { useSecondPlan } from '../hooks/useSecondPlan.js'
-import { dayNumberFor, getMyGroups, getPlans } from '../lib/db.js'
+import { getPlans } from '../lib/db.js'
 import { activeMaterials, calendarEntryNumber, entryOfLabel, getMaterial, isCalendarMaterial, pausedMaterials, positionOf } from '../lib/materials.js'
 import { planName } from '../lib/planLabels.js'
 import { pausedPlans, secondPlanOf } from '../lib/secondPlan.js'
 import { hidePlan, isPlanHidden, readHiddenPlans } from '../lib/pausedPlansHidden.js'
+import { isOnline } from '../lib/offline.js'
 import { showNotice } from '../lib/notice.js'
+import { groupsInReading } from '../lib/groupReadings.js'
+import { readKept, writeKept } from '../lib/keptStore.js'
+import { groupTone } from '../lib/groupTone.js'
 import { swipeHintNeeded } from '../lib/swipeHint.js'
 import { useLeaveReading } from '../hooks/useLeaveReading.js'
 import BookCover from '../components/BookCover.jsx'
@@ -37,41 +42,48 @@ export default function Lecturas() {
   const r = useReading()
   const second = useSecondPlan()
   const location = useLocation()
+  const navigate = useNavigate()
   const [plans, setPlans] = useState(null)
   const [error, setError] = useState(false)
 
-  function load() {
-    setError(false)
-    setPlans(null)
-    getPlans()
-      .then(setPlans)
-      .catch(() => setError(true))
-  }
+  const uid = user?.id
   useEffect(() => {
-    load()
-  }, [])
-
-  const activeId = profile?.active_plan_id ?? null
-  const secondId = secondPlanOf(profile)
-  // Los empezados y sin terminar. El plan de un grupo no está en pausa: se lee con el grupo
-  // (hasta saber cuáles son, no se muestra ninguno).
-  const readRows = useReadRows(user?.id)
-  const [groups, setGroups] = useState(null)
-  useEffect(() => {
-    if (!user) return
     let on = true
-    getMyGroups(user.id)
-      .then((mine) => on && setGroups(mine.filter((g) => g.plan_id)))
-      .catch(() => {})
+    getPlans()
+      .then((list) => {
+        writeKept(uid, 'plans', list)
+        if (on) setPlans(list)
+      })
+      .catch(() => {
+        // Sin señal, los últimos que se vieron: si no, la lectura del grupo y lo que
+        // quedó a medias desaparecían de la página.
+        if (!on) return
+        setPlans(readKept(uid, 'plans'))
+        setError(true)
+      })
     return () => {
       on = false
     }
-  }, [user])
-  const paused = plans && readRows && groups ? pausedPlans(plans, readRows, [activeId, secondId, ...groups.map((g) => g.plan_id)]) : []
+  }, [uid])
+
+  const activeId = profile?.active_plan_id ?? null
+  const secondId = secondPlanOf(profile)
   // Lo que se lee con un grupo, mientras dure. Si es tu mismo plan, ya está en su fila.
-  const withGroups = (groups ?? [])
-    .map((g) => ({ g, plan: plans?.find((p) => p.id === g.plan_id) }))
-    .filter(({ g, plan }) => plan && g.follow_plan && g.plan_start_date && ![activeId, secondId].includes(plan.id) && dayNumberFor(g.plan_start_date) <= plan.duration_days)
+  const groups = useGroupPlans(user?.id)
+  const groupReads = groupsInReading(groups, plans)
+  const withGroups = groupReads.filter(({ plan }) => ![activeId, secondId].includes(plan.id))
+  const alsoWith = (planId) => groupReads.find(({ plan }) => plan.id === planId)?.g.name
+  // Los empezados y sin terminar. El que se lee con un grupo no está en pausa (hasta saber
+  // cuáles son, no se muestra ninguno). Sin señal, los últimos que se vieron.
+  const readRows = useReadRows(user?.id)
+  const begun = plans && readRows ? pausedPlans(plans, readRows) : null
+  const begunKey = begun && JSON.stringify(begun.map(({ plan, read, last }) => ({ id: plan.id, read, last })))
+  useEffect(() => {
+    if (user && begunKey) writeKept(user.id, 'begunPlans', JSON.parse(begunKey))
+  }, [user, begunKey])
+  const keptBegun = () =>
+    isOnline() ? [] : (readKept(user?.id, 'begunPlans') ?? []).map(({ id, ...x }) => ({ plan: plans.find((p) => p.id === id), ...x })).filter((x) => x.plan)
+  const paused = plans && groups ? (begun ?? keptBegun()).filter(({ plan }) => ![activeId, secondId, ...groupReads.map((x) => x.plan.id)].includes(plan.id)) : []
   // «Para retomar»: planes y libros juntos, lo último que se dejó primero.
   const [hidden, setHidden] = useState(() => readHiddenPlans(user?.id))
   const toResume = [
@@ -98,6 +110,10 @@ export default function Lecturas() {
   const state = { from: { to: '/lecturas', label: t('nav.lecturas') } }
   const [resume, rememberPlace] = useResumePlace('lecturas')
   const keepPlace = () => rememberPlace()
+  const openGroup = (id) => {
+    keepPlace()
+    navigate(`/grupos/${id}`, { state })
+  }
   const settled = plans !== null && !r.loading
   useResumeScroll(resume?.y, settled)
   const bookPlace = (m) =>
@@ -129,7 +145,7 @@ export default function Lecturas() {
                     key={r.plan.id}
                     label={t('reading.leave')}
                     about={planName(t, r.plan)}
-                    onAction={() => leaveMainPlan(planName(t, r.plan), r.completedCount > 0 && !r.planFinished)}
+                    onAction={() => leaveMainPlan(planName(t, r.plan), r.completedCount > 0 && !r.planFinished, alsoWith(r.plan.id))}
                   >
                     <RoomRow
                       to={`/planes/${r.plan.id}`}
@@ -148,7 +164,7 @@ export default function Lecturas() {
                     key={secondId}
                     label={t('reading.leave')}
                     about={second ? planName(t, second.plan) : t('planes.yourSecond')}
-                    onAction={() => leaveSecondPlan(second ? planName(t, second.plan) : t('planes.yourSecond'), Boolean(second?.read && !second.finished))}
+                    onAction={() => leaveSecondPlan(second ? planName(t, second.plan) : t('planes.yourSecond'), Boolean(second?.read && !second.finished), alsoWith(secondId))}
                   >
                     <RoomRow
                       to={`/planes/${secondId}`}
@@ -164,15 +180,16 @@ export default function Lecturas() {
                   </SwipeRow>
                 )}
                 {withGroups.map(({ g, plan }) => (
-                  <RoomRow
-                    key={`grupo-${g.id}`}
-                    to={`/grupos/${g.id}`}
-                    state={state}
-                    onClick={keepPlace}
-                    lead={<PlanCover plan={plan} mark className="w-[60px]" />}
-                    title={planName(t, plan)}
-                    sub={t('lecturas.withGroup', { group: g.name })}
-                  />
+                  <SwipeRow key={`grupo-${g.id}`} label={t('reading.goToGroup')} about={g.name} stays tone={groupTone(g.id)} onAction={() => openGroup(g.id)}>
+                    <RoomRow
+                      to={`/grupos/${g.id}`}
+                      state={state}
+                      onClick={keepPlace}
+                      lead={<PlanCover plan={plan} mark className="w-[60px]" />}
+                      title={planName(t, plan)}
+                      sub={t('lecturas.withGroup', { group: g.name })}
+                    />
+                  </SwipeRow>
                 ))}
                 {works.map((m) => (
                   <SwipeRow key={m.slug} label={t('reading.leave')} about={m.name} onAction={() => leaveBook(m.slug)}>

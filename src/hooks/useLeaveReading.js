@@ -11,7 +11,7 @@ export function useLeaveReading() {
   const { user, profile, updateProfile } = useAuth()
   const { t } = usePreferences()
 
-  const said = (kept, name) => (kept ? t('reading.leftKept') : t('reading.left', { name }))
+  const said = (kept, name, group) => (group ? t('reading.leftGroup', { group }) : kept ? t('reading.leftKept') : t('reading.left', { name }))
 
   async function shelf(op, text) {
     const spot = shelfSpot(profile, op.slug)
@@ -41,12 +41,13 @@ export function useLeaveReading() {
       shelf({ type: 'leave', slug, on: localDateKey() }, (item) => said(Boolean(item && keepsPlace(item)), nameOf(slug))),
     removeBook: (slug) => shelf({ type: 'remove', slug }, () => t('reading.removed', { name: nameOf(slug) })),
     // `kept`: leyó algo y le falta algo, así que espera en «Para retomar».
-    leaveMainPlan: (name, kept) =>
+    // `group`: el nombre del grupo con el que también lo lee; la lectura sigue ahí.
+    leaveMainPlan: (name, kept, group) =>
       plan(
         { active_plan_id: null, plan_start_date: null },
         { active_plan_id: profile.active_plan_id, plan_start_date: profile.plan_start_date },
-        said(kept, name)
+        said(kept, name, group)
       ),
-    leaveSecondPlan: (name, kept) => plan({ second_plan_id: null }, { second_plan_id: profile.second_plan_id }, said(kept, name)),
+    leaveSecondPlan: (name, kept, group) => plan({ second_plan_id: null }, { second_plan_id: profile.second_plan_id }, said(kept, name, group)),
   }
 }

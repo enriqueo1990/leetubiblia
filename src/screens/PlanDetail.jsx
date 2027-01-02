@@ -10,6 +10,9 @@ import { addDaysISO, firstUnreadDay } from '../lib/dateMath.js'
 import { saveDayRead } from '../lib/offlineReadings.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
+import { useGroupPlans } from '../hooks/useGroupPlans.js'
+import { groupsInReading } from '../lib/groupReadings.js'
+import { groupTone } from '../lib/groupTone.js'
 import ResumeFromDay from '../components/ResumeFromDay.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -74,6 +77,11 @@ export default function PlanDetail() {
   const fromGroup = state?.group ?? null
   const [resumeDay, setResumeDay] = useState(fromGroup?.day > 1 ? fromGroup.day : null)
   const resumeOnArrival = fromGroup?.day > 1
+  // Si ya lo leo con un grupo, la página lleva al grupo; hacerlo además por mi cuenta es un
+  // toque aparte.
+  const groupPlans = useGroupPlans(user?.id)
+  const group = groupsInReading(groupPlans, [head])[0]?.g ?? null
+  const [ownToo, setOwnToo] = useState(false)
   const [confirm, setConfirm] = useState(null) // diálogo abierto: { title, message, label, run }
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false) // mirando si el plan ya tiene avance
@@ -370,7 +378,7 @@ export default function PlanDetail() {
   async function leave() {
     setSaving(true)
     setSaveFailed(false)
-    await (isActive ? leaveMainPlan(planName(t, plan), r.completedCount > 0) : leaveSecondPlan(planName(t, plan), savedMap?.size > 0))
+    await (isActive ? leaveMainPlan(planName(t, plan), r.completedCount > 0, group?.name) : leaveSecondPlan(planName(t, plan), savedMap?.size > 0, group?.name))
     if (alive.current) setSaving(false)
   }
 
@@ -441,6 +449,7 @@ export default function PlanDetail() {
   const minutes = head ? planMinutes[head.slug] : null
   const from = { from: { to: `/planes/${planId}`, label: plan ? planName(t, plan) : t('common.plan') } }
   const name = head ? planName(t, head) : t('common.plan')
+  const withGroup = Boolean(group && !isActive && !isSecond)
 
   return (
     <div className="pt-2">
@@ -498,6 +507,24 @@ export default function PlanDetail() {
         </>
       )}
 
+      {withGroup && (
+        <div className={`${groupTone(group.id)} mt-6`}>
+          <p className="text-row font-semibold text-ink">{t('planes.withGroup', { group: group.name })}</p>
+          {fromGroup?.id !== group.id && (
+            <button type="button" onClick={() => navigate(`/grupos/${group.id}`, { state: from })} className="btn btn-start btn-primary mt-4">
+              {t('reading.goToGroup')}
+            </button>
+          )}
+          {plan && !ownToo && (
+            <button type="button" onClick={() => setOwnToo(true)} className="text-action mt-1 text-ink-soft">
+              {t('planes.onMyOwnToo')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {(isActive || isSecond || (groupPlans && (!withGroup || ownToo))) && (
+      <>
       {/* Engancharse a un plan ya empezado es la excepción: un enlace debajo del
           botón, que abre el día (abierto de entrada si se llega desde un grupo). */}
       {!isActive && !isSecond && plan && pickedDay != null && (
@@ -572,6 +599,8 @@ export default function PlanDetail() {
             {saving ? t('common.retrying') : t('common.retry')}
           </button>
         </div>
+      )}
+      </>
       )}
 
       </div>
