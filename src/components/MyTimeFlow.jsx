@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { addIntercession, getPrayerDeck, recordPrayed } from '../lib/db.js'
 import { myTimeSteps } from '../lib/myTime.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
+import { leaveGhost, motionMs } from '../lib/motion.js'
 import PassageList from './PassageList.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { inputStyle } from './formStyles.js'
@@ -40,9 +41,14 @@ export default function MyTimeFlow({
   const steps = myTimeSteps({ ...prefs, reflectionsEnabled: reflectionsEnabled && (!note || noteEditable), done: alreadyDone })
   const [i, setI] = useState(0)
   const step = steps[i]
-  const next = () => setI((n) => Math.min(n + 1, steps.length - 1))
+  const [dir, setDir] = useState(0) // hacia dónde se fue: el paso nuevo entra desde ese lado
+  const next = () => {
+    setDir(1)
+    setI((n) => Math.min(n + 1, steps.length - 1))
+  }
   const back = () => {
     setError(false)
+    setDir(-1)
     setI((n) => Math.max(n - 1, 0))
   }
   const [busy, setBusy] = useState(false)
@@ -57,6 +63,11 @@ export default function MyTimeFlow({
   const [time] = useState(() => new Date().toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }))
   const panelRef = useRef(null)
   useDialogFocus(panelRef)
+  // Lo cierra su dueño, de golpe: la copia que se desvanece deja ver Hoy sin un salto.
+  useLayoutEffect(() => {
+    const node = panelRef.current
+    return () => leaveGhost(node, { out: 'flow-out', still: ['flow-in', 'page-from-right', 'page-from-left'], ms: motionMs('base') })
+  }, [])
   // Cada paso lleva el foco a su título (tabIndex -1), así el lector de pantalla
   // anuncia el paso nuevo, también al volver. Al abrir no: lo anuncia el diálogo.
   // Mientras se buscan los pedidos no hay título: el foco espera en el panel (el
@@ -301,7 +312,7 @@ export default function MyTimeFlow({
       role="dialog"
       aria-modal="true"
       aria-label={t('myTime.title')}
-      className="fixed inset-0 z-50 isolate flex flex-col overflow-y-auto outline-none bg-app"
+      className="flow-in fixed inset-0 z-50 isolate flex flex-col overflow-y-auto outline-none bg-app"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex w-full max-w-content flex-1 flex-col px-6 pb-6 pt-4">
@@ -338,7 +349,7 @@ export default function MyTimeFlow({
             </span>
           )}
         </div>
-        <div key={step} className="screen-enter flex flex-1 flex-col justify-center py-8">
+        <div key={step} className={`${dir > 0 ? 'page-from-right' : dir < 0 ? 'page-from-left' : ''} flex flex-1 flex-col justify-center py-8`}>
           {content}
         </div>
         {error && (

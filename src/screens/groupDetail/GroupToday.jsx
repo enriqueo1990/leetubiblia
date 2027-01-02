@@ -39,6 +39,7 @@ export default function GroupToday({
   total,
   ownRead, // sin plan en curso: si ya leí algo hoy
   justRead,
+  morphing = false, // se está marcando: las piezas llevan nombre para viajar a su lugar
   iShare,
   alone,
   saveError,
@@ -63,9 +64,10 @@ export default function GroupToday({
   const read = day && !day.finished ? day.read : ownRead
   const who = !alone && (
     <div className="mt-4">
-      <GroupReaders readers={readers} me={read ? profile : null} total={total} iShare={iShare} onAskShare={onAskShare} justRead={justRead} />
+      <GroupReaders readers={readers} me={read ? profile : null} total={total} iShare={iShare} onAskShare={onAskShare} justRead={justRead} names={morphing} />
     </div>
   )
+  const lead = morphing ? { viewTransitionName: 'group-lead' } : undefined
   // Mi cara con su ✓ ya dice que leí.
   const showsMe = !alone && iShare && !!readers
 
@@ -117,9 +119,11 @@ export default function GroupToday({
             {t('common.undo')}
           </button>
         </div>
-        <Done mark={!showsMe} draw={justRead}>
-          {t('hoy.close.today')} {passageSummary(day.refs, locale)}
-        </Done>
+        <div style={lead}>
+          <Done mark={!showsMe} draw={justRead}>
+            {t('hoy.close.today')} {passageSummary(day.refs, locale)}
+          </Done>
+        </div>
         {who}
         <InlineError message={saveError} className="mt-2" />
       </section>
@@ -129,6 +133,7 @@ export default function GroupToday({
   return (
     <section>
       {heading}
+      <div style={lead}>
       <PassageList refs={day.refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
       <Link
         to={`/planes/${day.planId}`}
@@ -140,6 +145,7 @@ export default function GroupToday({
         </span>
         <RowChevron />
       </Link>
+      </div>
       {who}
       <button
         type="button"

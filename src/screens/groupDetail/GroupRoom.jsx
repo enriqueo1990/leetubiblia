@@ -5,6 +5,7 @@ import RetryError from '../../components/RetryError.jsx'
 import { SkeletonDetail } from '../../components/Skeleton.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
+import { useMorph } from '../../lib/motion.js'
 import {
   getGroupActivePrayers,
   getGroupReadingDay,
@@ -71,6 +72,7 @@ export default function GroupRoom({ id, only = false }) {
   const [readingError, setReadingError] = useState(null)
   const [justRead, setJustRead] = useState(false) // recién marcado: el ✓ se dibuja
   const savingRead = useRef(false)
+  const [morphing, morph] = useMorph()
   const [prayerSheetOpen, setPrayerSheetOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
@@ -210,9 +212,11 @@ export default function GroupRoom({ id, only = false }) {
     if (savingRead.current || !day) return
     savingRead.current = true
     const next = !day.read
-    setDay((d) => ({ ...d, read: next }))
-    setJustRead(next)
-    setReadingError(null)
+    morph(() => {
+      setDay((d) => ({ ...d, read: next }))
+      setJustRead(next)
+      setReadingError(null)
+    })
     try {
       await saveDayRead(userId, day.planId, day.day, next, day.planStartDate)
       if (next && isOnline()) loadReaders()
@@ -307,6 +311,7 @@ export default function GroupRoom({ id, only = false }) {
             total={members.length}
             ownRead={ownRead}
             justRead={justRead}
+            morphing={morphing}
             iShare={iShare}
             alone={alone}
             saveError={readingError}
@@ -325,6 +330,7 @@ export default function GroupRoom({ id, only = false }) {
 
         {/* A solas no hay con quién orar todavía: primero, invitar. */}
         {prayers && (!alone || prayers.length + testimonies.length > 0) && (
+          <div style={morphing ? { viewTransitionName: 'group-rest' } : undefined}>
           <GroupPrayers
             prayers={prayers}
             answered={testimonies}
@@ -338,6 +344,7 @@ export default function GroupRoom({ id, only = false }) {
             onLeave={(expanded) => rememberPlace({ expanded })}
             online={online}
           />
+          </div>
         )}
       </div>
 

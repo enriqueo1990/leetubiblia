@@ -70,10 +70,10 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 // lado (izquierda) y tamaño que la ✕ de la barra normal. Para
 // contenido tipo estampita (ver una nota) donde el cromo arruina la captura.
 //
-// Movimiento: entra con el velo en dur-base y el panel subiendo 32 px en
-// dur-sheet (curva spring). Al cerrar (✕, velo, Escape, deslizar, o
-// useSheetClose) primero se va —baja 24 px y se desvanece en dur-exit— y
-// recién al terminar se llama a onCancel, que la desmonta.
+// Movimiento: entra con el velo en dur-base y el panel subiendo en dur-sheet
+// (curva spring). Al cerrar (✕, velo, Escape, deslizar, o useSheetClose) primero
+// se va —baja y se desvanece en dur-exit— y recién al terminar se llama a
+// onCancel, que la desmonta. Al deslizarla, el velo se aclara con el dedo.
 // `closeRef`: para el dueño de la hoja (que no está adentro del contexto):
 // `closeRef.current(after)` hace lo mismo que useSheetClose. Útil cuando el
 // Guardar vive en el mismo componente que renderiza <Sheet>.
@@ -146,19 +146,33 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
   // la ✕, porque el clic iría a la barra y no al botón.
   function onDragStart(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    const d = { y: e.clientY, t: e.timeStamp, dy: 0, moved: false, id: e.pointerId }
+    if (drag.current) return // un segundo dedo no la toma
+    const d = { y: e.clientY, t: e.timeStamp, dy: 0, at: 0, speed: 0, moved: false, id: e.pointerId }
     drag.current = d
+    const height = panelRef.current?.offsetHeight || 1
     function move(ev) {
       if (ev.pointerId !== d.id) return
-      const dy = Math.max(0, ev.clientY - d.y)
-      if (!d.moved && dy < 6) return
+      const dy = ev.clientY - d.y
+      if (!d.moved && Math.abs(dy) < 6) return
+      // La velocidad del final del gesto, no la de todo el recorrido: un tirón corto
+      // después de dudar también cierra.
+      d.speed = (dy - d.dy) / Math.max(1, ev.timeStamp - d.t)
+      d.t = ev.timeStamp
       d.moved = true
       d.dy = dy
+      // Más resistencia cuanto más lejos: se siente como tirar de algo con peso. Hacia
+      // arriba apenas cede.
+      d.at = dy < 0 ? -12 * (1 - Math.exp(dy / 60)) : dy < 160 ? dy : 160 + (dy - 160) * 0.6
       const panel = panelRef.current
       if (panel) {
+        panel.style.animation = 'none'
         panel.style.transition = 'none'
-        // Más resistencia cuanto más lejos: se siente como tirar de algo con peso.
-        panel.style.transform = `translateY(${dy < 120 ? dy : 120 + (dy - 120) * 0.5}px)`
+        panel.style.transform = `translateY(${d.at}px)`
+      }
+      if (scrimRef.current) {
+        scrimRef.current.style.animation = 'none'
+        scrimRef.current.style.transition = 'none'
+        scrimRef.current.style.opacity = String(1 - Math.min(0.75, Math.max(0, d.at) / height))
       }
     }
     function end(ev) {
@@ -175,17 +189,21 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
         setTimeout(() => { suppressClick.current = false }, 0)
       }
       const panel = panelRef.current
-      const fast = d.dy / Math.max(1, ev.timeStamp - d.t) > 0.6
-      const past = d.dy > 90 || (fast && d.dy > 30)
+      const scrim = scrimRef.current
+      const held = ev.timeStamp - d.t > 80 // se quedó quieto antes de soltar
+      const past = ev.type === 'pointerup' && (d.dy > 110 || (!held && d.speed > 0.45 && d.dy > 16))
       if (past && !dirtyRef.current && !lockedRef.current && !closingRef.current) {
         // Se soltó pasado el umbral: la hoja sigue el viaje hacia abajo desde
         // donde quedó y se desvanece (volver a 0 para después irse sería un
         // ida y vuelta que el dedo no pidió).
         if (panel) {
-          const from = parseFloat(panel.style.transform.replace('translateY(', '')) || 0
-          panel.style.transition = 'transform var(--dur-exit) var(--ease-in), opacity var(--dur-exit) var(--ease-in)'
-          panel.style.transform = `translateY(${from + 120}px)`
+          panel.style.transition = 'transform var(--dur-base) var(--ease-out), opacity var(--dur-exit) var(--ease-standard)'
+          panel.style.transform = `translateY(${d.at + Math.max(140, Math.min(360, d.speed * 220))}px)`
           panel.style.opacity = '0'
+        }
+        if (scrim) {
+          scrim.style.transition = 'opacity var(--dur-exit) var(--ease-standard)'
+          scrim.style.opacity = '0'
         }
         close()
         return
@@ -193,8 +211,12 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
       // No llegó (o hay algo escrito, que pide confirmación): vuelve a su
       // lugar con la misma curva con la que entró.
       if (panel) {
-        panel.style.transition = 'transform var(--dur-base) var(--ease-spring)'
+        panel.style.transition = 'transform var(--dur-nav) var(--ease-spring)'
         panel.style.transform = ''
+      }
+      if (scrim) {
+        scrim.style.transition = 'opacity var(--dur-nav) var(--ease-standard)'
+        scrim.style.opacity = ''
       }
       if (past) requestClose()
     }
@@ -257,10 +279,11 @@ export default function Sheet({ title, onCancel, action, children, footer, dirty
 
   return createPortal(
     <SheetCloseContext.Provider value={close}>
-      {/* Scrim: cubre toda la pantalla, click cierra */}
+      {/* Scrim: cubre toda la pantalla, click cierra. El desenfoque, solo en la
+          computadora: en un teléfono modesto se recalcula en cada cuadro y traba la entrada. */}
       <div
         ref={scrimRef}
-        className={`fixed inset-0 z-40 backdrop-blur-sm bg-scrim ${closing ? 'scrim-out' : 'scrim-in'}`}
+        className={`fixed inset-0 z-40 bg-scrim lg:backdrop-blur-sm ${closing ? 'scrim-out' : 'scrim-in'}`}
         onClick={requestClose}
       />
 

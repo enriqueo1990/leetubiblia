@@ -81,24 +81,28 @@
      Pocas duraciones y pocas curvas, para que toda la app se mueva con el mismo
      pulso. Solo se anima transform y opacity (lo que el compositor mueve sin
      recalcular el layout); los colores, como mucho, con dur-base.
-       fast   150 ms · respuesta a un toque, color de texto, fundido entre pestañas
-       base   240 ms · controles (switch, segmentado), push/pop, velos, diálogo
-       sheet  380 ms · entrada de una hoja: algo grande pide un poco más de tiempo
+       fast   150 ms · respuesta a un toque, color de texto, cruce entre pestañas
+       base   240 ms · controles (switch, segmentado), velos, diálogo
+       nav    380 ms · entrar a una pantalla y volver: dos pantallas que se mueven juntas
+       sheet  420 ms · entrada de una hoja: algo grande pide un poco más de tiempo
        exit   200 ms · salidas: lo que se va, se va más rápido de lo que llegó
        moment 500 ms · momentos (marcar leído, respondido, pasar de pedido)
-     Curvas: out (desacelera, para lo que aparece), standard (ida y vuelta),
-     spring (la «hoja de iOS»: arranca decidida y se posa sin rebote), in
-     (acelera, solo para salidas). Con prefers-reduced-motion todo queda en
-     ~0 ms (index.css), así que acá no hace falta una variante. */
+     Curvas: out (arranca decidida y se posa: lo que aparece y lo que se va), standard
+     (ida y vuelta, colores), spring (la «hoja de iOS», para lo que recorre distancia) y
+     pop (un resorte con un solo rebote chico: perillas, ✓, la cinta de la tapa). Nada
+     acelera al final: una salida que tarda en arrancar se siente pesada. Con
+     prefers-reduced-motion todo queda en ~0 ms (index.css), así que acá no hace falta
+     una variante. */
   --dur-fast: 150ms;
   --dur-base: 240ms;
-  --dur-sheet: 380ms;
+  --dur-nav: 380ms;
+  --dur-sheet: 420ms;
   --dur-exit: 200ms;
   --dur-moment: 500ms;
-  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.45, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-pop: cubic-bezier(0.3, 1.3, 0.5, 1);
 
   /* theme-color del manifest, sincronizado por useTheme */
   color-scheme: light;

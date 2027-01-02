@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { rescueTaps } from './transitionTaps.js'
 
 // Movimiento en JS: el espejo de los tokens de tokens.css («Movimiento») para
 // los lugares que tienen que ESPERAR a que termine una animación (desmontar
@@ -8,7 +9,8 @@ import { flushSync } from 'react-dom'
 export const DUR = {
   fast: 150,
   base: 240,
-  sheet: 380,
+  nav: 380,
+  sheet: 420,
   exit: 200,
   moment: 500,
 }
@@ -67,11 +69,57 @@ export function withViewTransition(update, { before, after } = {}) {
   try {
     if (before) flushSync(before)
     const vt = document.startViewTransition(() => flushSync(update))
-    if (after) vt.finished.finally(after)
+    rescueTaps(vt)
+    // Saltearla (otra transición, la pestaña oculta) no es un error.
+    vt.ready.catch(() => {})
+    if (after) vt.finished.catch(() => {}).finally(after)
   } catch {
     update()
     after?.()
   }
+}
+
+// El mismo cambio, para una pantalla que nombra sus piezas mientras viajan: devuelve si
+// hay que poner los nombres (`viewTransitionName`) y la función que hace el cambio.
+// html.vt-morph deja la barra de pestañas por encima de lo que se mueve (index.css).
+export function useMorph() {
+  const [morphing, setMorphing] = useState(false)
+  const turn = useRef(0)
+  const morph = useCallback((update) => {
+    const mine = ++turn.current
+    const root = document.documentElement
+    withViewTransition(update, {
+      before: () => {
+        root.classList.add('vt-morph')
+        setMorphing(true)
+      },
+      after: () => {
+        if (mine !== turn.current) return // ya empezó otro
+        setMorphing(false)
+        root.classList.remove('vt-morph')
+      },
+    })
+  }, [])
+  return [morphing, morph]
+}
+
+// Salida de algo que su dueño desmonta de golpe: deja una copia inerte que se va con la
+// clase `out` y se borra. `still`: clases de entrada que la copia no tiene que repetir.
+export function leaveGhost(node, { out, still = [], ms = motionMs('exit') }) {
+  if (!node || !ms) return
+  const ghost = node.cloneNode(true)
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.setAttribute('inert', '')
+  for (const el of [ghost, ...ghost.querySelectorAll('[id]')]) el.removeAttribute('id')
+  ghost.classList.remove(...still)
+  for (const el of ghost.querySelectorAll(still.map((c) => `.${c}`).join())) el.classList.remove(...still)
+  ghost.style.pointerEvents = 'none'
+  document.body.appendChild(ghost)
+  ghost.scrollTop = node.scrollTop
+  // Forzar el estilo de partida antes de pasar al de llegada.
+  ghost.getBoundingClientRect()
+  ghost.classList.add(out)
+  setTimeout(() => ghost.remove(), ms + 50)
 }
 
 // Aviso que se muestra un rato y se va solo («Listo, seguimos desde hoy»):

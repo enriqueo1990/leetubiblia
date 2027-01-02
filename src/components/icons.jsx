@@ -168,7 +168,9 @@ export const PencilIcon = (p) => (
 // Progreso — tres barras ascendentes (chart de columnas).
 export const ChartIcon = (p) => (
   <Icon {...p}>
-    <path d="M4 20v-6M12 20V8M20 20V4" />
+    <path className="chart-bar" d="M4 20v-6" />
+    <path className="chart-bar" d="M12 20V8" />
+    <path className="chart-bar" d="M20 20V4" />
   </Icon>
 )
 

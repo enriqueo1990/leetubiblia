@@ -24,7 +24,7 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
     setTapped(false)
     requestAnimationFrame(() => {
       setTapped(true)
-      // Lo que dura el guiño del ícono (600 ms en index.css).
+      // Lo que dura el guiño del ícono (--dur-moment en index.css).
       timerRef.current = setTimeout(() => setTapped(false), 600)
     })
   }
@@ -34,7 +34,7 @@ function TabItem({ to, labelKey, Icon, end, match, matchMobile }) {
       <NavLink
         to={to}
         end={end}
-        className={`flex flex-col items-center justify-center gap-1 py-2 select-none${tapped ? ' tab-tapped' : ''}`}
+        className={`flex flex-col items-center justify-center gap-1 py-2 select-none tab-item${tapped ? ' tab-tapped' : ''}`}
         // Precarga la pantalla al apoyar el dedo o pasar el mouse: el chunk
         // llega en los ~100 ms que faltan para el click (si la precarga ociosa
         // de Layout no lo trajo antes).
@@ -80,6 +80,7 @@ export default function TabBar() {
     <nav
       className={`tabbar-slide lg:hidden fixed bottom-0 inset-x-0 z-20${hidden ? ' tabbar-hidden' : ''}`}
       aria-label={t('nav.main')}
+      data-tabs=""
     >
       <div
         className="border-t border-hairline"

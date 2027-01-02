@@ -27,11 +27,10 @@ export default function Switch({ on, onChange, label, disabled = false, busy = f
         }}
       >
         {/* La perilla se corre con transform (no con left): el compositor la
-            mueve sin recalcular el layout, con la curva spring de los controles. */}
+            mueve. Apretada se estira un poco, como en iOS (.switch-knob en index.css). */}
         <span
-          className="absolute left-[2px] top-[2px] h-[23px] w-[23px] rounded-full transition-transform duration-base ease-spring"
+          className="switch-knob absolute left-[2px] top-[2px] h-[23px] w-[23px] rounded-full"
           style={{
-            transform: on ? 'translateX(19px)' : 'translateX(0)',
             backgroundColor: 'var(--on-accent)',
             boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
           }}

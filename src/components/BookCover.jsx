@@ -9,7 +9,9 @@ import { artMarkup } from './coverArt.js'
 // 'lg' y 'sm' (estante y para agregar; el tipo se esconde solo si la tapa es angosta),
 // 'mark' (fila: solo el dibujo; el nombre ya está al lado).
 // `theme`: la tapa de un plan (planTheme.js) en vez de la de un material.
-export default function BookCover({ slug, theme = null, size = 'lg', meta = null, className = '', style = null }) {
+// `travelId`: la misma tapa en la lista y en su página lleva el mismo; al abrirla viaja de
+// un lugar al otro (NavMotion).
+export default function BookCover({ slug, theme = null, travelId, size = 'lg', meta = null, className = '', style = null }) {
   const { t } = usePreferences()
   const th = theme ?? materialTheme(slug)
   const mark = size === 'mark'
@@ -30,6 +32,7 @@ export default function BookCover({ slug, theme = null, size = 'lg', meta = null
         ...style,
       }}
       aria-hidden={hero || mark ? 'true' : undefined}
+      data-cover={travelId}
     >
       <CoverArt th={th} mark={mark} />
       {!mark && (

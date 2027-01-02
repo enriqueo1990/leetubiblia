@@ -136,7 +136,7 @@ export default function Lecturas() {
                     to={`/materiales/${m.slug}`}
                     state={state}
                     onClick={keepPlace}
-                    lead={<BookCover slug={m.slug} size="mark" style={{ width: 60 }} />}
+                    lead={<BookCover travelId={m.slug} slug={m.slug} size="mark" style={{ width: 60 }} />}
                     title={m.name}
                     sub={
                       isCalendarMaterial(m.slug)

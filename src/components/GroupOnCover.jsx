@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
+import { useMorph } from '../lib/motion.js'
 import { useTodayExtras } from '../lib/todayExtras.js'
 import { splitFeaturedGroup } from '../lib/todayExtrasRows.js'
 import { followGroupPlan, getGroupReadingDay, getMyGroups, todayLocalISO } from '../lib/db.js'
@@ -179,6 +180,8 @@ function GroupCover({ reading, name, pending, children }) {
   const { t, locale, bibleProvider } = usePreferences()
   const { user, profile } = useAuth()
   const [read, setRead] = useState(reading.read)
+  const [morphing, morph] = useMorph()
+  const vt = (n) => (morphing ? { viewTransitionName: n } : undefined)
   const [justMarked, setJustMarked] = useState(false)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -218,12 +221,14 @@ function GroupCover({ reading, name, pending, children }) {
   // Se ve al instante; si no se guardó, vuelve atrás y se avisa.
   async function save(next) {
     if (saving || !user) return
-    setSaving(true)
-    setFailed(false)
-    setRead(next)
-    setJustMarked(next)
-    setAsk(next ? 'mark' : null)
-    setOpen(false)
+    morph(() => {
+      setSaving(true)
+      setFailed(false)
+      setRead(next)
+      setJustMarked(next)
+      setAsk(next ? 'mark' : null)
+      setOpen(false)
+    })
     try {
       await saveDayRead(user.id, planId, day, next, planStartDate)
     } catch {
@@ -237,7 +242,7 @@ function GroupCover({ reading, name, pending, children }) {
   }
 
   const passages = (
-    <PassageList hero refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+    <PassageList hero titleTransitionName={morphing ? 'today-title' : undefined} refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
   )
 
   const more = (extra) => (
@@ -250,15 +255,19 @@ function GroupCover({ reading, name, pending, children }) {
           extra,
         ]}
       />
-      {open && <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />}
+      {open && (
+        <div className="unfold">
+          <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+        </div>
+      )}
     </>
   )
 
   return (
     <div className="today-split flex flex-col">
-    <div className={`on-cover relative mb-5 mt-3 pb-11 lg:mt-5 lg:px-7 lg:pb-12 lg:pt-6 ${read && justMarked ? 'check-draw-now' : ''}`}>
+    <div className={`on-cover relative mb-5 mt-3 pb-11 lg:mt-5 lg:px-7 lg:pb-12 lg:pt-6 ${read && justMarked ? 'check-draw-now' : ''}`} style={vt('today-reading')}>
       <p role="status" className="sr-only">{read && justMarked ? t('hoy.markedNote') : ''}</p>
-      <div aria-hidden="true" className={`today-cover ${read ? 'marked' : ''}`}>
+      <div aria-hidden="true" className={`today-cover ${read ? 'marked' : ''}`} style={vt('today-cover')}>
         <div className="today-top" />
         <div className="today-pages">
           {ribbonPlaces(refs).map((at, i) => (
@@ -276,6 +285,7 @@ function GroupCover({ reading, name, pending, children }) {
           name={name}
           onUndo={() => (justMarked ? save(false) : setConfirming(true))}
           draw={justMarked}
+          names={morphing}
         />
       ) : (
         <>
@@ -320,7 +330,7 @@ function GroupCover({ reading, name, pending, children }) {
         />
       )}
     </div>
-    <div className="flex flex-col">
+    <div className="flex flex-col" style={vt('today-rest')}>
     {!isOnline() && !asking && <p role="status" className="-mb-4 mt-8 text-label text-ink-soft">{t('hoy.offline.fresh')}</p>}
     {asking ? (
       <div className="mt-12">
@@ -330,15 +340,15 @@ function GroupCover({ reading, name, pending, children }) {
           autoFocus={ask === 'write'}
           onSave={async (body) => {
             await saveDayNote(body)
-            setAsk(null)
+            morph(() => setAsk(null))
           }}
-          onSkip={() => setAsk(null)}
+          onSkip={() => morph(() => setAsk(null))}
         />
       </div>
     ) : read ? (
       <div className="mt-12">
         <NoteSpot note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
-        {children(read, readDates && <WeekSoFar readDates={readDates} total={readDates.size + closedDays} />, more)}
+        {children(read, readDates && <WeekSoFar readDates={readDates} total={readDates.size + closedDays} fresh={justMarked} />, more)}
       </div>
     ) : (
       <>

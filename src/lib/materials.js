@@ -1,3 +1,4 @@
+import { pageData } from './pageData.js'
 // Materiales de lectura opcionales — catálogo + lógica.
 //
 // El contenido de cada material es un JSON estático en src/data/materials/. Se carga
@@ -334,6 +335,8 @@ export function nextMaterialToday(profile, slug, date = new Date()) {
 
 // Cache en memoria del contenido ya cargado (evita re-importar en cada render).
 const contentCache = new Map()
+export const peekMaterialContent = (slug) => contentCache.get(slug) ?? null
+pageData.material = { peek: peekMaterialContent, load: loadMaterialContent }
 
 // Carga el JSON del material y lo normaliza a una lista plana de entradas, cada una
 // con su título de bloque para mostrarlo como subtítulo. Devuelve null si el slug no

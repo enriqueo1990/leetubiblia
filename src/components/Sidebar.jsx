@@ -13,7 +13,8 @@ export default function Sidebar() {
   const { t } = usePreferences()
   return (
     <aside
-      className="hidden lg:flex fixed inset-y-0 left-0 w-[250px] flex-col border-r border-hairline bg-surface px-4 py-7"
+      data-tabs=""
+      className="side-nav hidden lg:flex fixed inset-y-0 left-0 w-[250px] flex-col border-r border-hairline bg-surface px-4 py-7"
       aria-label={t('nav.main')}
     >
       <div className="flex items-center gap-2.5 px-3 pb-6">

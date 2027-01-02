@@ -1,11 +1,11 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import TabBar from './TabBar.jsx'
 import Sidebar from './Sidebar.jsx'
 import OfflineNotice from './OfflineNotice.jsx'
 import WhatsNewGate from './WhatsNewGate.jsx'
 import RouteFallback from './RouteFallback.jsx'
-import { NAV_ITEMS, matchesExtra } from './nav.js'
+import { useNavKind } from '../lib/navShown.js'
 import { prefetchTabsWhenIdle } from '../lib/routeImports.js'
 import { useAuth } from '../lib/auth.jsx'
 import { flushQueue } from '../lib/offline.js'
@@ -16,38 +16,12 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 //    En pantallas grandes crece el aire alrededor, nunca el contenido.
 //  - Móvil/tablet: tab bar inferior (deja hueco al fondo para no taparla).
 //  - Desktop ≥1024px: sidebar a la izquierda; el contenido se desplaza tras él.
-// Dirección de la transición según la profundidad de la ruta: entrar a un
-// detalle (/oracion → /oracion/:id) desliza desde la derecha, volver desliza
-// desde la izquierda. Entre pestañas (o al saltar de un detalle a otra
-// pestaña) solo un fundido corto: son lugares paralelos, no uno detrás del
-// otro. Valores y curvas en index.css (screen-fade / screen-push / screen-pop).
-const depth = (p) => p.split('/').filter(Boolean).length
-// ¿A qué pestaña pertenece la ruta? (incluye su subárbol: /recorrido es Progreso)
-function sectionOf(path) {
-  const item = NAV_ITEMS.find(
-    (it) =>
-      path === it.to ||
-      (it.to !== '/' && path.startsWith(`${it.to}/`)) ||
-      matchesExtra(it, path, true)
-  )
-  return item?.to ?? null
-}
-function enterClass(from, to) {
-  if (from === to) return 'screen-fade'
-  const sa = sectionOf(from)
-  const sb = sectionOf(to)
-  if (sa && sb && sa !== sb) return 'screen-fade'
-  const a = depth(from)
-  const b = depth(to)
-  if (b > a && a > 0) return 'screen-push'
-  if (b < a && b > 0) return 'screen-pop'
-  return 'screen-fade'
-}
+// Sin View Transitions (NavMotion), la pantalla que llega se anima sola con estas clases.
+const ENTER = { tab: 'screen-fade', push: 'screen-push', pop: 'screen-pop', focus: 'screen-fade', none: '' }
 
 export default function Layout() {
   const { pathname } = useLocation()
-  const [nav, setNav] = useState({ path: pathname, cls: 'screen-fade' })
-  if (nav.path !== pathname) setNav({ path: pathname, cls: enterClass(nav.path, pathname) })
+  const enter = ENTER[useNavKind()]
   // Cada pantalla se abre desde arriba: el navegador deja la altura de la anterior
   // al seguir un enlace. Con «atrás» la restaura él, y ahí no se toca; volver por
   // la miga a una lista lo resuelve useResumePlace, que corre después.
@@ -103,7 +77,7 @@ export default function Layout() {
           <main
             key={pathname}
             data-focus={focusMode ? '' : undefined}
-            className={`app-main ${nav.cls} mx-auto w-full max-w-content px-6 ${width}`}
+            className={`app-main ${enter} mx-auto w-full max-w-content px-6 ${width}`}
             style={{
               paddingTop: 'max(env(safe-area-inset-top), 16px)',
               // La tab bar (57) y 40 de aire: lo último de la pantalla no queda pegado a ella.

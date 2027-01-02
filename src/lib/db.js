@@ -60,6 +60,11 @@ function missingCompletedOn(error) {
 // en sus tareas respectivas (4, 5, 6).
 
 
+// Los planes ya vistos en esta visita (catálogo público, nada personal): la página de un
+// plan se pinta con su tapa y su nombre desde el primer cuadro.
+const seenPlans = new Map()
+export const knownPlan = (id) => seenPlans.get(id) ?? null
+
 // Lista los planes activos del catálogo, en orden curado y determinista.
 export async function getPlans() {
   const { data, error } = await supabase
@@ -67,6 +72,7 @@ export async function getPlans() {
     .select('id, slug, name, description, duration_days')
     .eq('is_active', true)
   if (error) throw dbError(error)
+  for (const p of data) seenPlans.set(p.id, p)
   const rank = (slug) => {
     const i = PLAN_ORDER.indexOf(slug)
     return i === -1 ? PLAN_ORDER.length : i
@@ -86,6 +92,7 @@ export async function getPlan(planId) {
     .eq('id', planId)
     .single()
   if (error) throw dbError(error)
+  seenPlans.set(data.id, data)
   return data
 }
 

@@ -115,7 +115,7 @@ export default function Materiales() {
               const progress = Math.min(1, (position - 1) / total)
               const body = (
                 <>
-                  <BookCover slug={m.slug} />
+                  <BookCover travelId={m.slug} slug={m.slug} />
                   {/* Una línea por libro: la tapa ya dice qué es. La barra, solo donde
                       hay un recorrido (un devocional por fecha no lo tiene). */}
                   <p className="mt-2.5 text-body font-semibold leading-snug tabular-nums text-ink">
@@ -127,7 +127,7 @@ export default function Materiales() {
                   </p>
                   {!calendar && !done && (
                     <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-hairline" aria-hidden="true">
-                      <div className="h-full rounded-full" style={{ width: `${Math.max(progress * 100, 3)}%`, backgroundColor: 'var(--accent)' }} />
+                      <div className="progress-fill h-full rounded-full" style={{ '--progress': Math.max(progress, 0.03), backgroundColor: 'var(--accent)' }} />
                     </div>
                   )}
                 </>

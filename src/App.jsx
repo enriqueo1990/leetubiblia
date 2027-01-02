@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import Gate from './components/Gate.jsx'
 import ProfilePrefSync from './components/ProfilePrefSync.jsx'
@@ -6,28 +6,39 @@ import LeaderIntentRedirect from './components/LeaderIntentRedirect.jsx'
 import Layout from './components/Layout.jsx'
 import RouteFallback from './components/RouteFallback.jsx'
 import { usePreferences } from './lib/preferences.jsx'
-import { importHoy, importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupDetail } from './lib/routeImports.js'
+import * as routes from './lib/routeImports.js'
+import NavMotion from './components/NavMotion.jsx'
 
 // Arranque en «/»: el chunk de Hoy se pide YA, en paralelo con la sesión y el
 // perfil, en vez de esperar a que el Gate deje pasar y recién ahí descubrirlo.
 // Este módulo se evalúa al bajar PrivateRoot, antes de que AuthProvider monte.
-if (typeof window !== 'undefined' && window.location.pathname === '/') importHoy().catch(() => {})
+if (typeof window !== 'undefined' && window.location.pathname === '/') routes.importHoy().catch(() => {})
 
-const Hoy = lazy(importHoy)
-const Lecturas = lazy(importLecturas)
-const Progreso = lazy(importProgreso)
-const PlanDetail = lazy(() => import('./screens/PlanDetail.jsx'))
-const Oracion = lazy(importOracion)
-const OrarAhora = lazy(() => import('./screens/OrarAhora.jsx'))
-const PrayerDetail = lazy(() => import('./screens/PrayerDetail.jsx'))
-const Grupos = lazy(importGrupos)
-const GroupDetail = lazy(importGroupDetail)
-const GroupSettings = lazy(() => import('./screens/GroupSettings.jsx'))
-const PlanReading = lazy(importPlanReading)
-const Join = lazy(() => import('./screens/Join.jsx'))
-const Ajustes = lazy(() => import('./screens/Ajustes.jsx'))
-const Materiales = lazy(() => import('./screens/Materiales.jsx'))
-const MaterialReader = lazy(importMaterialReader)
+// Una pantalla ya bajada se pinta en el acto; lazy() la haría esperar un turno y mostraría
+// el esqueleto. Lo que se eligió al montar no cambia: cambiarlo la volvería a montar.
+function screen(load) {
+  const Later = lazy(load)
+  return function Screen() {
+    const [Shown] = useState(() => load.module?.default ?? Later)
+    return <Shown />
+  }
+}
+
+const Hoy = screen(routes.importHoy)
+const Lecturas = screen(routes.importLecturas)
+const Progreso = screen(routes.importProgreso)
+const PlanDetail = screen(routes.importPlanDetail)
+const Oracion = screen(routes.importOracion)
+const OrarAhora = screen(routes.importOrarAhora)
+const PrayerDetail = screen(routes.importPrayerDetail)
+const Grupos = screen(routes.importGrupos)
+const GroupDetail = screen(routes.importGroupDetail)
+const GroupSettings = screen(routes.importGroupSettings)
+const PlanReading = screen(routes.importPlanReading)
+const Join = screen(routes.importJoin)
+const Ajustes = screen(routes.importAjustes)
+const Materiales = screen(routes.importMateriales)
+const MaterialReader = screen(routes.importMaterialReader)
 const Admin = lazy(() => import('./screens/Admin.jsx'))
 
 function NotFound() {
@@ -62,6 +73,7 @@ export default function App() {
     <Gate>
       <ProfilePrefSync />
       <LeaderIntentRedirect />
+      <NavMotion>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
             {/* Panel privado del dueño: fuera del Layout (sin tab bar), por URL directa. */}
@@ -100,6 +112,7 @@ export default function App() {
             </Route>
         </Routes>
       </Suspense>
+      </NavMotion>
     </Gate>
   )
 }

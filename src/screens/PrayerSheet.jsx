@@ -354,7 +354,7 @@ export default function PrayerSheet({
             onToggle={() => setCatOpen((o) => !o)}
           />
           {catOpen && (
-            <div ref={optionsRef} className="card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
+            <div ref={optionsRef} className="unfold card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
               {[{ id: null, name: t('category.none'), depth: 0 }, ...catOptions].map((c) => (
                 <button
                   key={c.id ?? 'none'}

@@ -3,6 +3,7 @@ import { Link, useParams, useLocation, useNavigate, Navigate } from 'react-route
 import { useAuth } from '../lib/auth.jsx'
 import {
   loadMaterialContent,
+  peekMaterialContent,
   getMaterial,
   entryOfLabel,
   isMaterialActive,
@@ -28,6 +29,7 @@ import { ListIcon, ShareIcon, ChevronRight, CheckIcon } from '../components/icon
 import BookCover from '../components/BookCover.jsx'
 import { bookAccentVars, materialTheme } from '../lib/materialTheme.js'
 import { paragraphs } from '../lib/paragraphs.js'
+import { useContentIn } from '../lib/motion.js'
 import { useLocalDay } from '../hooks/useLocalDay.js'
 import { useReadingPlace } from '../hooks/useReadingPlace.js'
 import { isOnline } from '../lib/offline.js'
@@ -133,6 +135,13 @@ const PHRASE_MAX = 320
 // toque caería en la ficha nueva y marcaría otra lectura.
 const DOUBLE_TAP_MS = 600
 
+// En qué página se abre: la que toca, o la portada si todavía no se leyó nada.
+function openingEntry(content, profile, slug, pos, today) {
+  const fresh = isCalendarMaterial(slug) ? !readOnOf(profile, slug) : pos === 1
+  if (fresh && content.intro?.length > 0) return 0
+  return Math.min(isCalendarMaterial(slug) ? today : pos, content.total)
+}
+
 // Al seguir con otro material cambia el slug y la ruta es la misma: con la key,
 // el lector arranca de cero en vez de arrastrar el marcador del anterior.
 export default function MaterialReader() {
@@ -146,12 +155,17 @@ function Reader({ slug }) {
   const { user, profile, updateProfile } = useAuth()
   const { t, locale, bibleProvider } = usePreferences()
 
-  const [content, setContent] = useState(null) // null = cargando
+  const [content, setContent] = useState(() => peekMaterialContent(slug)) // null = cargando
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(false) // falló el import del material
   const [attempt, setAttempt] = useState(0)
-  const [pos, setPos] = useState(null) // marcador optimista (próxima sin leer, 1-based)
-  const [n, setN] = useState(null) // pregunta que se está viendo
+  const [pos, setPos] = useState(() => positionOf(profile, slug) ?? null) // marcador optimista (próxima sin leer, 1-based)
+  const [n, setN] = useState(() => (content && pos != null ? openingEntry(content, profile, slug, pos, calendarEntryNumber()) : null)) // pregunta que se está viendo
+  // Hacia dónde se pasó la página: la que llega entra desde ese lado.
+  const [page, setPage] = useState({ n, dir: 0 })
+  if (page.n !== n) setPage({ n, dir: page.n == null ? 0 : n > page.n ? 1 : -1 })
+  const turned = page.dir > 0 ? 'page-from-right' : page.dir < 0 ? 'page-from-left' : ''
+  const appeared = useContentIn(n != null)
   const [indexOpen, setIndexOpen] = useState(false) // hoja de índice
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false) // "Quitar del estante"
@@ -178,7 +192,7 @@ function Reader({ slug }) {
   const busy = indexOpen || confirmRemove || !!shareSnap || !!pick || sharing || confirmUnmark || textSheet
   const day = useLocalDay(busy)
   const today = calendarEntryNumber(new Date(`${day}T12:00:00`))
-  const [readOn, setReadOn] = useState(null) // último día marcado (optimista, como pos)
+  const [readOn, setReadOn] = useState(() => (pos == null ? null : readOnOf(profile, slug))) // último día marcado (optimista, como pos)
   const readToday = calendar && readOn != null && readOn >= day
   const markedAt = useRef(-Infinity) // cuándo se marcó, para ignorar el doble toque
   const [savedHere, setSavedHere] = useState(false) // el último avance espera señal
@@ -234,13 +248,8 @@ function Reader({ slug }) {
   // en la lectura de hoy (o en la portada, si nunca marcó ninguna).
   useEffect(() => {
     if (n != null || pos == null || !content) return
-    const hasIntro = Array.isArray(content.intro) && content.intro.length > 0
-    if (calendar) {
-      setN(!readOnOf(profile, slug) && hasIntro ? 0 : Math.min(today, content.total))
-      return
-    }
-    setN(pos === 1 && hasIntro ? 0 : Math.min(pos, content.total))
-  }, [n, pos, content, calendar, profile, slug, today])
+    setN(openingEntry(content, profile, slug, pos, today))
+  }, [n, pos, content, profile, slug, today])
 
   // Por fecha, al volver otro día: si la de ayer quedó leída, se abre la de hoy. Si
   // no, la página no se cambia (puede estar por la mitad) y la acción pasa a ser «Ir
@@ -653,8 +662,7 @@ function Reader({ slug }) {
       </div>
 
       {/* La entrada como página de libro (ubicación, título, texto, citas al pie).
-          key={n} + screen-enter: al cambiar de entrada la página entra con la
-          misma transición que las pantallas de la app (reduced-motion ya cubierto). */}
+          key={n}: al cambiar de entrada se pasa la página, desde el lado al que se avanza. */}
       {/* Anuncia la ficha nueva al marcar leída (el foco se queda en el botón). Fuera
           de la ficha con key: esa se remonta y un aviso recién montado no se lee. */}
       <p role="status" className="sr-only">
@@ -700,9 +708,9 @@ function Reader({ slug }) {
       {finished ? null : isIntro ? (
         /* Ficha 0 — portada: contexto histórico. No es una pregunta: no se marca,
            no mueve el marcador. Acá vive el nombre completo del material. */
-        <div key="intro" className="screen-enter mt-5">
+        <div key="intro" className={`${turned || appeared} mt-5`} data-cover-open="">
           {/* La tapa grande, como al abrir un libro de la colección. */}
-          <BookCover slug={slug} size="hero" meta={coverByline} className="mx-auto w-[196px]" />
+          <BookCover travelId={slug} slug={slug} size="hero" meta={coverByline} className="mx-auto w-[196px]" />
           <div className="mt-7 text-center">
             <h1 className="text-[1.75rem] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
               {content.name}
@@ -716,7 +724,7 @@ function Reader({ slug }) {
           <BookText text={content.intro.join('\n\n')} small className="mt-5" />
         </div>
       ) : (
-      <div key={n} className="screen-enter mt-5">
+      <div key={n} className={`${turned || appeared} mt-5`}>
         {/* Una línea de ubicación arriba (la fecha, la pregunta, el capítulo) y,
             si hace falta, el bloque debajo. El estado leída/actual NO va acá: ya
             lo comunica la barra de abajo. Cada estado se dice una sola vez. */}

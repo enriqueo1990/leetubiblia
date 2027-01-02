@@ -18,7 +18,7 @@ export default function PlanProgress({ read, total, percent, endsOn, behind = fa
         </span>
       )}
       <span className={`block overflow-hidden rounded-full bg-hairline ${big ? 'h-2.5' : 'mt-2 h-1.5'}`} aria-hidden="true">
-        <span className="block h-full rounded-full bg-accent-action" style={{ width: `${read > 0 ? Math.max(2, percent) : 0}%` }} />
+        <span className="progress-fill block h-full rounded-full bg-accent-action" style={{ '--progress': read > 0 ? Math.max(2, percent) / 100 : 0 }} />
       </span>
       {endsOn && <span className={`block ${big ? 'mt-2.5' : 'mt-2'}`}>{t(behind ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(endsOn, locale) })}</span>}
     </span>

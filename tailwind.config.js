@@ -69,11 +69,12 @@ export default {
         'content-wide': '620px',
       },
       // Movimiento (tokens.css, «Movimiento»): duration-fast/base/sheet/exit/
-      // moment y ease-out/standard/spring/in. `out` e `in` pisan los de Tailwind
-      // a propósito: en la app hay una sola curva de entrada y una de salida.
+      // moment/nav y ease-out/standard/spring/pop. `out` pisa el de Tailwind a
+      // propósito: en la app hay una sola curva para lo que aparece y lo que se va.
       transitionDuration: {
         fast: 'var(--dur-fast)',
         base: 'var(--dur-base)',
+        nav: 'var(--dur-nav)',
         sheet: 'var(--dur-sheet)',
         exit: 'var(--dur-exit)',
         moment: 'var(--dur-moment)',
@@ -82,7 +83,20 @@ export default {
         out: 'var(--ease-out)',
         standard: 'var(--ease-standard)',
         spring: 'var(--ease-spring)',
-        in: 'var(--ease-in)',
+        pop: 'var(--ease-pop)',
+      },
+      // `transition-colors` también suaviza el atenuado al soltar el dedo (index.css).
+      transitionProperty: {
+        colors: 'color, background-color, border-color, text-decoration-color, fill, stroke, opacity',
+      },
+      // Esqueletos: esperan un instante antes de verse. Con buena señal los datos llegan
+      // primero y no hay parpadeo.
+      keyframes: {
+        'skeleton-in': { from: { opacity: 0 } },
+        'skeleton-pulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.55 } },
+      },
+      animation: {
+        pulse: 'skeleton-in var(--dur-base) 140ms var(--ease-standard) backwards, skeleton-pulse 1.8s 380ms ease-in-out infinite',
       },
     },
   },

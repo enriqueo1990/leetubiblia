@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useReading } from '../hooks/useReading.js'
 import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
@@ -60,7 +60,7 @@ import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
-import { useTimedNotice, useContentIn, withViewTransition } from '../lib/motion.js'
+import { useTimedNotice, useContentIn, useMorph } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
 // la foto, Mi tiempo) o en un momento puntual: van en chunks aparte para que el
@@ -220,20 +220,7 @@ export default function Hoy() {
 
   // Los cambios de la tapa (marcada → la pregunta → «Hasta mañana»): el ✓ y el pasaje
   // viajan a su lugar y lo de abajo sube (morphing nombra las piezas solo mientras dura).
-  const [morphing, setMorphing] = useState(false)
-  const morph = useCallback((update) => {
-    const root = document.documentElement
-    withViewTransition(update, {
-      before: () => {
-        root.classList.add('vt-today')
-        setMorphing(true)
-      },
-      after: () => {
-        setMorphing(false)
-        root.classList.remove('vt-today')
-      },
-    })
-  }, [])
+  const [morphing, morph] = useMorph()
   // Respiro tras marcar: el ✓ se dibuja donde estaban los botones y, al rato, la tapa
   // se achica y queda la pregunta del día.
   useEffect(() => {
@@ -246,7 +233,7 @@ export default function Hoy() {
         setBreathDone(true)
         setAsk('mark')
       })
-    }, 1700)
+    }, 1500)
     return () => clearTimeout(id)
   }, [justMarked, morph])
 
@@ -1243,7 +1230,7 @@ export default function Hoy() {
                       <path d="M5 12l5 5L20 7" pathLength="1" className="check-drawn" />
                     </svg>
                   </span>
-                  <span className="min-w-0">
+                  <span className="mark-words min-w-0">
                     <span className="block text-row font-semibold leading-snug text-ink">
                       {aheadOfToday ? t('hoy.read') : t('hoy.readToday')}
                     </span>
@@ -1290,14 +1277,16 @@ export default function Hoy() {
               <ClosedDay
                 key={localDay}
                 onPending={setExtrasPending}
-                middle={<WeekSoFar readDates={r.readDates} total={totalDays} />}
+                middle={<WeekSoFar readDates={r.readDates} total={totalDays} fresh={justMarked} />}
                 offer={showReminderOffer ? reminderOffer : showInstallCard || showIOSInstallCard ? otherOffers : null}
               >
                 {({ doneRows, onAdd }) => (
                   <KeepGoing userId={user?.id}>
                     <TodayCard rows={[...moreRows, { key: 'add', icon: <PlusIcon size={18} />, title: t('addReading.title'), onClick: onAdd }]} />
                     {readOpen && (
-                      <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                      <div className="unfold">
+                        <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
+                      </div>
                     )}
                     {doneRows.length > 0 && (
                       <div className="mt-6">

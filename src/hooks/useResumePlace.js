@@ -40,10 +40,9 @@ export function useResumeScroll(y, ready) {
   const done = useRef(false)
   useEffect(() => {
     if (done.current || !ready || y == null) return
-    const raf = requestAnimationFrame(() => {
-      done.current = true
-      window.scrollTo(0, y)
-    })
-    return () => cancelAnimationFrame(raf)
+    // Ya corrió el «arriba de todo» de Layout (es un efecto de layout). Sin esperar un
+    // cuadro: la pantalla llega animada, y tiene que llegar a su altura.
+    done.current = true
+    window.scrollTo(0, y)
   }, [ready, y])
 }

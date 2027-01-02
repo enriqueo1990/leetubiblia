@@ -9,7 +9,7 @@ export default function PlanCover({ plan, mark = false, className = '' }) {
   const { t } = usePreferences()
   return (
     <div aria-hidden="true" className={`shrink-0 ${className}`}>
-      <BookCover size={mark ? 'mark' : 'sm'} theme={{ ...planTheme(plan?.slug), title: planName(t, plan).replace(/\s*\(.*\)$/, '') }} />
+      <BookCover travelId={plan?.slug && `plan-${plan.slug}`} size={mark ? 'mark' : 'sm'} theme={{ ...planTheme(plan?.slug), title: planName(t, plan).replace(/\s*\(.*\)$/, '') }} />
     </div>
   )
 }

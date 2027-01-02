@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { passageLine } from '../lib/passageLine.js'
 import BackLink from '../components/BackLink.jsx'
-import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, rewindPlanTo, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
+import { getPlan, knownPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, rewindPlanTo, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
 import { addDaysISO, firstUnreadDay } from '../lib/dateMath.js'
 import { saveDayRead } from '../lib/offlineReadings.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
@@ -62,6 +62,8 @@ export default function PlanDetail() {
   }, [r.reload])
 
   const [plan, setPlan] = useState(null)
+  // La cabecera no espera a los días: la tapa ya se vio en la lista de donde se viene.
+  const head = plan ?? knownPlan(planId)
   const [days, setDays] = useState(null)
   const [loadError, setLoadError] = useState(false)
   const [windowStart, setWindowStart] = useState(1)
@@ -387,7 +389,7 @@ export default function PlanDetail() {
     const switching = !second && Boolean(profile?.active_plan_id)
     if (!switching && !replacing && !start.rewind) return activate(start)
     // El texto se arma acá y no cambia mientras se guarda.
-    const name = plan ? planName(t, plan) : ''
+    const name = head ? planName(t, head) : ''
     setConfirm({
       title: switching
         ? t('planes.changeTitle', { name })
@@ -428,9 +430,9 @@ export default function PlanDetail() {
     askRestart()
   })
 
-  const minutes = plan ? planMinutes[plan.slug] : null
+  const minutes = head ? planMinutes[head.slug] : null
   const from = { from: { to: `/planes/${planId}`, label: plan ? planName(t, plan) : t('common.plan') } }
-  const name = plan ? planName(t, plan) : t('common.plan')
+  const name = head ? planName(t, head) : t('common.plan')
 
   return (
     <div className="pt-2">
@@ -440,19 +442,19 @@ export default function PlanDetail() {
       <div>
       {isActive || isSecond ? (
         <>
-          <div className="mt-4 flex items-center gap-5">
-            {plan && <PlanCover plan={plan} className="w-[96px]" />}
+          <div className="mt-4 flex items-center gap-5" data-cover-open="">
+            {head && <PlanCover plan={head} className="w-[96px]" />}
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
-              {plan && mine && (mine.finished || mine.day != null) && (
+              {head && mine && (mine.finished || mine.day != null) && (
                 <p className="mt-2 text-row tabular-nums text-ink-soft">
-                  {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: plan.duration_days })}
+                  {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: head.duration_days })}
                   {!mine.finished && mine.percent > 0 && ` · ${mine.percent}\u00a0%`}
                 </p>
               )}
             </div>
           </div>
-          {plan && mine && !mine.finished && (
+          {head && mine && !mine.finished && (
             <PlanProgress big read={mine.read} percent={mine.percent} endsOn={mine.endsOn} behind={behind > 0} />
           )}
           {behind > 0 && (
@@ -466,13 +468,13 @@ export default function PlanDetail() {
         </>
       ) : (
         <>
-          <div className="mt-4 flex items-center gap-5">
-            {plan && <PlanCover plan={plan} className="w-[124px]" />}
+          <div className="mt-4 flex items-center gap-5" data-cover-open="">
+            {head && <PlanCover plan={head} className="w-[124px]" />}
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
-              {plan && (
+              {head && (
                 <p className="mt-2 text-callout leading-snug text-ink-soft">
-                  <span className="block">{durationLabel(t, plan.duration_days)}</span>
+                  <span className="block">{durationLabel(t, head.duration_days)}</span>
                   {minutes && <span className="block">{t('planes.minutesPerDay', { n: minutes })}</span>}
                   {(finished || readCount > 0) && (
                     <span className="block font-semibold text-accent-ink">
@@ -483,7 +485,7 @@ export default function PlanDetail() {
               )}
             </div>
           </div>
-          {plan?.description && <p className="mt-6 text-row leading-relaxed text-ink">{planDescription(t, plan)}</p>}
+          {head?.description && <p className="mt-6 text-row leading-relaxed text-ink">{planDescription(t, head)}</p>}
         </>
       )}
 

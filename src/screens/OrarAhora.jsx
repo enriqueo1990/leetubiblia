@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
+import { motionMs } from '../lib/motion.js'
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtDate } from '../i18n/dates.js'
 import { getPrayerDeck, addIntercession, recordPrayed } from '../lib/db.js'
@@ -12,8 +13,10 @@ import { SkeletonDetail } from '../components/Skeleton.jsx'
 import RetryError from '../components/RetryError.jsx'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 
-// Igual a --dur-moment (tokens.css): un pedido se va y llega el siguiente.
-const PRAYER_TRANSITION_MS = 500
+// Un pedido se va hacia arriba y el siguiente llega desde abajo. Después de «Amén», sin
+// apuro; «Pasar» es rápido. Iguales a .prayer-leave en index.css.
+const AMEN_MS = 440
+const SKIP_MS = 200
 // Al llegar un pedido, los botones quedan en el mismo lugar que en el anterior: el segundo
 // toque de un doble toque caería sobre OTRO. Se ignora lo que llega antes de que se pueda
 // haber leído.
@@ -99,12 +102,11 @@ export default function OrarAhora() {
     setSaveError(false)
     setPressed(amen)
     setLeaving(true)
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     transitionTimer.current = window.setTimeout(() => {
       setIdx((i) => i + 1)
       setLeaving(false)
       setPressed(false)
-    }, still ? 0 : PRAYER_TRANSITION_MS + 60)
+    }, motionMs(amen ? AMEN_MS : SKIP_MS))
   }
 
   // Optimista pero honesto: avanza en el mismo toque y el guardado corre en paralelo. Si
@@ -184,7 +186,6 @@ export default function OrarAhora() {
   }
 
   const author = p.author_name ?? t('common.someone')
-  const step = `transition-[opacity,transform] duration-moment ease-standard ${leaving ? 'translate-y-1 opacity-0' : ''}`
 
   return (
     <div className={frame}>
@@ -198,7 +199,7 @@ export default function OrarAhora() {
       </div>
 
       <div key={p.id} className="prayer-card-enter flex flex-1 flex-col justify-center py-10">
-        <article className={step}>
+        <article className={leaving ? (pressed ? 'prayer-leave slow' : 'prayer-leave') : ''}>
           <p className="text-section leading-snug text-ink-soft">
             {p.mine ? t('orar.yourRequest') : p.group?.name ? t('orar.fromGroup', { name: author, group: p.group.name }) : author}
           </p>

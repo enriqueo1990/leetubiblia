@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import InlineError from './InlineError.jsx'
-import { motionMs } from '../lib/motion.js'
+import { leaveGhost, motionMs } from '../lib/motion.js'
 import useBackClose from '../hooks/useBackClose.js'
 import { returnFocus } from '../lib/focusReturn.js'
 
@@ -15,29 +15,9 @@ const ANSWER_AFTER_MS = 600
 // la acción, al fallar y reabrir…), así que el diálogo no puede esperar a
 // animar antes de irse. En vez de demorar cada uno de esos caminos, al
 // desmontarse deja un «fantasma»: una copia inerte de sí mismo que se
-// desvanece (scale .98, dur-fast) y se borra. Con movimiento reducido no hay
+// desvanece (.dialog-ghost, dur-fast) y se borra. Con movimiento reducido no hay
 // fantasma.
-function leaveGhost(node) {
-  const ms = motionMs('fast')
-  if (!node || !ms) return
-  const ghost = node.cloneNode(true)
-  ghost.setAttribute('aria-hidden', 'true')
-  ghost.setAttribute('inert', '')
-  ghost.removeAttribute('id')
-  ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
-  // Sin la animación de entrada (en una copia nueva arrancaría de cero).
-  ghost.classList.remove('scrim-in')
-  const panel = ghost.firstElementChild
-  panel?.classList.remove('dialog-in')
-  ghost.style.pointerEvents = 'none'
-  document.body.appendChild(ghost)
-  // Forzar el estilo de partida antes de pasar al de llegada.
-  ghost.getBoundingClientRect()
-  ghost.style.transition = 'opacity var(--dur-fast) var(--ease-in)'
-  ghost.style.opacity = '0'
-  panel?.classList.add('dialog-out')
-  setTimeout(() => ghost.remove(), ms + 50)
-}
+const GHOST = { out: 'dialog-ghost', still: ['scrim-in', 'dialog-in'] }
 
 // Diálogo de confirmación propio (reemplaza window.confirm/alert para mantener el
 // lenguaje visual de la app, incluso en PWA instalada). Cierra con Escape o tap
@@ -73,7 +53,7 @@ export default function ConfirmDialog({
   // su limpieza corre antes de que React saque el nodo, con los estilos vivos.
   useLayoutEffect(() => {
     const node = rootRef.current
-    return () => leaveGhost(node)
+    return () => leaveGhost(node, { ...GHOST, ms: motionMs('fast') })
   }, [])
 
   // Foco inicial + devolución al cerrar. Deps vacías: no debe re-ejecutarse al

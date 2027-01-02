@@ -14,7 +14,8 @@ const MAX_AFTER = 10
 //   readers   las OTRAS personas que leyeron y lo comparten; null: no se sabe, y no se dice nada
 //   me        mi perfil si ya leí, o null
 //   total     cuántas personas son
-export default function GroupReaders({ readers, me, total, iShare, onAskShare, justRead = false }) {
+//   names     se está marcando: cada cara lleva nombre y se corre a su lugar
+export default function GroupReaders({ readers, me, total, iShare, onAskShare, justRead = false, names = false }) {
   const { t } = usePreferences()
 
   // Es recíproco: sin compartir la mía no veo la de nadie.
@@ -27,6 +28,7 @@ export default function GroupReaders({ readers, me, total, iShare, onAskShare, j
   }
   if (!readers) return null
 
+  const vt = (n) => (names ? { viewTransitionName: n } : undefined)
   const people = me ? [{ ...me, user_id: 'me', name: t('groupDetail.you') }, ...readers] : readers
   const max = me ? MAX_AFTER : MAX_BEFORE
   const shown = people.slice(0, people.length > max ? max - 1 : max)
@@ -40,13 +42,13 @@ export default function GroupReaders({ readers, me, total, iShare, onAskShare, j
 
   return (
     <div role="status">
-      {readers.length > 0 && <p className="text-row font-semibold leading-snug text-ink">{title}</p>}
+      {readers.length > 0 && <p style={vt('group-title')} className="w-fit text-row font-semibold leading-snug text-ink">{title}</p>}
       {people.length > 0 && (
         <ul className={`-mx-1 flex flex-wrap gap-y-3 ${readers.length > 0 ? 'mt-3' : ''}`}>
           {shown.map((p) => {
             const name = p.name ?? p.display_name?.trim().split(/\s+/)[0] ?? t('common.someone')
             return (
-              <li key={p.user_id} className={`flex w-1/5 max-w-[66px] flex-col items-center gap-1.5 ${p.user_id === 'me' && justRead ? 'moment-in-now' : ''}`}>
+              <li key={p.user_id} style={vt(`face-${p.user_id}`)} className={`flex w-1/5 max-w-[66px] flex-col items-center gap-1.5 ${p.user_id === 'me' && justRead ? 'pop-in' : ''}`}>
                 <span className="relative">
                   <UserAvatar name={p.display_name ?? name} url={p.avatar_url} size={52} />
                   <span

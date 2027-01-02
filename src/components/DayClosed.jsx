@@ -16,7 +16,7 @@ import InlineError from './InlineError.jsx'
 const Tick = ({ size, draw, style }) => (
   <span
     aria-hidden="true"
-    className="flex shrink-0 items-center justify-center rounded-full bg-accent-action"
+    className={`flex shrink-0 items-center justify-center rounded-full bg-accent-action ${draw ? 'pop-in' : ''}`}
     style={{ width: size, height: size, ...style }}
   >
     <CheckIcon size={Math.round(size * 0.58)} stroke="var(--on-accent)" strokeWidth={3} draw={draw} />
@@ -195,7 +195,8 @@ export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
 }
 
 // Lo que el día deja: tu semana y el total. Solo lo que hubo; abre Progreso.
-export function WeekSoFar({ readDates, total }) {
+// `fresh`: se acaba de marcar, y el ✓ de hoy se pone a la vista.
+export function WeekSoFar({ readDates, total, fresh = false }) {
   const { t } = usePreferences()
   const today = todayLocalISO()
   const monday = addDaysISO(today, -weekdayMonFirst(today))
@@ -215,14 +216,15 @@ export function WeekSoFar({ readDates, total }) {
       <span aria-hidden="true" className="mt-3 grid max-w-[380px] grid-cols-7 gap-1.5">
         {days.map((iso, i) => {
           const done = readDates.has(iso)
+          const now = fresh && iso === today
           return (
             <span
               key={iso}
               className={`flex aspect-square w-full max-w-[44px] items-center justify-center rounded-full text-meta font-semibold ${
                 done ? 'bg-accent-action text-on-accent' : 'text-ink-soft'
-              }`}
+              } ${now ? 'pop-in pop-later check-draw-now' : ''}`}
             >
-              {done ? <CheckIcon size={17} stroke="var(--on-accent)" strokeWidth={3} /> : letters[i]}
+              {done ? <CheckIcon size={17} stroke="var(--on-accent)" strokeWidth={3} draw={now} /> : letters[i]}
             </span>
           )
         })}
@@ -266,7 +268,7 @@ export function KeepGoing({ userId, children }) {
     )
   }
   return (
-    <section className="content-in mt-5" aria-labelledby="seguir">
+    <section className="unfold mt-5" aria-labelledby="seguir">
       <h2 id="seguir" className="day-title min-h-11">{t('hoy.more.title')}</h2>
       {children}
     </section>
