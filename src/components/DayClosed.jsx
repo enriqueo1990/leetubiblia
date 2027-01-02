@@ -5,13 +5,18 @@ import { titleEm } from '../lib/titleWidth.js'
 import { addDaysISO, todayLocalISO, weekdayMonFirst } from '../lib/dateMath.js'
 import { useAuth } from '../lib/auth.jsx'
 import { lastPending } from '../lib/pendingToday.js'
-import { CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
+import { passageUrl } from '../lib/bible.js'
+import { bookLabel } from '../i18n/books.js'
+import { CameraIcon, CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
+import AddReadingRow from './AddReadingRow.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
 
 // El cierre del día en Hoy: la misma tapa, más baja, dice qué leíste y qué te espera
-// mañana. Primero una sola pregunta (la nota); después, lo que quede por leer hoy (o
-// «Hasta mañana») y tu semana. Lo demás queda guardado en «Quiero seguir un rato». Compartido entre el plan propio y el del grupo.
+// mañana. Primero una sola pregunta (la nota); después, las otras lecturas de hoy, tu semana,
+// orar y seguir leyendo. Cada cosa en su lugar: lo que es de esta lectura (volver a abrirla,
+// compartirla) va en la tapa; en una lista van solo lecturas. Compartido entre el plan propio
+// y el del grupo.
 
 const Tick = ({ size, draw, style }) => (
   <span
@@ -38,8 +43,10 @@ function byeEm(text) {
 // cuántas lecturas quedan para hoy; con alguna, todavía no es «Hasta mañana». null: no se
 // sabe aún, y el saludo espera en su lugar para no decir una cosa y después otra.
 // `headingRef`: recibe el foco al cerrar. `names`: nombra las piezas mientras viajan.
-export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, label, onUndo, headingRef, names = false, draw = false }) {
-  const { t } = usePreferences()
+// `refs`: tocar lo leído despliega sus capítulos, para volver a abrirlos.
+export function ClosedCover({ asking, pending = 0, passage, refs, tomorrow, name, label, onUndo, onPhoto, headingRef, names = false, draw = false }) {
+  const { t, locale, bibleProvider } = usePreferences()
+  const [open, setOpen] = useState(false)
   const { user } = useAuth()
   // Si tarda demasiado, «¡Listo!», que es cierto siempre; y ya no cambia en esta visita.
   const waiting = pending === null && !asking
@@ -84,11 +91,37 @@ export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, labe
     <>
       <div className="flex items-center gap-2.5">
         <Tick size={28} draw={draw} style={vt('today-check')} />
-        <p className="min-w-0 flex-1 text-callout font-semibold leading-snug text-ink">
-          {label} <span style={vt('today-title')}>{passage}</span>
-        </p>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-left text-callout font-semibold leading-snug text-ink"
+        >
+          <span className="min-w-0">
+            {label} <span style={vt('today-title')}>{passage}</span>
+          </span>
+          <span aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}>
+            <RowChevron className="!opacity-80" />
+          </span>
+        </button>
         {undo}
       </div>
+      {open && (
+        <div className="unfold mb-2 mt-2 flex flex-wrap gap-2">
+          {refs.map((ref, i) => {
+            const href = passageUrl(ref, locale, bibleProvider)
+            const text = bookLabel(ref, locale)
+            const cls = 'cover-cell flex min-h-11 items-center rounded-full px-4 text-body font-semibold tabular-nums text-ink'
+            return href ? (
+              <a key={i} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${text}. ${t('hoy.externalBibleHint')}`} className={cls}>
+                {text}
+              </a>
+            ) : (
+              <span key={i} className={cls}>{text}</span>
+            )
+          })}
+        </div>
+      )}
       <h2
         key={hold ? 'espera' : 'saludo'}
         ref={headingRef}
@@ -103,6 +136,12 @@ export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, labe
           {t(more ? 'hoy.close.tomorrow' : 'hoy.close.awaits', { passage: tomorrow })}
         </p>
       )}
+      <button type="button" onClick={onPhoto} className="btn btn-secondary mt-5 min-h-11 w-auto px-4 py-2 text-body">
+        <span className="flex items-center gap-2">
+          <CameraIcon size={18} />
+          {t('hoy.sharePhoto')}
+        </span>
+      </button>
     </>
   )
 }
@@ -233,44 +272,56 @@ export function WeekSoFar({ readDates, total, fresh = false }) {
   )
 }
 
-// «Quiero seguir un rato»: lo que no hace falta para cerrar el día. Abierto una vez,
-// queda abierto por hoy (al volver de una de esas lecturas no hay que buscarlo).
-const openKey = (userId) => `ltb.keepGoing.${userId}`
-export function KeepGoing({ userId, children }) {
+// Orar, aparte de las lecturas: no es una más de la lista. `pray`: lo que da usePrayToday;
+// sin pedidos no aparece. `onMyTime`: si a Mi tiempo le queda algo. Ya hecha, solo lo dice.
+export function PrayInvite({ pray, onMyTime }) {
   const { t } = usePreferences()
-  const [open, setOpen] = useState(() => {
-    try {
-      return sessionStorage.getItem(openKey(userId)) === todayLocalISO()
-    } catch {
-      return false
-    }
-  })
-  if (!open) {
+  const { next, waiting, prayed } = pray
+  if (prayed) {
     return (
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true)
-          try {
-            sessionStorage.setItem(openKey(userId), todayLocalISO())
-          } catch {
-            /* se vuelve a cerrar al salir de Hoy */
-          }
-        }}
-        className="mt-6 flex min-h-[64px] w-full items-center gap-3 border-y border-hairline py-2.5 text-left"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-row font-semibold leading-[1.3] text-ink">{t('hoy.more.open')}</span>
-          <span className="mt-0.5 block text-body leading-snug text-ink-soft">{t('hoy.more.openHelp')}</span>
-        </span>
-        <span aria-hidden="true" className="rotate-90"><RowChevron /></span>
-      </button>
+      <p className="mt-9 flex items-center gap-3 text-body leading-snug text-ink-soft">
+        <Tick size={28} />
+        {prayed.title ? t('hoy.pray.done', { title: prayed.title }) : t('hoy.day.prayDone')}
+      </p>
     )
   }
+  if (!next && !waiting) return null
   return (
-    <section className="unfold mt-5" aria-labelledby="seguir">
-      <h2 id="seguir" className="day-title min-h-11">{t('hoy.more.title')}</h2>
-      {children}
+    <section className="mt-9 rounded-card bg-accent-tint p-5" aria-labelledby="orar-hoy">
+      <h2 id="orar-hoy" className="day-title leading-tight">{t('hoy.pray.title')}</h2>
+      <p className={`mt-1.5 line-clamp-2 text-body leading-snug text-ink ${next ? 'content-in' : 'invisible'}`}>
+        {next?.title ? t('hoy.pray.next', { title: next.title }) : '\u00a0'}
+      </p>
+      <Link to="/orar" state={{ from: '/' }} className="btn btn-primary mt-4 block">{t('orar.cta')}</Link>
+      {onMyTime && (
+        <button type="button" onClick={onMyTime} className="text-action -mb-2 mt-1 text-accent-ink">
+          {t('hoy.pray.myTime')}
+        </button>
+      )}
+    </section>
+  )
+}
+
+// Con el día cerrado, para quien quiere más: solo lecturas. `next`: { passage, onClick }, el
+// día que sigue en el plan. `onAdd`: null si sumar otra ya se ofrece con las portadas.
+export function KeepReading({ next = null, onAdd }) {
+  const { t } = usePreferences()
+  if (!next && !onAdd) return null
+  return (
+    <section className="mt-9" aria-labelledby="seguir">
+      <h2 id="seguir" className="day-title min-h-11">{t('hoy.keep.title')}</h2>
+      {next && (
+        <div className="day-list">
+          <button type="button" onClick={next.onClick} className="day-row min-h-[64px] justify-between gap-4 py-2.5 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1.125rem] font-bold leading-snug tracking-[-0.01em] text-ink">{t('hoy.readNextDay')}</span>
+              {next.passage && <span className="mt-0.5 line-clamp-2 text-body leading-snug tabular-nums text-ink-soft">{next.passage}</span>}
+            </span>
+            <RowChevron />
+          </button>
+        </div>
+      )}
+      {onAdd && <AddReadingRow onClick={onAdd} className={next ? '' : 'border-b'} />}
     </section>
   )
 }

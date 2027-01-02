@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useMorph } from '../lib/motion.js'
@@ -17,18 +17,20 @@ import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useDayNote } from '../hooks/useDayNote.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { useReadRows } from '../hooks/useReadRows.js'
-import { GearIcon, HeartIcon, PeopleIcon, PlusIcon, RefreshIcon, RowChevron } from './icons.jsx'
-import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from './DayClosed.jsx'
-import TodayCard from './TodayCard.jsx'
+import { usePrayToday } from '../hooks/usePrayToday.js'
+import { computeDateStreak } from '../lib/dateMath.js'
+import { passageLine } from '../lib/passageLine.js'
+import { GearIcon, RowChevron } from './icons.jsx'
+import { ClosedCover, KeepReading, NoteQuestion, NoteSpot, PrayInvite, WeekSoFar } from './DayClosed.jsx'
 import { SkeletonHoy } from './Skeleton.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import InlineError from './InlineError.jsx'
 import PassageList from './PassageList.jsx'
 import RetryError from './RetryError.jsx'
 import { ClosedExtras, TodayExtrasList } from './TodayExtras.jsx'
-import TodayExtraRows from './TodayExtraRows.jsx'
 
 const ReflectionSheet = lazy(() => import('./ReflectionSheet.jsx'))
+const BiblePhotoSheet = lazy(() => import('./BiblePhotoSheet.jsx'))
 
 // Hoy para quien no tiene plan personal pero lee con un grupo: la lectura del grupo
 // ocupa la tapa. Con plan personal, la tapa es siempre la propia y la del grupo va en
@@ -36,7 +38,6 @@ const ReflectionSheet = lazy(() => import('./ReflectionSheet.jsx'))
 // `empty`: lo que se ve si no hay ninguna lectura de grupo.
 export default function GroupOnCover({ greeting, name, empty }) {
   const { t } = usePreferences()
-  const { user } = useAuth()
   const extras = useTodayExtras()
   // El de la tapa no cambia al marcarlo: se elige una vez por visita.
   const [featuredId, setFeaturedId] = useState(null)
@@ -67,20 +68,14 @@ export default function GroupOnCover({ greeting, name, empty }) {
       <h1 className="sr-only">{t('nav.hoy')}</h1>
       <Head greeting={greeting} className="on-cover-top" />
       <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name} pending={pendingOf(extras, rest)}>
-        {(read, week, more) =>
+        {(read, middle) =>
           read ? (
-            <ClosedExtras extras={{ ...extras, rows: rest }} middle={week}>
-              {({ doneRows, onAdd }) => (
-                <KeepGoing userId={user?.id}>
-                  {more({ key: 'add', icon: <PlusIcon size={18} />, title: t('addReading.title'), onClick: onAdd })}
-                  {doneRows.length > 0 && (
-                    <div className="mt-6">
-                      <h3 className="day-title min-h-11">{t('hoy.readTodayToo')}</h3>
-                      <div className="day-list"><TodayExtraRows rows={doneRows} /></div>
-                    </div>
-                  )}
+            <ClosedExtras extras={{ ...extras, rows: rest }} middle={middle}>
+              {({ onAdd }) => (
+                <>
+                  <KeepReading onAdd={onAdd} />
                   {addPlan}
-                </KeepGoing>
+                </>
               )}
             </ClosedExtras>
           ) : (
@@ -172,18 +167,16 @@ function NotFollowing({ greeting, empty, extras }) {
   )
 }
 
-// `children(read, week, more)`: lo que va debajo de la tapa; `week` es tu semana y `more(fila)`,
-// las filas de «seguir un rato» con una más al final. `pending`: cuántas otras lecturas
-// quedan; null mientras no se sabe.
+// `children(read, middle)`: lo que va debajo de la tapa; `middle` es tu semana y orar.
+// `pending`: cuántas otras lecturas quedan; null mientras no se sabe.
 function GroupCover({ reading, name, pending, children }) {
-  const navigate = useNavigate()
   const { t, locale, bibleProvider } = usePreferences()
   const { user, profile } = useAuth()
   const [read, setRead] = useState(reading.read)
   const [morphing, morph] = useMorph()
   const vt = (n) => (morphing ? { viewTransitionName: n } : undefined)
   const [justMarked, setJustMarked] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [photoOpen, setPhotoOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -214,6 +207,7 @@ function GroupCover({ reading, name, pending, children }) {
   // Tu semana: todo lo leído, con la marca de esta lectura siempre al día.
   const rows = useReadRows(user?.id)
   const closedDays = useClosedDays(user?.id)
+  const pray = usePrayToday(user?.id, read, todayLocalISO())
   const isThis = (r) => r.plan_id === planId && r.day_number === day
   const readDates = rows && new Set(rows.filter((r) => !isThis(r)).map((r) => r.completed_on))
   if (readDates && read) readDates.add((!justMarked && rows.find(isThis)?.completed_on) || todayLocalISO())
@@ -227,7 +221,6 @@ function GroupCover({ reading, name, pending, children }) {
       setRead(next)
       setJustMarked(next)
       setAsk(next ? 'mark' : null)
-      setOpen(false)
     })
     try {
       await saveDayRead(user.id, planId, day, next, planStartDate)
@@ -245,22 +238,18 @@ function GroupCover({ reading, name, pending, children }) {
     <PassageList hero titleTransitionName={morphing ? 'today-title' : undefined} refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
   )
 
-  const more = (extra) => (
-    <>
-      <TodayCard
-        rows={[
-          { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
-          { key: 'group', icon: <PeopleIcon size={18} />, title: t('hoy.openGroup'), sub: `${groupName} · ${dayLabel}`, onClick: () => navigate(`/grupos/${groupId}`, { state: { from } }) },
-          { key: 'reopen', icon: <RefreshIcon size={18} />, title: t('hoy.more.reopen'), sub: passageSummary(refs, locale), expanded: open, onClick: () => setOpen((o) => !o) },
-          extra,
-        ]}
-      />
-      {open && (
-        <div className="unfold">
-          <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
-        </div>
-      )}
-    </>
+  // De dónde sale la lectura: el mismo renglón antes y después de marcar, y abre el grupo.
+  const groupLine = (
+    <Link
+      to={`/grupos/${groupId}`}
+      state={{ from }}
+      className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
+    >
+      <span className="line-clamp-2 leading-snug tabular-nums">
+        {groupName} · {dayLabel}
+      </span>
+      <RowChevron />
+    </Link>
   )
 
   return (
@@ -275,30 +264,25 @@ function GroupCover({ reading, name, pending, children }) {
           ))}
         </div>
       </div>
+      {!asking && groupLine}
       {read ? (
-        <ClosedCover
-          asking={asking}
-          pending={pending ?? known}
-          label={t('hoy.close.today')}
-          passage={passageSummary(refs, locale)}
-          tomorrow={nextRefs ? passageSummary(nextRefs, locale) : null}
-          name={name}
-          onUndo={() => (justMarked ? save(false) : setConfirming(true))}
-          draw={justMarked}
-          names={morphing}
-        />
+        <div className={asking ? '' : 'mt-3'}>
+          <ClosedCover
+            asking={asking}
+            pending={pending ?? known}
+            label={t('hoy.close.today')}
+            passage={passageSummary(refs, locale)}
+            refs={refs}
+            tomorrow={nextRefs ? passageSummary(nextRefs, locale) : null}
+            name={name}
+            onUndo={() => (justMarked ? save(false) : setConfirming(true))}
+            onPhoto={() => setPhotoOpen(true)}
+            draw={justMarked}
+            names={morphing}
+          />
+        </div>
       ) : (
         <>
-          <Link
-            to={`/grupos/${groupId}`}
-            state={{ from }}
-            className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
-          >
-            <span className="line-clamp-2 leading-snug tabular-nums">
-              {groupName} · {dayLabel}
-            </span>
-            <RowChevron />
-          </Link>
           <div className="mt-2 pb-2">{passages}</div>
           <div className="mt-5 lg:flex">
             <button
@@ -348,7 +332,13 @@ function GroupCover({ reading, name, pending, children }) {
     ) : read ? (
       <div className="mt-12">
         <NoteSpot note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
-        {children(read, readDates && <WeekSoFar readDates={readDates} total={readDates.size + closedDays} fresh={justMarked} />, more)}
+        {children(
+          read,
+          <>
+            {readDates && <WeekSoFar readDates={readDates} total={readDates.size + closedDays} fresh={justMarked} />}
+            <PrayInvite pray={pray} />
+          </>
+        )}
       </div>
     ) : (
       <>
@@ -360,6 +350,18 @@ function GroupCover({ reading, name, pending, children }) {
       </>
     )}
     <Suspense fallback={null}>
+      {photoOpen && (
+        <BiblePhotoSheet
+          data={{
+            passage: passageLine(refs, locale),
+            day,
+            daysRead: readDates ? readDates.size + closedDays : 0,
+            streak: readDates ? computeDateStreak(readDates) : 0,
+            note: note?.body ?? null,
+          }}
+          onClose={() => setPhotoOpen(false)}
+        />
+      )}
       {noteOpen && (
         <ReflectionSheet
           planName={reading.plan ? planName(t, reading.plan) : groupName}

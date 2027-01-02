@@ -5,7 +5,6 @@ import { useInstallPrompt } from '../hooks/useInstallPrompt.js'
 import { useAuth } from '../lib/auth.jsx'
 import {
   getPlanDay,
-  getPrayerDeck,
   getReflection,
   getCachedReflection,
   localDateISO,
@@ -32,13 +31,12 @@ import { SkeletonHoy, SkeletonPassages } from '../components/Skeleton.jsx'
 import InlineError from '../components/InlineError.jsx'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
-import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, PlusIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
-import TodayCard from '../components/TodayCard.jsx'
-import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from '../components/DayClosed.jsx'
+import { BookIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
+import { ClosedCover, KeepReading, NoteQuestion, NoteSpot, PrayInvite, WeekSoFar } from '../components/DayClosed.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
 import { savedDayRefs, usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
-import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
+import { usePrayToday } from '../hooks/usePrayToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useMyTime } from '../hooks/useMyTime.js'
 import { useLocalDay, useModalOpen } from '../hooks/useLocalDay.js'
@@ -49,7 +47,6 @@ import EmptyState from '../components/EmptyState.jsx'
 import GroupOnCover from '../components/GroupOnCover.jsx'
 import TodayExtras, { ClosedDay } from '../components/TodayExtras.jsx'
 import { knownPending } from '../lib/pendingToday.js'
-import TodayExtraRows from '../components/TodayExtraRows.jsx'
 import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffer.js'
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
 import { hasSecondPlanSupport } from '../lib/secondPlan.js'
@@ -59,7 +56,6 @@ import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
 import StatTile from '../components/StatTile.jsx'
-import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { useTimedNotice, useContentIn, useMorph } from '../lib/motion.js'
 
 // Hojas y ofertas que solo aparecen después de un gesto (marcar, abrir la nota,
@@ -158,7 +154,6 @@ export default function Hoy() {
   // La pregunta de la nota, abierta: 'mark' (recién marcado) o 'write' (se pidió).
   const [ask, setAsk] = useState(null)
   const [confirmUnmark, setConfirmUnmark] = useState(false)
-  const [readOpen, setReadOpen] = useState(false) // la lectura hecha, desplegada
   // Día recién desmarcado: se anuncia y el foco pasa a la acción de marcar (el
   // botón de «Tu día» donde estaba el foco ya no existe).
   const [unmarkedDay, setUnmarkedDay] = useState(null)
@@ -168,14 +163,6 @@ export default function Hoy() {
   const [reflectOpen, setReflectOpen] = useState(false)
   const [note, setNote] = useState(undefined)
   const [seededKey, setSeededKey] = useState(null)
-
-  // "Tu día": tras leer aparece lo que sigue: la nota y la oración. prayerDeck
-  // null = sin cargar; prayed = "oré hoy" de este dispositivo (lib/prayedToday).
-  // Arranca con el mazo de esta sesión (memCache) si lo hay: la fila de oración
-  // aparece junto con el resto en vez de saltar después.
-  const [prayerDeck, setPrayerDeck] = useState(() => (user ? readCache(`deck:${user.id}`) ?? null : null))
-  const deckRequested = useRef(false)
-  const [prayed, setPrayed] = useState(() => readPrayedToday(user?.id))
 
   const planId = r.plan?.id
   const duration = r.plan?.duration_days ?? null
@@ -213,7 +200,6 @@ export default function Hoy() {
   useEffect(() => {
     setJustMarked(false)
     setConfirmUnmark(false)
-    setReadOpen(false)
     setAsk(null)
     setUnmarkedDay(null)
   }, [planId, shownDayForMoment])
@@ -301,36 +287,10 @@ export default function Hoy() {
     }
   }, [noteKey, user, planId, shownDay, cycle])
 
-  // Oración de "Tu día": el mazo se trae cuando el día mostrado ya está leído
-  // (los propios primero, como en Mi tiempo). Sin red, la fila no aparece.
-  // Se pide una vez por visita (aunque haya copia: se revalida). Sin bandera de
-  // cancelación: en StrictMode el efecto corre dos veces y la segunda ya no pide,
-  // así que la respuesta de la primera tiene que llegar igual; si la pantalla se
-  // desmontó, el setState no hace nada.
-  useEffect(() => {
-    if (!user || !shownDone || aheadDay != null || deckRequested.current) return
-    deckRequested.current = true
-    const since = cacheEpoch() // ver memCache.js: una respuesta vieja no se guarda
-    getPrayerDeck(user.id)
-      .then((d) => {
-        const ordered = [...d.filter((p) => p.mine), ...d.filter((p) => !p.mine)]
-        writeCache(`deck:${user.id}`, ordered, since)
-        setPrayerDeck(ordered)
-      })
-      .catch(() => setPrayerDeck((prev) => prev ?? []))
-  }, [user, shownDone, aheadDay])
-
   // Con el día leído la nota se puede abrir: su hoja se baja ya.
   useEffect(() => {
     if (shownDone) importReflectionSheet()
   }, [shownDone])
-  useEffect(() => {
-    const sync = () => setPrayed(readPrayedToday(user?.id))
-    sync()
-    window.addEventListener(PRAYED_EVENT, sync)
-    return () => window.removeEventListener(PRAYED_EVENT, sync)
-  }, [user])
-
   // Lo que espera mañana, para decirlo al cerrar el día (se pide antes de marcar).
   const nextAnchor =
     duration != null && shownDay != null && r.todayDay != null
@@ -373,6 +333,7 @@ export default function Hoy() {
   const localDay = useLocalDay(
     sheetOpen || r.saving || r.reprogramando || sharing || (justMarked && !breathDone)
   )
+  const pray = usePrayToday(user?.id, shownDone && aheadDay == null, localDay)
   const contentDay = useRef(localDay)
   useEffect(() => {
     if (contentDay.current === localDay) return
@@ -380,12 +341,9 @@ export default function Hoy() {
     setAheadDay(null)
     setAheadRefs(null)
     setJustMarked(false)
-    setReadOpen(false)
     setAsk(null)
     setUnmarkedDay(null)
     setShareNote(null)
-    setPrayed(readPrayedToday(user?.id))
-    deckRequested.current = false
     reload()
   }, [localDay, reload, user])
 
@@ -666,7 +624,6 @@ export default function Hoy() {
   const closed = doneShown && !breathing && !(viewingAhead && aheadLoading) && !readingUnavailable
   const canWrite = reflectionsEnabled && !note && noteEditable
   const asking = closed && canWrite && ask != null
-  const prayerNext = prayerDeck?.[0] ?? null
   // En qué libro sigue: el de hoy o, si dejó días sin leer, donde quedó.
   const nextBooks = new Set(groupPassages((showWelcome ? resumeRefs : refsShown) ?? [], locale).map((g) => g.name))
   const tomorrow = nextRefs ? passageSummary(nextRefs, locale) : null
@@ -701,9 +658,9 @@ export default function Hoy() {
   const myTimeLeft =
     myTimeSteps({
       ...myTime,
-      prayer: myTime.prayer && prayerNext != null,
+      prayer: myTime.prayer && pray.next != null,
       reflectionsEnabled: reflectionsEnabled && noteEditable,
-      done: { read: true, note: Boolean(note), prayer: Boolean(prayed) },
+      done: { read: true, note: Boolean(note), prayer: Boolean(pray.prayed) },
     }).length > 1
   // dayTight: el mismo rótulo, sin que «Día» y su número se separen al final del renglón.
   const dayLabel =
@@ -714,19 +671,22 @@ export default function Hoy() {
         : t('hoy.dayN', { day: dayShown })
   const dayTight = dayLabel?.replace(/ /g, '\u00a0')
 
-  // «Para seguir un rato»: lo que no hace falta para cerrar el día.
-  const moreRows = [
-    viewingAhead
-      ? null
-      : prayed
-        ? { key: 'pray', done: true, title: t('hoy.day.prayDone'), sub: prayed.title || undefined }
-        : prayerNext && { key: 'pray', icon: <HeartIcon size={18} />, title: t('hoy.more.pray'), sub: t('hoy.more.prayText'), onClick: () => navigate('/orar', { state: { from: '/' } }) },
-    myTime.enabled && !viewingAhead && myTimeLeft && { key: 'mytime', icon: '✦', title: t('myTime.title'), onClick: () => setMyTimeOpen(true) },
-    nextDay != null && { key: 'next', icon: <BookIcon size={18} />, title: t('hoy.readNextDay'), sub: (nextDay === nextAnchor && tomorrow) || undefined, onClick: () => readNext(nextDay) },
-    refsShown?.length > 0 && { key: 'photo', icon: <CameraIcon size={18} />, title: t('photo.cta'), onClick: () => setPhotoOpen(true) },
-    { key: 'plan', icon: <ListIcon size={18} />, title: t('hoy.more.plan'), sub: [planName(t, r.plan), dayTight].filter(Boolean).join(' · '), onClick: () => navigate(`/planes/${planId}`, { state: { from: { to: '/', label: t('nav.hoy') } } }) },
-    { key: 'reopen', icon: <RefreshIcon size={20} />, title: t('hoy.more.reopen'), sub: passageSummary(refsShown, locale), expanded: readOpen, onClick: () => setReadOpen((o) => !o) },
-  ].filter(Boolean)
+  // De dónde sale la lectura: el mismo renglón antes y después de marcar, y abre el plan.
+  const planLine = r.plan ? (
+    <Link
+      to={`/planes/${planId}`}
+      state={{ from: { to: '/', label: t('nav.hoy') } }}
+      className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
+    >
+      <span className="line-clamp-2 leading-snug tabular-nums">
+        {planName(t, r.plan)}
+        {dayTight && ` · ${dayTight}`}
+      </span>
+      <RowChevron />
+    </Link>
+  ) : (
+    dayLabel && <p className="text-meta font-medium tabular-nums text-ink-soft">{dayLabel}</p>
+  )
 
   // La invitación a probar "Mi tiempo": una sola vez, desde el segundo día.
   const showMyTimeInvite =
@@ -793,6 +753,7 @@ export default function Hoy() {
     </>
   )
 
+  const hasOtherOffer = showLibraryMoment || showGoalOffer || showIOSInstallCard || showInstallCard || showMyTimeInvite
   const reminderOffer = (
       <Suspense fallback={null}>
         {showReminderOffer && (
@@ -1098,34 +1059,27 @@ export default function Hoy() {
               restartTo={isNewYearSeason(localDay) && hasSecondPlanSupport(profile) ? { to: `/planes/${planId}`, state: { from: { to: '/', label: t('nav.hoy') }, restart: true } } : null}
             />
           ) : closed ? (
+            <>
+            {!asking && planLine}
+            <div className={asking ? '' : 'mt-3'}>
             <ClosedCover
               asking={asking}
               pending={extrasPending}
               label={r.readDates.has(todayLocalISO()) ? t('hoy.close.today') : t('hoy.close.before')}
               passage={passageSummary(refsShown, locale)}
+              refs={refsShown}
               tomorrow={tomorrow}
               name={name}
               onUndo={askUnmark}
+              onPhoto={() => setPhotoOpen(true)}
               headingRef={closedRef}
               names={morphing}
             />
+            </div>
+            </>
           ) : (
             <>
-          {r.plan ? (
-            <Link
-              to={`/planes/${planId}`}
-              state={{ from: { to: '/', label: t('nav.hoy') } }}
-              className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1 py-2.5 text-meta font-medium text-ink-soft"
-            >
-              <span className="line-clamp-2 leading-snug tabular-nums">
-                {planName(t, r.plan)}
-                {dayTight && ` · ${dayTight}`}
-              </span>
-              <RowChevron />
-            </Link>
-          ) : (
-            dayLabel && <p className="text-meta font-medium tabular-nums text-ink-soft">{dayLabel}</p>
-          )}
+          {planLine}
           {/* Los pasajes siempre a la vista, leídos o no: son la Palabra del día
               y abrirlos de nuevo no debería costar un toque. */}
           <div className="mt-2 pb-2">
@@ -1277,25 +1231,19 @@ export default function Hoy() {
               <ClosedDay
                 key={localDay}
                 onPending={setExtrasPending}
-                middle={<WeekSoFar readDates={r.readDates} total={totalDays} fresh={justMarked} />}
-                offer={showReminderOffer ? reminderOffer : showInstallCard || showIOSInstallCard ? otherOffers : null}
+                middle={
+                  <>
+                    <WeekSoFar readDates={r.readDates} total={totalDays} fresh={justMarked} />
+                    {!viewingAhead && <PrayInvite pray={pray} onMyTime={myTime.enabled && myTimeLeft ? () => setMyTimeOpen(true) : null} />}
+                  </>
+                }
+                offer={showReminderOffer ? reminderOffer : hasOtherOffer ? otherOffers : null}
               >
-                {({ doneRows, onAdd }) => (
-                  <KeepGoing userId={user?.id}>
-                    <TodayCard rows={[...moreRows, { key: 'add', icon: <PlusIcon size={18} />, title: t('addReading.title'), onClick: onAdd }]} />
-                    {readOpen && (
-                      <div className="unfold">
-                        <PassageList refs={refsShown} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
-                      </div>
-                    )}
-                    {doneRows.length > 0 && (
-                      <div className="mt-6">
-                        <h3 className="day-title min-h-11">{t('hoy.readTodayToo')}</h3>
-                        <div className="day-list"><TodayExtraRows rows={doneRows} /></div>
-                      </div>
-                    )}
-                    {!showInstallCard && !showIOSInstallCard && otherOffers}
-                  </KeepGoing>
+                {({ onAdd }) => (
+                  <KeepReading
+                    next={nextDay != null ? { passage: nextDay === nextAnchor ? tomorrow : null, onClick: () => readNext(nextDay) } : null}
+                    onAdd={onAdd}
+                  />
                 )}
               </ClosedDay>
             </div>
@@ -1374,7 +1322,7 @@ export default function Hoy() {
               if (r.completedCount === 0 && isRecentAccount(profile)) recordFunnel('ob_first_mark')
               r.toggleDay(dayShown)
             }}
-            prayedToday={Boolean(prayed)}
+            prayedToday={Boolean(pray.prayed)}
             note={note}
             noteEditable={noteEditable}
             onSaveNote={async (body) => {

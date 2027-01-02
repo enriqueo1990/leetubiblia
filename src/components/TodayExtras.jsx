@@ -2,21 +2,21 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
-import { lastPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
+import { knownPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
 import TodayExtraRows from './TodayExtraRows.jsx'
 import RetryError from './RetryError.jsx'
 import BookCover from './BookCover.jsx'
 import { activeMaterials } from '../lib/materials.js'
 import { isLibraryCardSnoozed, snoozeLibraryCard, suggestedMaterials } from '../lib/libraryOffer.js'
 import { isPersonalDataClosed } from '../lib/personalData.js'
-import { PlusIcon } from './icons.jsx'
+import AddReadingRow from './AddReadingRow.jsx'
 
 const AddReadingSheet = lazy(() => import('./AddReadingSheet.jsx'))
 
 // «También hoy»: las otras lecturas del día. Antes de leer van todas (esconder algunas
 // obligaba a un toque extra para llegar a lo que uno eligió leer) y, al final, una fila
-// callada para sumar otra. Con el día cerrado quedan solo las que faltan; las hechas y
-// sumar otra pasan a «Para seguir un rato».
+// callada para sumar otra. Con el día cerrado es la misma lista, y sumar otra pasa a
+// «Seguir leyendo».
 
 // Cuántas filas se mostraron la última vez, por usuario: sirve para reservar el
 // alto mientras carga y que la barra de acción de Hoy no salte al llegar los datos.
@@ -28,6 +28,20 @@ function readCount(userId) {
   } catch {
     return 0
   }
+}
+
+// Cuántas filas esperar mientras carga. Lo guardado es lo último que de verdad se mostró
+// (ya sin materiales completados); si no hay dato, se estima con los materiales activos.
+function useRowCount(userId, { loading, rows, profile }) {
+  useEffect(() => {
+    if (loading || !userId || isPersonalDataClosed(userId)) return
+    try {
+      localStorage.setItem(countKey(userId), String(rows.length))
+    } catch {
+      /* sin almacenamiento: solo se pierde la reserva de alto */
+    }
+  }, [loading, userId, rows.length])
+  return (userId && readCount(userId)) || activeMaterials(profile).length
 }
 
 function useReportPending(extras, onPending) {
@@ -66,12 +80,13 @@ function useAddReading(extras) {
   return [() => setAdding(true), sheet]
 }
 
-// Mientras carga: el lugar de las filas que se vieron la última vez.
+// Mientras carga: el lugar de las filas que se vieron la última vez. `heading` null: todavía
+// no se sabe cuál va, y se deja el lugar en vez de decir uno y después otro.
 function Waiting({ heading, rows, className = '' }) {
   if (rows === 0) return null
   return (
     <div className={className} aria-hidden="true">
-      <h2 className="day-title min-h-11">{heading}</h2>
+      <h2 className="day-title min-h-11">{heading ?? '\u00a0'}</h2>
       <div className="day-list animate-pulse">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="day-row min-h-[64px]">
@@ -92,20 +107,7 @@ export function TodayExtrasList({ extras, offerAdd = true, title }) {
   const { loading, profile, rows, error, retry } = extras
   const [onAdd, sheet] = useAddReading(extras)
   const heading = title ?? t('hoy.alsoToday')
-
-  const userId = user?.id
-  useEffect(() => {
-    if (loading || !userId || isPersonalDataClosed(userId)) return
-    try {
-      localStorage.setItem(countKey(userId), String(rows.length))
-    } catch {
-      /* sin almacenamiento: solo se pierde la reserva de alto */
-    }
-  }, [loading, userId, rows.length])
-
-  // Lo guardado refleja lo último que de verdad se mostró (ya sin materiales
-  // completados); si no hay dato, se estima con los materiales activos.
-  const expected = (userId && readCount(userId)) || activeMaterials(profile).length
+  const expected = useRowCount(user?.id, extras)
   const listed = rows.length > 0 || error
   return (
     <>
@@ -121,10 +123,7 @@ export function TodayExtrasList({ extras, offerAdd = true, title }) {
           )}
           {error && <RetryError message={t('hoy.extrasLoadError')} onRetry={retry} />}
           {offerAdd && profile && (
-            <button type="button" onClick={onAdd} className={`flex min-h-[56px] w-full items-center gap-2.5 border-t border-hairline py-2 text-left text-callout font-semibold text-accent-ink ${listed ? '' : 'border-b'}`}>
-              <PlusIcon size={18} />
-              {t('addReading.title')}
-            </button>
+            <AddReadingRow onClick={onAdd} className={listed ? '' : 'border-b'} />
           )}
         </div>
       )}
@@ -133,9 +132,10 @@ export function TodayExtrasList({ extras, offerAdd = true, title }) {
   )
 }
 
-// Con el día cerrado: lo que falta leer hoy, `middle` (tu semana) y una sola invitación:
-// la de Hoy (`offer`) o, para quien no lee nada más, las portadas de la Biblioteca.
-//   children({ doneRows, onAdd })   lo guardado en «Quiero seguir un rato»
+// Con el día cerrado: las otras lecturas de hoy (las hechas, apagadas), `middle` (tu semana
+// y orar), seguir leyendo y, al final, una sola invitación: la de Hoy (`offer`) o, para quien
+// no lee nada más, las portadas de la Biblioteca.
+//   children({ onAdd })   seguir leyendo; onAdd null si sumar otra ya está en las portadas
 export function ClosedDay({ onPending, ...props }) {
   const extras = useTodayExtras()
   useReportPending(extras, onPending)
@@ -149,25 +149,28 @@ export function ClosedExtras({ extras, middle, offer = null, children }) {
   const [onAdd, sheet] = useAddReading(extras)
   // «Ahora no» duerme la tarjeta unas semanas.
   const [snoozed, setSnoozed] = useState(() => isLibraryCardSnoozed(user?.id))
-  const pending = rows.filter((r) => r.pending)
+  const expected = useRowCount(user?.id, extras)
+  const headingFor = (pending) => t(pending > 0 ? 'hoy.alsoToday' : 'hoy.readTodayToo')
+  const known = knownPending(user?.id, profile)
   const suggested = suggestedMaterials(profile, 4)
   const showCard = !offer && !loading && !error && rows.length === 0 && !snoozed && suggested.length > 0
   return (
     <>
       {loading ? (
-        <Waiting heading={t('hoy.alsoToday')} rows={lastPending(user?.id)} className="mb-8" />
+        <Waiting heading={known === null ? null : headingFor(known)} rows={expected} className="mb-8" />
       ) : (
-        (pending.length > 0 || error) && (
+        (rows.length > 0 || error) && (
           <div className="mb-8">
-            <h2 className="day-title min-h-11">{t('hoy.alsoToday')}</h2>
+            <h2 className="day-title min-h-11">{error ? t('hoy.alsoToday') : headingFor(rows.filter((r) => r.pending).length)}</h2>
             <div className="day-list">
-              <TodayExtraRows rows={pending} />
+              <TodayExtraRows rows={rows} />
             </div>
             {error && <RetryError message={t('hoy.extrasLoadError')} onRetry={retry} />}
           </div>
         )
       )}
       {middle}
+      {children({ onAdd: showCard ? null : onAdd })}
       {offer}
       {showCard && (
         <section className="card mt-8 p-4">
@@ -195,7 +198,6 @@ export function ClosedExtras({ extras, middle, offer = null, children }) {
           </button>
         </section>
       )}
-      {children({ doneRows: rows.filter((r) => !r.pending), onAdd })}
       {sheet}
     </>
   )
