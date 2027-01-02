@@ -15,7 +15,7 @@ import InlineError from '../components/InlineError.jsx'
 import ReadingHead from '../components/ReadingHead.jsx'
 import { SkeletonPassages } from '../components/Skeleton.jsx'
 
-// La lectura del segundo plan, con la misma anatomía que la del grupo (GroupReading):
+// La lectura del segundo plan, con la anatomía de Hoy:
 // los pasajes y una sola acción. Va al ritmo de la persona: muestra el próximo día sin
 // leer y, ya leído, deja seguir con el siguiente. Se llega desde «También hoy».
 export default function PlanReading() {

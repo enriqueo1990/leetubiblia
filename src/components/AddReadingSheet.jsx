@@ -130,7 +130,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
               )}
             </ul>
           )}
-          <Link to="/planes" state={{ from }} className={more}>{t('addReading.allPlans')} ›</Link>
+          <Link to="/lecturas#elegir" state={{ from }} className={more}>{t('addReading.allPlans')} ›</Link>
         </section>
       )}
       <section className="mt-5">

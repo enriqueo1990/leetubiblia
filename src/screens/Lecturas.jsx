@@ -1,116 +1,186 @@
-import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
-import { activeMaterials } from '../lib/materials.js'
-import { secondPlanOf } from '../lib/secondPlan.js'
+import { useReadRows } from '../hooks/useReadRows.js'
+import { useResumePlace, useResumeScroll } from '../hooks/useResumePlace.js'
 import { useSecondPlan } from '../hooks/useSecondPlan.js'
+import { getMyGroups, getPlans, todayLocalISO } from '../lib/db.js'
+import { activeMaterials, calendarEntryNumber, entryOfLabel, getMaterial, isCalendarMaterial, positionOf } from '../lib/materials.js'
+import { plansByDoor } from '../lib/planCatalog.js'
 import { planName } from '../lib/planLabels.js'
+import { pausedPlans, secondPlanOf } from '../lib/secondPlan.js'
 import BackLink from '../components/BackLink.jsx'
 import BookCover from '../components/BookCover.jsx'
+import FilterChips from '../components/FilterChips.jsx'
+import PlanCard from '../components/PlanCard.jsx'
 import PlanCover from '../components/PlanCover.jsx'
 import RetryError from '../components/RetryError.jsx'
 import RoomRow from '../components/RoomRow.jsx'
 import { ROWS } from '../components/rowStyles.js'
-import { SkeletonRows } from '../components/Skeleton.jsx'
+import { SkeletonCards, SkeletonRows } from '../components/Skeleton.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
-const AddReadingSheet = lazy(() => import('../components/AddReadingSheet.jsx'))
-
-// Lecturas — hub de segundo anillo colgado de Hoy. Reúne en un solo lugar todo
-// lo que se LEE: el plan activo (y cambiarlo) y la Biblioteca. Las otras lecturas
-// de hoy viven en Hoy, no se repiten acá. No es pestaña: el mapa primario sigue en 4 y
-// Hoy sigue siendo la cara de la app; se llega acá tocando el plan en Hoy.
+// Lecturas — todo lo que se lee, en una página: lo que estás leyendo ahora, la Biblioteca,
+// lo que quedó a medias y los planes para elegir. Se llega desde Hoy (no es pestaña).
+// Los planes se eligen por motivo («puertas»), no por duración; cada uno abre su detalle
+// (/planes/:id), donde se activa. El filtro vive en la URL (?para=). Quien viene a elegir
+// plan (`#elegir`) cae directo en esa parte.
 export default function Lecturas() {
-  const { t } = usePreferences()
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
+  const { t, locale } = usePreferences()
   const r = useReading()
-  const state = { from: { to: '/lecturas', label: t('nav.lecturas') } }
-  const shelf = activeMaterials(profile)
-  const duration = r.plan?.duration_days ?? null
-  const secondId = secondPlanOf(profile)
   const second = useSecondPlan()
-  // Con el segundo plan terminado, su lugar está libre: la hoja vuelve a ofrecer planes.
-  const secondFinished = Boolean(second?.finished)
-  const [adding, setAdding] = useState(false)
-  const [added, setAdded] = useState('')
+  const location = useLocation()
+  const [params, setParams] = useSearchParams()
+  const [plans, setPlans] = useState(null)
+  const [error, setError] = useState(false)
+
+  function load() {
+    setError(false)
+    setPlans(null)
+    getPlans()
+      .then(setPlans)
+      .catch(() => setError(true))
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  const activeId = profile?.active_plan_id ?? null
+  const secondId = secondPlanOf(profile)
+  // Los empezados y sin terminar. El plan de un grupo no está en pausa: se lee con el grupo
+  // (hasta saber cuáles son, no se muestra ninguno).
+  const readRows = useReadRows(user?.id)
+  const [groupPlanIds, setGroupPlanIds] = useState(null)
+  useEffect(() => {
+    if (!user) return
+    let on = true
+    getMyGroups(user.id)
+      .then((groups) => on && setGroupPlanIds(groups.map((g) => g.plan_id).filter(Boolean)))
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [user])
+  const paused = plans && readRows && groupPlanIds ? pausedPlans(plans, readRows, [activeId, secondId, ...groupPlanIds]) : []
+  const available = plans?.filter((p) => p.id !== activeId && p.id !== secondId && !paused.some((x) => x.plan.id === p.id)) ?? []
+  // Las puertas vacías no se muestran.
+  const sections = plansByDoor(available, todayLocalISO())
+  const wanted = params.get('para')
+  const door = sections.some((s) => s.door === wanted) ? wanted : 'todos'
+  const shown = door === 'todos' ? sections : sections.filter((s) => s.door === door)
+  const filters = [{ key: 'todos', label: t('planes.all') }, ...sections.map((s) => ({ key: s.door, label: t(`planes.door.${s.door}`) }))]
+  const pickDoor = (key) => setParams(key === 'todos' ? {} : { para: key }, { replace: true, state: location.state })
+
+  // Los libros del estante sin terminar; los terminados quedan en la Biblioteca.
+  const works = activeMaterials(profile)
+    .map((m) => getMaterial(m.slug))
+    .filter((m) => m && (isCalendarMaterial(m.slug) || (positionOf(profile, m.slug) ?? 1) <= m.total))
+
+  const here = { to: `/lecturas${location.search}`, label: t('nav.lecturas'), back: location.state?.from }
+  const state = { from: here }
+  const [resume, rememberPlace] = useResumePlace('lecturas')
+  const settled = plans !== null && !r.loading
+  useResumeScroll(resume?.y, settled)
+  // Venir a elegir un plan: una vez que está la lista, a la vista. Si se vuelve de un plan,
+  // gana el lugar donde se había quedado.
+  const chooseRef = useRef(null)
+  const jumped = useRef(false)
+  const jump = location.hash === '#elegir' && resume?.y == null
+  useEffect(() => {
+    if (!jump || !settled || jumped.current) return
+    jumped.current = true
+    chooseRef.current?.scrollIntoView({ block: 'start' })
+  }, [jump, settled])
+
+  const planRow = (plan, meta) => (
+    <PlanCard key={plan.id} plan={plan} to={`/planes/${plan.id}`} state={state} onSelect={() => rememberPlace()} meta={meta} />
+  )
+  const place = (finished, day, total) => (finished ? t('hoy.planCompleted') : day != null && total ? t('lecturas.planMeta', { day, total }) : null)
+  const reading = r.hasPlan || secondId || works.length > 0
 
   return (
     <div className="pt-2">
       <BackLink to="/" label={t('nav.hoy')} />
-      <h1 className="mt-3 text-screen font-bold text-ink">{t('nav.lecturas')}</h1>
+      <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('nav.lecturas')}</h1>
 
-      <section className="mt-7">
-        <SectionLabel className="mb-0">{t(secondId ? 'progreso.yourPlans' : 'lecturas.section.plan')}</SectionLabel>
-        {r.loading ? (
-          <SkeletonRows count={2} twoLine />
-        ) : r.hasPlan && r.plan ? (
+      {reading && (
+        <section className="mt-6">
+          <SectionLabel className="mb-0">{t('library.readingNow')}</SectionLabel>
+          {r.loading ? (
+            <SkeletonRows count={2} twoLine />
+          ) : (
+            <>
+              {r.hasPlan && !r.plan && <RetryError message={t('lecturas.planLoadError')} onRetry={r.reload} />}
+              <div className={ROWS}>
+                {r.hasPlan && r.plan && (
+                  <RoomRow
+                    to={`/planes/${r.plan.id}`}
+                    state={state}
+                    lead={<PlanCover plan={r.plan} mark className="w-[60px]" />}
+                    title={planName(t, r.plan)}
+                    sub={place(r.planFinished, r.displayDay, r.plan.duration_days)}
+                  />
+                )}
+                {secondId && (
+                  <RoomRow
+                    to={`/planes/${secondId}`}
+                    state={state}
+                    lead={second ? <PlanCover plan={second.plan} mark className="w-[60px]" /> : null}
+                    title={second ? planName(t, second.plan) : t('planes.yourSecond')}
+                    sub={second && place(second.finished, second.day, second.plan.duration_days)}
+                  />
+                )}
+                {works.map((m) => (
+                  <RoomRow
+                    key={m.slug}
+                    to={`/materiales/${m.slug}`}
+                    state={state}
+                    lead={<BookCover slug={m.slug} size="mark" style={{ width: 60 }} />}
+                    title={m.name}
+                    sub={
+                      isCalendarMaterial(m.slug)
+                        ? entryOfLabel(t, m.slug, calendarEntryNumber(), m.total, locale)
+                        : t('library.progress', { n: positionOf(profile, m.slug) ?? 1, total: m.total })
+                    }
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {paused.length > 0 && (
+        <section className="mt-9">
+          <SectionLabel className="mb-0">{t('planes.paused')}</SectionLabel>
           <div className={ROWS}>
-            <RoomRow
-              to={`/planes/${r.plan.id}`}
-              state={state}
-              lead={<PlanCover plan={r.plan} mark className="w-[60px]" />}
-              title={planName(t, r.plan)}
-              sub={
-                r.planFinished
-                  ? t('hoy.planCompleted')
-                  : duration != null && r.displayDay != null
-                    ? t('lecturas.planMeta', { day: r.displayDay, total: duration })
-                    : null
-              }
-            />
-            {secondId && (
-              <RoomRow
-                to={`/planes/${secondId}`}
-                state={state}
-                lead={second ? <PlanCover plan={second.plan} mark className="w-[60px]" /> : null}
-                title={second ? planName(t, second.plan) : t('planes.yourSecond')}
-                sub={secondFinished ? t('hoy.planCompleted') : second ? t('lecturas.planMeta', { day: second.day, total: second.plan.duration_days }) : t('lecturas.secondPlan')}
-              />
-            )}
-            <RoomRow onClick={() => setAdding(true)} title={t('addReading.title')} tone="text-accent-ink" />
-            <RoomRow to="/planes" state={state} title={t('lecturas.changePlan')} tone="text-accent-ink" />
+            {paused.map(({ plan, read }) => planRow(plan, t('progreso.planDays', { read, total: plan.duration_days })))}
           </div>
-        ) : r.hasPlan ? (
-          <RetryError message={t('lecturas.planLoadError')} onRetry={r.reload} />
-        ) : (
-          <>
-            <p className="mt-1 text-callout text-ink-soft">{t('lecturas.noPlan')}</p>
-            <Link to="/planes" state={state} className="btn btn-start btn-primary mt-4">
-              {t('lecturas.choosePlan')}
-            </Link>
-          </>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="mt-9">
         <SectionLabel className="mb-0">{t('nav.materiales')}</SectionLabel>
         <div className={ROWS}>
-          <RoomRow
-            to="/materiales"
-            state={state}
-            lead={
-              shelf.length > 0 && (
-                <span aria-hidden="true" className="flex shrink-0 pr-3">
-                  {shelf.slice(0, 2).map((m, i) => (
-                    <BookCover key={m.slug} slug={m.slug} size="mark" style={{ width: 48, ...(i && { marginLeft: -28 }) }} />
-                  ))}
-                </span>
-              )
-            }
-            title={t(shelf.length ? 'ajustes.lectura.library' : 'ajustes.lectura.libraryEmpty')}
-            sub={shelf.length ? t('library.readingCount', { count: shelf.length }) : t('lecturas.libraryHelp')}
-          />
+          <RoomRow to="/materiales" state={state} title={t('lecturas.library')} sub={t('lecturas.libraryHelp')} />
         </div>
       </section>
 
-      <p role="status" className="sr-only">{added && t('addReading.added', { name: added })}</p>
-      {adding && (
-        <Suspense fallback={null}>
-          <AddReadingSheet onClose={() => setAdding(false)} onAdded={setAdded} secondFinished={secondFinished} from={state.from} />
-        </Suspense>
-      )}
+      <section ref={chooseRef} className="mt-11 scroll-mt-4">
+        <h2 className="text-balance text-detail font-bold tracking-tight text-ink">{t(activeId ? 'planes.askMore' : 'planes.ask')}</h2>
+        {plans === null && !error && <div className="mt-6"><SkeletonCards count={3} /></div>}
+        {error && <RetryError message={t('planes.loadError')} onRetry={load} />}
+        {plans && <FilterChips className="mt-4" options={filters} value={door} onChange={pickDoor} label={t('planes.filters')} />}
+        {shown.map((section) => (
+          <section key={section.door} className="mt-8">
+            <SectionLabel className="mb-0">{t(`planes.door.${section.door}`)}</SectionLabel>
+            <div className={ROWS}>{section.plans.map((p) => planRow(p, null))}</div>
+          </section>
+        ))}
+      </section>
     </div>
   )
 }

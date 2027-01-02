@@ -535,7 +535,7 @@ export default function Hoy() {
         name={name}
         empty={
           <EmptyState icon={<BookIcon size={34} />} title={t('hoy.empty.title')} text={t('hoy.empty.text')}>
-            <Link to="/planes" className="btn btn-primary inline-block px-8">
+            <Link to="/lecturas#elegir" className="btn btn-primary inline-block px-8">
               {t('hoy.empty.cta')}
             </Link>
             <Link to="/grupos" className="btn btn-secondary inline-block px-8">
@@ -1039,7 +1039,7 @@ export default function Hoy() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/planes')}
+              onClick={() => navigate('/lecturas#elegir')}
               className="text-action text-accent-ink"
             >
               {t('hoy.chooseAnotherPlan')}
@@ -1337,7 +1337,7 @@ export default function Hoy() {
             }}
             onChange={() => {
               answerNewYear()
-              navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })
+              navigate('/lecturas#elegir', { state: { from: { to: '/', label: t('nav.hoy') } } })
             }}
             onAdd={() => {
               answerNewYear()

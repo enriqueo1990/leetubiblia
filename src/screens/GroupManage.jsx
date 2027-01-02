@@ -3,7 +3,6 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import RetryError from '../components/RetryError.jsx'
-import SectionLabel from '../components/SectionLabel.jsx'
 import { RowChevron } from '../components/icons.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -12,7 +11,6 @@ import { meetingFromGroup, meetingPhrase } from '../lib/meeting.js'
 import { groupTone } from '../lib/groupTone.js'
 import { planName } from '../lib/planLabels.js'
 import { useGroupDetail } from '../hooks/useGroupDetail.js'
-import GroupInviteSheet from './groupDetail/GroupInviteSheet.jsx'
 import GroupNameSheet from './groupDetail/GroupNameSheet.jsx'
 import GroupPlanPicker from './groupDetail/GroupPlanPicker.jsx'
 import MeetingSheet from './groupDetail/MeetingSheet.jsx'
@@ -34,8 +32,8 @@ function ManageRow({ label, value, onClick }) {
   )
 }
 
-// Administrar el grupo — solo quien lidera: los datos del grupo, sus personas y
-// eliminarlo. A quién acompañar está en la sala, a la vista.
+// Administrar el grupo — solo quien lidera: los datos del grupo y eliminarlo. Las personas
+// están en la sala.
 export default function GroupManage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -108,8 +106,7 @@ export default function GroupManage() {
       )}
       {data && (
         <>
-          <SectionLabel className="mt-6">{t('groupDetail.theGroup')}</SectionLabel>
-          <div className="card divide-y divide-hairline">
+          <div className="card mt-6 divide-y divide-hairline">
             <ManageRow label={t('groupDetail.rowName')} value={group.name} onClick={() => setOpen('name')} />
             <ManageRow
               label={t('groupDetail.rowMeeting')}
@@ -135,16 +132,6 @@ export default function GroupManage() {
                 </button>
               </span>
             </div>
-          </div>
-
-          <SectionLabel className="mt-7">{t('groupDetail.people')}</SectionLabel>
-          <div className="card divide-y divide-hairline">
-            <ManageRow
-              label={t('groupDetail.seePeople')}
-              value={data.members.length}
-              onClick={() => navigate(`/grupos/${id}/personas`, { state: { from: { to: `/grupos/${id}/administrar`, label: t('groupDetail.manage') } } })}
-            />
-            <ManageRow label={t('groupDetail.inviteSomeone')} value="" onClick={() => setOpen('invite')} />
           </div>
 
           <button
@@ -177,7 +164,6 @@ export default function GroupManage() {
           }}
         />
       )}
-      {open === 'invite' && <GroupInviteSheet group={group} onClose={() => setOpen(null)} />}
       {open === 'plan' && <GroupPlanPicker group={group} onSaved={reload} onClose={() => setOpen(null)} />}
       {confirm && (
         <ConfirmDialog

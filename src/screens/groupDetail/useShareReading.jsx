@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { useAuth } from '../../lib/auth.jsx'
 import { getTimezone } from '../../lib/push.js'
-import { dismissShareReadingAsk } from '../../lib/shareReadingAsk.js'
 import ShareReadingSheet from './ShareReadingSheet.jsx'
 
 // «¿Compartís tu lectura?» desde cualquier pantalla del grupo. Mismo guardado que
 // Ajustes: con la timezone, para que "leyó hoy" se calcule en la hora local.
 // `onShared` recarga la lectura: es recíproca y recién ahora el servidor la da.
 export function useShareReading({ isOwner, onShared }) {
-  const { user, updateProfile } = useAuth()
+  const { updateProfile } = useAuth()
   const [open, setOpen] = useState(false)
 
   async function share() {
@@ -28,10 +27,7 @@ export function useShareReading({ isOwner, onShared }) {
       isOwner={isOwner}
       onShare={share}
       onClose={() => setOpen(false)}
-      onLater={() => {
-        dismissShareReadingAsk(user?.id)
-        setOpen(false)
-      }}
+      onLater={() => setOpen(false)}
     />
   ) : null
 

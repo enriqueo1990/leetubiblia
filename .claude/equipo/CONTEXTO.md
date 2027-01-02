@@ -24,7 +24,7 @@ propios mínimos; se sostiene con donaciones.
    duda, menos exposición.
 5. **No gastar dinero propio** sin medir uso antes (meta de donación USD 124
    para las tiendas; Android TWA primero).
-6. **Mapa fijo de 4 pestañas:** Hoy · Oración · Grupos · Progreso.
+6. **Mapa fijo de 4 pestañas:** Hoy · Oración · Grupos · Progreso. Oración es una sola lista; Grupos, una sola sala por grupo (leer lo mismo y orar unos por otros); los planes se eligen en Lecturas, que cuelga de Hoy. Sin filtros, plazos ni subpáginas de más.
 
 ## Diseño (resumen del canon)
 

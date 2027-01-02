@@ -260,23 +260,21 @@ export function SalaGrupoDemo({ width }) {
   )
 }
 
-const REASONS = [
-  ['Mateo', 'Pidió oración: Sabiduría para una decisión importante'],
-  ['Sofía', 'Contó una respuesta: Mi papá volvió a la iglesia'],
+const PEOPLE = [
+  ['Mateo', 'En el grupo desde noviembre'],
+  ['Sofía', 'En el grupo desde agosto'],
   ['Tomás', 'En el grupo desde noviembre'],
-  ['Valentina', 'En el grupo desde agosto'],
 ]
 
-// Lo que ve solo quien lidera, en la sala del grupo: cada persona con un motivo para
-// acercarse. Un motivo, no un puntaje.
+// Lo que ve solo quien lidera al tocar un nombre, en la sala del grupo.
 export function PulsoLiderDemo({ width }) {
   return (
     <DemoFrame
       width={width}
       tab={2}
       time="20:31"
-      caption="Solo para vos: a quién acompañar esta semana."
-      alt="La pantalla del grupo, en la parte que solo ve quien lidera: Mateo pidió oración, Sofía contó una respuesta, y desde cuándo están Tomás y Valentina."
+      caption="Solo para vos: tocás un nombre y acompañás a esa persona."
+      alt="Las personas del grupo, con Mateo abierto: está desde noviembre, marcó su última lectura el lunes y se puede sumar a mis pedidos de oración."
     >
       <div className="in-sc-body in-fade">
         <h2 className="in-sc-title" style={{ marginTop: 'calc(6*var(--u))' }}>
@@ -285,11 +283,11 @@ export function PulsoLiderDemo({ width }) {
         <div className="in-sc-sec">
           <div className="in-sc-lock">
             <IconLock />
-            <p className="in-sc-sl">Para acompañar</p>
+            <p className="in-sc-sl">Quiénes somos</p>
           </div>
         </div>
         <div className="in-sc-c">
-          {REASONS.map(([name, why]) => (
+          {PEOPLE.map(([name, why]) => (
             <div key={name} className="in-sc-pr">
               <span>
                 <b>{name}</b>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { useSheetCloseRef } from '../../components/Sheet.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
-import { setGroupPlan, todayLocalISO } from '../../lib/db.js'
+import { followGroupPlan, setGroupPlan, todayLocalISO } from '../../lib/db.js'
 import GroupPlanSheet from './GroupPlanSheet.jsx'
 
 // Elegir, cambiar o quitar el plan del grupo (solo quien lidera): la hoja y sus
@@ -24,6 +24,8 @@ export default function GroupPlanPicker({ group, onSaved, onClose }) {
     setConfirmError(null)
     try {
       await setGroupPlan(group.id, planId, planId == null ? null : todayLocalISO())
+      // Quien elige el primer plan lo lee: que también le aparezca en Hoy.
+      if (planId != null && group.plan_id == null) await followGroupPlan(group.id, true).catch(() => {})
       await onSaved()
       setConfirm(null)
       close(onClose)

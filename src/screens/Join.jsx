@@ -28,10 +28,10 @@ export default function Join() {
 
   const join = useCallback(() => {
     setStatus('joining')
-    joinGroupAndRead(code, profile)
+    joinGroupAndRead(code)
       .then((g) => (g ? navigate(`/grupos/${g.id}`, { replace: true }) : setStatus('notfound')))
       .catch(() => setStatus('error'))
-  }, [code, navigate, profile])
+  }, [code, navigate])
 
   useEffect(() => {
     if (!code || !profile || tried.current === code) return

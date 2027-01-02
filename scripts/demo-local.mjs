@@ -295,6 +295,17 @@ const RPC = {
     const g = byCode(p_code)
     return g ? [{ name: g.name, member_count: db.group_members.filter((m) => m.group_id === g.id).length }] : []
   },
+  remove_member({ p_group_id, p_user_id }) {
+    db.group_members = db.group_members.filter((m) => m.group_id !== p_group_id || m.user_id !== p_user_id)
+    return null
+  },
+  create_group({ p_name }) {
+    const id = Math.max(0, ...db.groups.map((g) => g.id)) + 1
+    const g = { id, name: p_name, invite_code: `DEMO${id}0`, created_by: UID, created_at: stamp(0), plan_id: null, plan_start_date: null }
+    db.groups.push(g)
+    db.group_members.push({ id: 800 + id, group_id: id, user_id: UID, role: 'owner', follow_plan: false, joined_at: stamp(0) })
+    return g
+  },
   join_group_by_code({ p_code }) {
     const g = byCode(p_code)
     if (g && !db.group_members.some((m) => m.group_id === g.id && m.user_id === UID)) {

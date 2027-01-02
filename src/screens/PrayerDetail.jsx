@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { XIcon } from '../components/icons.jsx'
+import { CheckIcon, XIcon } from '../components/icons.jsx'
 import BackLink from '../components/BackLink.jsx'
 import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -13,18 +13,18 @@ import { fmtDate } from '../i18n/dates.js'
 import {
   getPrayerDetail,
   addIntercession,
-  removeIntercession,
+  recordPrayed,
   getMyGroups,
   getPrayerCategories,
   addPrayerUpdate,
   deletePrayerUpdate,
-  markPrayerReviewed,
   updatePrayer,
   deletePrivateAnswer,
 } from '../lib/db.js'
-import { keepMyTaps, tapBlocked, tapClock, withMyPrayer } from '../lib/prayerTaps.js'
+import { keepMyTaps, tapClock, withMyPrayer } from '../lib/prayerTaps.js'
 import { groupTone } from '../lib/groupTone.js'
-import { needsReview, reviewReason, reviewedPatch } from '../lib/prayerExpiry.js'
+import { markPrayedToday } from '../lib/prayedToday.js'
+import { localDateISO } from '../lib/dateMath.js'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { inputStyle } from '../components/formStyles.js'
@@ -35,8 +35,8 @@ import UserAvatar from '../components/UserAvatar.jsx'
 import { useContentIn } from '../lib/motion.js'
 import CountTick from '../components/CountTick.jsx'
 
-// Detalle de un pedido: por quién se ora, un botón para orar, cómo viene y, si es mío, las
-// dos cosas que le pueden pasar (contar cómo sigue, que haya respuesta).
+// Un pedido: por qué se ora, un botón para decir que oraste y, si es mío, las dos cosas que
+// le pueden pasar (contar cómo sigue, que haya respuesta).
 
 // La respuesta: «¿Qué pasó?» recién marcada, y el relato después. Puede ser un sí, un no o
 // algo distinto. En un pedido compartido, un interruptor (apagado por defecto) decide si la
@@ -207,13 +207,11 @@ export default function PrayerDetail() {
   // El detalle aparece en lugar de su esqueleto (no hay caché: siempre lo hubo).
   const contentIn = useContentIn(!!data)
   const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [groups, setGroups] = useState([])
   const [categories, setCategories] = useState([])
   // Historia del pedido: composer del autor + confirmación de borrado.
-  // "Actualizar" desde Oración abre directo el composer de novedades.
-  const [adding, setAdding] = useState(!!location.state?.openUpdate)
+  const [adding, setAdding] = useState(false)
   const [updateBody, setUpdateBody] = useState('')
   const [savingUpdate, setSavingUpdate] = useState(false)
   const [updateError, setUpdateError] = useState(false)
@@ -224,10 +222,8 @@ export default function PrayerDetail() {
   const [justAnswered, setJustAnswered] = useState(false)
   const [undoing, setUndoing] = useState(false)
   const [undoError, setUndoError] = useState(false)
-  const [intercessionError, setIntercessionError] = useState(false)
+  const [prayError, setPrayError] = useState(false)
   const [deleteUpdateError, setDeleteUpdateError] = useState(false)
-  const [reviewError, setReviewError] = useState(false)
-  const titleRef = useRef(null)
 
   const load = useCallback(async () => {
     setError(null)
@@ -252,25 +248,23 @@ export default function PrayerDetail() {
     getPrayerCategories(user.id).then((c) => setCategories(c ?? [])).catch(() => {})
   }, [user])
 
-  async function toggle() {
-    // tapBlocked: un doble toque no deshace lo que acaba de hacer (ver prayerTaps.js).
-    if (!online || !data || data.status !== 'active' || tapBlocked(user.id, data.id)) return
-    setBusy(true)
-    setIntercessionError(false)
-    const praying = !data.i_intercede
-    const myName = profile?.display_name || t('common.you')
-    const me = data.intercessors.find((x) => x.user_id === user.id) ?? { user_id: user.id, display_name: myName }
-    // Optimista: reflejamos el cambio antes de la red.
-    setData((d) => withMyPrayer(d, me, praying))
+  // Optimista pero honesto: si no se guarda, el botón vuelve y lo dice. Sin señal la
+  // oración vale igual: no hay nada que guardar más que «hoy oré».
+  async function pray() {
+    const before = { last_prayed_at: data.last_prayed_at }
+    const joining = data.user_id !== user.id && !data.i_intercede
+    const me = { user_id: user.id, display_name: profile?.display_name || t('common.you') }
+    setPrayError(false)
+    setData((d) => ({ ...d, last_prayed_at: new Date().toISOString() }))
+    if (!online) return markPrayedToday(user.id, data.title)
+    if (joining) setData((d) => withMyPrayer(d, me, true))
     try {
-      await (praying ? addIntercession : removeIntercession)(data.id, user.id)
+      const noted = recordPrayed(user.id, data.id)
+      await (data.user_id === user.id ? noted : Promise.all([addIntercession(data.id, user.id), noted.catch(() => {})]))
+      markPrayedToday(user.id, data.title)
     } catch {
-      // Se vuelve a lo que había, sin recargar: si lo que falló es la red, la
-      // recarga también fallaría y taparía el pedido con la pantalla de error.
-      setData((d) => withMyPrayer(d, me, !praying))
-      setIntercessionError(true)
-    } finally {
-      setBusy(false)
+      setData((d) => ({ ...(joining ? withMyPrayer(d, me, false) : d), ...before }))
+      setPrayError(true)
     }
   }
 
@@ -289,10 +283,6 @@ export default function PrayerDetail() {
   // La más nueva arriba: lo primero que se busca es cómo sigue hoy. La consulta
   // las trae como cronología (de la más vieja a la más nueva).
   const updates = [...(data.updates ?? [])].reverse()
-  // Con el cuadro de novedades abierto la tarjeta se retira: ya se está
-  // contestando la pregunta, y el único botón lleno es Guardar.
-  const showReview = isAuthor && !adding && needsReview(data)
-  const reason = showReview ? reviewReason(data) : null
   const addUpdateLabel = t('prayerDetail.addUpdate')
   const countLabel = t(i_intercede ? 'prayerDetail.prayingYouIncluded' : 'prayerDetail.prayingForThis', { count })
 
@@ -314,16 +304,7 @@ export default function PrayerDetail() {
   const groupName = data.group?.name ?? t('common.grupo')
   const category = categories.find((c) => c.id === data.category_id)?.name
   const answered = data.status === 'answered'
-  // A orar por este y de vuelta acá: la pantalla sabe por dónde llegaste.
-  const toPray = (
-    <Link
-      to="/orar"
-      state={{ from: `/oracion/${data.id}`, back: location.state?.from, scope: { kind: 'one', id: data.id } }}
-      className={`btn btn-start block ${showReview ? 'btn-tint mt-3' : 'btn-primary mt-7'}`}
-    >
-      {t('prayerDetail.iAmPraying')}
-    </Link>
-  )
+  const prayedToday = !!data.last_prayed_at && localDateISO(data.last_prayed_at) === localDateISO(new Date())
 
   async function handleSheetSaved() {
     setEditing(false)
@@ -334,8 +315,7 @@ export default function PrayerDetail() {
     }
   }
 
-  // Agregar una actualización (solo el autor). Al contar cómo sigue, el pedido
-  // queda acompañado: se reinicia el reloj para volver a sostenerlo más adelante.
+  // Contar cómo sigue (solo el autor).
   async function saveUpdate() {
     const body = updateBody.trim()
     if (!body || savingUpdate) return
@@ -343,37 +323,13 @@ export default function PrayerDetail() {
     setUpdateError(false)
     try {
       const row = await addPrayerUpdate(data.id, user.id, body)
-      // El reloj se reinicia también acá, para que «Volver a mirar» se cierre ya.
-      setData((d) => ({
-        ...d,
-        updates: [...d.updates, row],
-        ...(d.status === 'active' ? reviewedPatch(d) : {}),
-      }))
-      setReviewError(false)
+      setData((d) => ({ ...d, updates: [...d.updates, row] }))
       setUpdateBody('')
       setAdding(false)
-      if (data.status === 'active') markPrayerReviewed(data.id).catch(() => {})
     } catch {
       setUpdateError(true)
     } finally {
       setSavingUpdate(false)
-    }
-  }
-
-  // «Seguir orando»: la tarjeta se va en el mismo toque; si no se pudo guardar,
-  // vuelve con el aviso.
-  async function keepPraying() {
-    if (!online || !showReview) return
-    const { last_reviewed_at, expires_at } = data
-    setReviewError(false)
-    setData((d) => ({ ...d, ...reviewedPatch(d) }))
-    // El botón tocado desaparece: el foco pasa al título y no se pierde.
-    titleRef.current?.focus({ preventScroll: true })
-    try {
-      await markPrayerReviewed(data.id)
-    } catch {
-      setData((d) => ({ ...d, last_reviewed_at, expires_at }))
-      setReviewError(true)
     }
   }
 
@@ -448,9 +404,7 @@ export default function PrayerDetail() {
       </div>
 
       <h1
-        ref={titleRef}
-        tabIndex={-1}
-        className={`mt-4 break-words font-bold tracking-[-0.025em] text-ink outline-none ${
+        className={`mt-4 break-words font-bold tracking-[-0.025em] text-ink ${
           data.title.length > 60 ? 'text-[1.75rem] leading-[1.15]' : 'text-[2.25rem] leading-[1.08]'
         }`}
       >
@@ -461,11 +415,15 @@ export default function PrayerDetail() {
         <p className="mt-2 text-row leading-snug text-ink-soft">
           {category && `${category}. `}
           {data.visibility === 'private' ? t('prayerDetail.onlyYou') : t('oracion.seenBy', { group: groupName })}
+          {` · ${fmtLongD(data.created_at)}`}
         </p>
       ) : (
         <p className="mt-3 flex items-center gap-3 text-row leading-snug text-ink">
           <UserAvatar name={author} size={40} />
-          <span className="min-w-0 break-words">{t('prayerDetail.sharedBy', { name: author, group: groupName })}</span>
+          <span className="min-w-0 break-words">
+            {t('prayerDetail.sharedBy', { name: author, group: groupName })}
+            <span className="block text-body text-ink-soft">{fmtLongD(data.created_at)}</span>
+          </span>
         </p>
       )}
       {/* La descripción solo si agrega algo (no repetir el título). */}
@@ -475,139 +433,119 @@ export default function PrayerDetail() {
 
       {answered && answerCard}
 
-      {showReview && (
-        <section className="mt-7 rounded-[28px] bg-accent-tint p-5" aria-labelledby="review-title">
-          <h2 id="review-title" className="text-section font-bold text-accent-ink">{t('prayerDetail.howIsThis')}</h2>
-          <p className="mt-0.5 text-body text-accent-ink">{t(reason.key, reason.params)}.</p>
-          <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={() => setAdding(true)} className="btn btn-primary flex-1">
-              {t('prayerDetail.tell')}
-            </button>
-            <button type="button" onClick={keepPraying} disabled={!online} className="btn flex-1 bg-app py-4 text-row font-semibold text-accent-ink disabled:opacity-50">
-              {t('oracion.stillSame')}
-            </button>
-          </div>
-          <InlineError message={reviewError ? t('common.saveError') : null} />
-        </section>
-      )}
-      {!showReview && reviewError && <InlineError message={t('common.saveError')} className="mt-4" />}
-      {!answered && !adding && toPray}
-
-      {/* Quiénes oran, cuando hay alguien: un cero no le sirve a nadie. */}
-      {data.visibility === 'shared' && !answered && (count > 0 || intercessionError) && (
-        <div className="mt-4">
-          <div className="flex items-center gap-3">
-            <Avatars people={intercessors} count={count} size={30} />
-            <p className="min-w-0 flex-1 text-body leading-snug text-ink-soft">
-              <CountTick value={`${count}-${i_intercede}`}>{countLabel}</CountTick>
+      {!answered && (
+        <div className="mt-7">
+          {prayedToday ? (
+            <p className="content-in flex min-h-[58px] items-center gap-3 text-row font-semibold text-accent-ink" role="status">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent" aria-hidden="true">
+                <CheckIcon size={19} strokeWidth={2.6} />
+              </span>
+              {t('prayerDetail.prayedToday')}
             </p>
-            {!isAuthor && i_intercede && (
-              <button type="button" onClick={toggle} disabled={!online} aria-busy={busy} className="min-h-11 shrink-0 text-body font-semibold text-accent-ink disabled:opacity-50">
-                {t('prayerDetail.stopPraying')}
+          ) : (
+            <>
+              <button type="button" onClick={pray} className="btn btn-primary btn-start">
+                {t('prayerDetail.iPrayed')}
               </button>
-            )}
-          </div>
-          {intercessionError && (
-            <p className="text-body text-danger" role="alert">
-              {t('common.saveError')}{' '}
-              <button type="button" onClick={toggle} className="inline-flex min-h-11 items-center px-1 font-semibold underline underline-offset-2">
-                {t('common.retry')}
-              </button>
-            </p>
+              {!isAuthor && <p className="mt-2 text-body leading-snug text-ink-soft">{t(online ? 'orar.willKnow' : 'orar.wontKnow', { name: author })}</p>}
+            </>
           )}
+          <InlineError message={prayError ? t('orar.actionError') : null} className="mt-2" />
         </div>
       )}
 
-      <section className="mt-10" aria-labelledby="updates-title">
-        <h2 id="updates-title" className="day-title">{t('prayerDetail.updates')}</h2>
-        {isAuthor && adding && (
-          <div className="mb-5 mt-3">
-            <textarea
-              autoFocus
-              value={updateBody}
-              onChange={(e) => setUpdateBody(e.target.value)}
-              maxLength={1000}
-              rows={3}
-              placeholder={t(data.visibility === 'private' ? 'prayerDetail.updatePlaceholderPrivate' : 'prayerDetail.updatePlaceholder')}
-              aria-label={addUpdateLabel}
-              className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
-              style={inputStyle}
-            />
-            <InlineError message={updateError ? t('common.saveError') : null} />
-            <div className="mt-3 flex gap-2.5 lg:max-w-[320px]">
-              <button
-                type="button"
-                onClick={saveUpdate}
-                disabled={!updateBody.trim() || savingUpdate || !online}
-                aria-busy={savingUpdate}
-                className="btn btn-primary flex-1"
-              >
-                {savingUpdate ? t('common.saving') : t('common.save')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAdding(false)
-                  setUpdateBody('')
-                  setUpdateError(false)
-                }}
-                className="btn btn-tint flex-1"
-              >
-                {t('common.cancel')}
-              </button>
-            </div>
-          </div>
-        )}
-        <ul className="divide-y divide-hairline border-b border-hairline">
-          {updates.map((u) => (
-            <li key={u.id} className="flex items-start gap-3 py-3.5">
-              <span className="w-[4.25rem] shrink-0 pt-px text-body text-ink-soft">{fmtD(u.created_at)}</span>
-              <p className="min-w-0 flex-1 whitespace-pre-line break-words text-row leading-snug text-ink">{u.body}</p>
-              {isAuthor && (
+      {/* Quiénes oran, cuando hay alguien: un cero no le sirve a nadie. */}
+      {data.visibility === 'shared' && !answered && count > 0 && (
+        <div className="mt-4 flex items-center gap-3">
+          <Avatars people={intercessors} count={count} size={30} />
+          <p className="min-w-0 flex-1 text-body leading-snug text-ink-soft">
+            <CountTick value={`${count}-${i_intercede}`}>{countLabel}</CountTick>
+          </p>
+        </div>
+      )}
+
+      {(updates.length > 0 || adding) && (
+        <section className="mt-10" aria-labelledby="updates-title">
+          <h2 id="updates-title" className="day-title">{t('prayerDetail.updates')}</h2>
+          {isAuthor && adding && (
+            <div className="mb-5 mt-3">
+              <textarea
+                autoFocus
+                value={updateBody}
+                onChange={(e) => setUpdateBody(e.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder={t(data.visibility === 'private' ? 'prayerDetail.updatePlaceholderPrivate' : 'prayerDetail.updatePlaceholder')}
+                aria-label={addUpdateLabel}
+                className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
+                style={inputStyle}
+              />
+              <InlineError message={updateError ? t('common.saveError') : null} />
+              <div className="mt-3 flex gap-2.5 lg:max-w-[320px]">
                 <button
                   type="button"
-                  onClick={() => setConfirmDeleteUpdate(u)}
-                  disabled={!online}
-                  aria-label={`${t('ajustes.eliminar')}: ${u.body.slice(0, 60)}`}
-                  className="-my-2.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft disabled:opacity-50"
+                  onClick={saveUpdate}
+                  disabled={!updateBody.trim() || savingUpdate || !online}
+                  aria-busy={savingUpdate}
+                  className="btn btn-primary flex-1"
                 >
-                  <XIcon size={18} />
+                  {savingUpdate ? t('common.saving') : t('common.save')}
                 </button>
-              )}
-            </li>
-          ))}
-          <li className="flex items-start gap-3 py-3.5">
-            <span className="w-[4.25rem] shrink-0 pt-px text-body text-ink-soft">{fmtD(data.created_at)}</span>
-            <p className="min-w-0 flex-1 text-row leading-snug text-ink">
-              {isAuthor ? t('prayerDetail.youAdded') : t('prayerDetail.theyAdded', { name: author })}
-            </p>
-          </li>
-        </ul>
-        {deleteUpdateError && <InlineError message={t('prayerDetail.deleteUpdateError')} className="mt-3" />}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdding(false)
+                    setUpdateBody('')
+                    setUpdateError(false)
+                  }}
+                  className="btn btn-tint flex-1"
+                >
+                  {t('common.cancel')}
+                </button>
+              </div>
+            </div>
+          )}
+          <ul className="divide-y divide-hairline border-b border-hairline">
+            {updates.map((u) => (
+              <li key={u.id} className="flex items-start gap-3 py-3.5">
+                <span className="w-[4.25rem] shrink-0 pt-px text-body text-ink-soft">{fmtD(u.created_at)}</span>
+                <p className="min-w-0 flex-1 whitespace-pre-line break-words text-row leading-snug text-ink">{u.body}</p>
+                {isAuthor && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteUpdate(u)}
+                    disabled={!online}
+                    aria-label={`${t('ajustes.eliminar')}: ${u.body.slice(0, 60)}`}
+                    className="-my-2.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-ink-soft disabled:opacity-50"
+                  >
+                    <XIcon size={18} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {deleteUpdateError && <InlineError message={t('prayerDetail.deleteUpdateError')} className="mt-3" />}
 
-        {isAuthor && !adding && (
-          <div className="mt-5 flex gap-2.5 lg:max-w-[420px]">
-            {/* Con «¿Cómo sigue esto?» a la vista, contarlo ya está ahí: no se repite. */}
-            {!showReview && (
-              <button type="button" onClick={() => setAdding(true)} className="btn btn-tint flex-1 !px-2 !text-body">
-                {addUpdateLabel}
-              </button>
-            )}
-            {!answered && (
-              <button
-                type="button"
-                onClick={markAnswered}
-                disabled={markingAnswered || !online}
-                aria-busy={markingAnswered}
-                className="tone-gold btn btn-tint flex-1 !px-2 !text-body"
-              >
-                {t('prayerDetail.answerHeading')}
-              </button>
-            )}
-          </div>
-        )}
-        {markAnsweredError && <InlineError message={t('prayerDetail.markAnsweredError')} className="mt-2" />}
-      </section>
+        </section>
+      )}
+
+      {isAuthor && !answered && !adding && (
+        <div className="mt-9 flex gap-2.5 lg:max-w-[420px]">
+          <button type="button" onClick={() => setAdding(true)} disabled={!online} className="btn btn-tint flex-1 !px-2 !text-body">
+            {addUpdateLabel}
+          </button>
+          <button
+            type="button"
+            onClick={markAnswered}
+            disabled={markingAnswered || !online}
+            aria-busy={markingAnswered}
+            className="tone-gold btn btn-tint flex-1 !px-2 !text-body"
+          >
+            {t('prayerDetail.answerHeading')}
+          </button>
+        </div>
+      )}
+      {markAnsweredError && <InlineError message={t('prayerDetail.markAnsweredError')} className="mt-2" />}
 
       {editing && (
         <PrayerSheet

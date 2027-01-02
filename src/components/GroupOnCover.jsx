@@ -55,7 +55,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
   }
 
   const addPlan = (
-    <Link to="/planes" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
+    <Link to="/lecturas#elegir" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
       {t('hoy.addPersonalPlan')} ›
     </Link>
   )
@@ -148,7 +148,7 @@ function NotFollowing({ greeting, empty, extras }) {
             {t('groupDetail.readWithGroup')}
           </button>
           <InlineError message={failed && t('common.saveError')} className="mt-3" />
-          <Link to="/planes" className="text-action mt-2 text-accent-ink">
+          <Link to="/lecturas#elegir" className="text-action mt-2 text-accent-ink">
             {t('hoy.empty.cta')}
           </Link>
         </section>
@@ -157,7 +157,7 @@ function NotFollowing({ greeting, empty, extras }) {
       )}
       {hasRows && <TodayExtrasList extras={extras} title={reading ? undefined : t('hoy.toRead')} />}
       {hasRows && !reading && (
-        <Link to="/planes" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
+        <Link to="/lecturas#elegir" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
           {t('hoy.addPersonalPlan')} ›
         </Link>
       )}

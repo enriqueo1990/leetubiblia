@@ -74,7 +74,7 @@ export default function Layout() {
     pathname === '/orar' ||
     pathname.startsWith('/oracion/') ||
     pathname === '/grupos' ||
-    (pathname.startsWith('/grupos/') && !pathname.endsWith('/lectura'))
+    pathname.startsWith('/grupos/')
   const managementWide =
     pathname === '/ajustes' ||
     pathname.startsWith('/ajustes/') ||
@@ -104,7 +104,7 @@ export default function Layout() {
               paddingBottom: focusMode ? '24px' : 'calc(97px + env(safe-area-inset-bottom))',
             }}
           >
-            {!online && networkDependent && <OfflineNotice text={pathname === '/oracion' || focusMode ? 'connection.offline.pray' : undefined} />}
+            {!online && networkDependent && <OfflineNotice text={pathname === '/oracion' || focusMode ? 'connection.offline.pray' : pathname.startsWith('/grupos') ? 'connection.offline.group' : undefined} />}
             <Outlet />
           </main>
         </Suspense>

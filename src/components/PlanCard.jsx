@@ -6,10 +6,10 @@ import { CheckIcon, RowChevron } from './icons.jsx'
 import PlanCover from './PlanCover.jsx'
 
 // Un plan del catálogo: su tapa, el nombre, de qué se trata y cuánto lleva. Una sola
-// forma para Planes, la bienvenida y la hoja del líder, para que quien elige plan para
+// forma para Lecturas, la bienvenida y la hoja del líder, para que quien elige plan para
 // un grupo vea lo mismo que cuando elige el suyo.
 //
-//   mode="link"    (por defecto) fila que abre el detalle: `to` + `state` (Planes)
+//   mode="link"    (por defecto) fila que abre el detalle: `to` + `state` (Lecturas)
 //   mode="select"  fila de una lista en tarjeta, botón con aria-pressed; `active` marca el elegido
 //   mode="go"      botón que elige y avanza (bienvenida); `active`: el que se está guardando o se eligió antes
 //   meta           reemplaza a «un año · 10 min por día» (tu plan: «Día 47 de 365»)
@@ -57,7 +57,7 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
     )
   }
   return (
-    <Link to={to} state={state} className="row-main flex w-full items-center gap-4 py-4 text-left">
+    <Link to={to} state={state} onClick={onSelect} className="row-main flex w-full items-center gap-4 py-4 text-left">
       {body}
     </Link>
   )

@@ -234,7 +234,7 @@ function Journey() {
           </div>
         ) : (
           <div className={ROWS}>
-            <RoomRow to="/planes" state={from} title={t('lecturas.choosePlan')} sub={listedAsFinished ? null : t('lecturas.noPlan')} tone="text-accent-ink" />
+            <RoomRow to="/lecturas#elegir" state={from} title={t('lecturas.choosePlan')} sub={listedAsFinished ? null : t('lecturas.noPlan')} tone="text-accent-ink" />
           </div>
         )}
         {/* Nota neutra de atraso, junto al plan al que pertenece. */}

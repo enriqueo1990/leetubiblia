@@ -99,16 +99,15 @@ const MATERIALES = [
 const ORACION = [
   { icon: <HeartIcon size={22} />, name: 'Pedidos de oración', desc: 'Anotá por quién y por qué estás orando, y volvé a verlo cuando quieras.' },
   { icon: <PeopleIcon size={22} />, name: 'Privado o compartido', desc: 'Guardalo solo para vos, o compartilo con tu grupo para orar juntos.' },
-  { icon: <HandsIcon size={22} />, name: 'Orar ahora', desc: 'Un modo para orar primero por tus pedidos y, después, decidir si querés acompañar los de tus grupos.' },
+  { icon: <HandsIcon size={22} />, name: 'Orar ahora', desc: 'Un pedido por vez, a pantalla completa: los tuyos y los de tus grupos. Tocás «Amén» y seguís con el próximo.' },
   { icon: <RefreshIcon size={22} />, name: 'Cómo sigue cada pedido', desc: 'El autor cuenta las novedades —«entró a cirugía», «salió bien»— y el grupo acompaña los pedidos largos sin que se apaguen.' },
-  { icon: <BellIcon size={22} />, name: 'Cuánto vive el pedido', desc: 'Vos elegís por cuánto tiempo permanece: un día, una semana, un mes o siempre.' },
 ]
 
 const GRUPOS = [
   { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
-  { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo. Con «Leer con el grupo», la lectura se suma a tu Hoy sin soltar tu propio plan. Si preferís que sea tu plan principal, tocá su nombre. Así leen lo mismo, el mismo día.' },
+  { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo y la lectura aparece también en tu Hoy, sin soltar tu propio plan. Si preferís verla solo en el grupo, la apagás ahí. Así leen lo mismo, el mismo día.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
-  { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, en «Ver las personas» encontrás la última lectura de quienes la comparten y por qué piden oración. Para acercarte, no para controlar.' },
+  { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, tocá el nombre de alguien en el grupo: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
 ]
 
 const AJUSTES = [

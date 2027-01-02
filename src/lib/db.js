@@ -2,7 +2,7 @@ import { createWriteOrder } from './writeOrder.js'
 import { supabase } from './supabase.js'
 import { todayLocalISO, addDaysISO, dayNumberFor, localDateISO, longestStreak } from './dateMath.js'
 import { totalDaysRead } from './stats.js'
-import { expiresAtFor, reviewedPatch, needsReview, orderMyDeck, orderOthersDeck } from './prayerExpiry.js'
+import { orderMyDeck, orderOthersDeck } from './prayerRound.js'
 import { PLAN_ORDER } from './planCatalog.js'
 import { dropCache } from './memCache.js'
 import { beginTap } from './prayerTaps.js'
@@ -465,31 +465,19 @@ export async function getMyGroups(userId, { faces = false } = {}) {
   return groups
 }
 
-// Novedades de cada grupo para la lista: quiénes leyeron hoy (solo si vos también
-// compartís: el RPC es recíproco), pedidos de otros y testimonios de la última
-// semana. Devuelve { [groupId]: { othersRead, prayers, testimonies } }.
-// Es un extra: lo que no carga queda en cero, no rompe la lista.
-export async function getGroupsNews(userId, groupIds, { withReading = false } = {}) {
-  const news = Object.fromEntries(
-    groupIds.map((id) => [id, { othersRead: 0, prayers: 0, testimonies: 0 }])
-  )
-  if (!groupIds.length) return news
-  const since = new Date(Date.now() - 7 * 86400000).toISOString()
-  const shared = () =>
-    supabase
-      .from('prayer_requests')
-      .select('shared_group_id')
-      .in('shared_group_id', groupIds)
-      .eq('visibility', 'shared')
-      .neq('user_id', userId)
-  const [prayers, testimonies, counts] = await Promise.all([
-    shared().eq('status', 'active').gte('created_at', since),
-    shared().eq('status', 'answered').eq('testimony_shared', true).gte('answered_at', since),
-    withReading ? getGroupReadingCounts(groupIds).catch(() => ({})) : {},
-  ])
-  for (const p of prayers.data ?? []) news[p.shared_group_id].prayers++
-  for (const p of testimonies.data ?? []) news[p.shared_group_id].testimonies++
-  for (const id of groupIds) news[id].othersRead = counts[id] ?? 0
+// Lo nuevo de cada grupo para la lista: pedidos de otros de la última semana,
+// { [groupId]: { prayers } }. Es un extra: lo que no carga queda en cero.
+export async function getGroupsNews(userId, groupIds) {
+  const news = Object.fromEntries(groupIds.map((id) => [id, { prayers: 0 }]))
+  const { data } = await supabase
+    .from('prayer_requests')
+    .select('shared_group_id')
+    .in('shared_group_id', groupIds)
+    .eq('visibility', 'shared')
+    .eq('status', 'active')
+    .neq('user_id', userId)
+    .gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString())
+  for (const p of data ?? []) news[p.shared_group_id].prayers++
   return news
 }
 
@@ -546,12 +534,18 @@ export async function joinGroupByCode(code) {
   return data && data.id != null ? data : null
 }
 
-// Entrar y, si no hay plan propio, leer con el grupo: la invitación promete «leen lo
-// mismo cada día» y sin esto Hoy queda vacío. Con plan propio se elige en la sala.
-// Si solo falla sumarse a la lectura, la entrada vale igual: Hoy la vuelve a ofrecer.
-export async function joinGroupAndRead(code, profile) {
+// Estar en un grupo es leer con el grupo: entrar (o crearlo) suma su lectura a Hoy, también
+// la que se elija más adelante. El plan propio no se toca y se apaga desde la sala. Si solo
+// falla sumarse a la lectura, la entrada vale igual.
+const readAlong = (g) => (g ? followGroupPlan(g.id, true).catch(() => {}) : null)
+export async function joinGroupAndRead(code) {
   const g = await joinGroupByCode(code)
-  if (g?.plan_id && profile && !profile.active_plan_id) await followGroupPlan(g.id, true).catch(() => {})
+  await readAlong(g)
+  return g
+}
+export async function createGroupAndRead(name) {
+  const g = await createGroup(name)
+  await readAlong(g)
   return g
 }
 
@@ -665,21 +659,13 @@ export async function getGroupPrayers(userId, { limit = 200 } = {}) {
   }))
 }
 
-// Computa la fecha de vencimiento según el tipo de duración elegido.
-// 'forever' → null (sin vencimiento); el resto suma días desde ahora.
-function computeExpiresAt(durationType) {
-  return expiresAtFor(durationType)
-}
-
-export async function createPrayer({ userId, title, description, visibility, groupId, durationType = 'forever', categoryId = null }) {
+export async function createPrayer({ userId, title, description, visibility, groupId, categoryId = null }) {
   const row = {
     user_id: userId,
     title: title.trim(),
     description: description?.trim() || null,
     visibility,
     shared_group_id: visibility === 'shared' ? groupId : null,
-    duration_type: durationType,
-    expires_at: computeExpiresAt(durationType),
   }
   // Solo se manda si hay: así crear sigue andando sin la migración 0045.
   if (categoryId) row.category_id = categoryId
@@ -822,18 +808,21 @@ export async function getPrayerDetail(prayerId, userId) {
     .single()
   if (error) throw dbError(error)
 
-  const [names, intercessors, updates, privateAnswer] = await Promise.all([
+  const [names, intercessors, updates, privateAnswer, prayed] = await Promise.all([
     namesFor([p.user_id]),
     getIntercessors(prayerId),
     // Sin la migración 0026 la tabla no existe: el detalle degrada sin historia
     // en vez de romperse entero.
     getPrayerUpdates(prayerId).catch(() => []),
     p.user_id === userId ? getPrivateAnswer(prayerId) : Promise.resolve(undefined),
+    // Sin la tabla (0052) o sin respuesta, no se sabe: el botón sigue ahí.
+    supabase.from('prayer_prayed').select('last_prayed_at').eq('user_id', userId).eq('prayer_id', prayerId).maybeSingle(),
   ])
   const rx = p.testimony && p.testimony_shared ? await getTestimonyReactions([p.id], userId) : null
   return {
     ...p,
     author_name: names[p.user_id] || null,
+    last_prayed_at: prayed.data?.last_prayed_at ?? null,
     intercessors,
     intercessor_count: intercessors.length,
     i_intercede: intercessors.some((x) => x.user_id === userId),
@@ -918,35 +907,6 @@ export async function addIntercession(prayerId, userId) {
   if (error) throw dbError(error)
 }
 
-// Retira la propia intercesión.
-export async function removeIntercession(prayerId, userId) {
-  const end = beginTap(userId, prayerId, false)
-  const { error } = await supabase
-    .from('prayer_intercessions')
-    .delete()
-    .eq('prayer_id', prayerId)
-    .eq('user_id', userId)
-    .then((r) => r, asError)
-  end(!error)
-  // La copia de la sala no se borra: al volver se le suma este toque (GroupDetail) y se
-  // pinta al instante. Si falló sí, porque puede tenerlo sumado.
-  dropCache(...(error ? PRAYER_CACHES : ['oracion:', 'deck:']))
-  if (error) throw dbError(error)
-}
-
-// Pedidos activos propios con más de `days` días sin acompañarse (contados desde
-// last_reviewed_at si existe, o desde created_at).
-export async function getPrayersToReview(userId, days = 30) {
-  const { data, error } = await supabase
-    .from('prayer_requests')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .order('created_at', { ascending: true })
-  if (error) throw dbError(error)
-  return data.filter((p) => needsReview(p, Date.now(), days))
-}
-
 // Cuándo oré por última vez por cada pedido (migración 0052): Map id → fecha. Sin la
 // tabla, vacío: la ronda queda en el orden de antes.
 async function getLastPrayed(userId) {
@@ -954,7 +914,7 @@ async function getLastPrayed(userId) {
   return new Map((data ?? []).map((r) => [r.prayer_id, r.last_prayed_at]))
 }
 
-// «Amén»: hoy oré por este pedido. No es haberlo revisado: «¿Cómo sigue?» sigue ahí.
+// «Amén»: hoy oré por este pedido.
 export async function recordPrayed(userId, prayerId) {
   const { error } = await supabase
     .from('prayer_prayed')
@@ -968,7 +928,7 @@ export async function recordPrayed(userId, prayerId) {
 
 // Mazo de "Orar ahora": pedidos activos para recorrer uno a uno. Los de OTROS
 // (compartidos a mis grupos — ahí mi oración se registra como intercesión) y los
-// MÍOS, cada lado empezando por los que hace más que no oro (ver prayerExpiry.js).
+// MÍOS, cada lado empezando por los que hace más que no oro (ver prayerRound.js).
 // Los respondidos no entran. Cada item lleva su última actualización ("cómo
 // sigue") si existe.
 export async function getPrayerDeck(userId) {
@@ -1001,23 +961,6 @@ export async function getPrayerDeck(userId) {
     }
   }
   return deck.map((p) => ({ ...p, latest_update: latest[p.id] ?? null }))
-}
-
-// "Sigue igual": reinicia el reloj de revisión sin cambiar el estado. Si el pedido
-// ya había vencido, también renueva su vencimiento (ver reviewedPatch).
-export async function markPrayerReviewed(id) {
-  const { data: current, error: readError } = await supabase
-    .from('prayer_requests')
-    .select('duration_type, expires_at')
-    .eq('id', id)
-    .maybeSingle()
-  if (readError) throw dbError(readError)
-  const { error } = await supabase
-    .from('prayer_requests')
-    .update(reviewedPatch(current))
-    .eq('id', id)
-  if (error) throw dbError(error)
-  dropCache('oracion:', 'deck:')
 }
 
 // Testimonios de un grupo: pedidos compartidos, respondidos y marcados para
@@ -1068,17 +1011,6 @@ export async function getGroupTestimonies(groupId, userId, { limit = 50, before 
   const names = await namesFor(data.map((p) => p.user_id))
   const rx = await getTestimonyReactions(data.map((p) => p.id), userId)
   return data.map((p) => ({ ...p, author_name: names[p.user_id] || null, reactions: rx ? rx.get(p.id) : null }))
-}
-
-// Datos mínimos de un grupo (para encabezados; RLS permite ver mis grupos).
-export async function getGroup(groupId) {
-  const { data, error } = await supabase
-    .from('groups')
-    .select('id, name')
-    .eq('id', groupId)
-    .single()
-  if (error) throw dbError(error)
-  return data
 }
 
 export async function renameGroup(groupId, name) {
@@ -1180,7 +1112,7 @@ export async function fetchGroupReadings(userId) {
   }
 }
 
-// La lectura del día de UN grupo, para su vista de lectura (/grupos/:id/lectura):
+// La lectura del día de UN grupo, para su sala:
 // grupo + plan + día del calendario del grupo + refs + si ya lo marqué. Devuelve
 // null si el grupo no tiene plan (la vista vuelve al detalle del grupo).
 // `group` (opcional): el grupo ya cargado, para no volver a pedirlo.
@@ -1217,49 +1149,6 @@ export async function getGroupReadingDay(groupId, userId, group = null) {
     refs: planDay?.refs ?? [],
     read,
   }
-}
-
-// Pedidos compartidos del grupo con sus intercesores (para la vista pastoral del owner).
-// Hace 3 queries en lugar de N+1.
-export async function getGroupPrayersWithIntercessors(groupId, { limit = 200 } = {}) {
-  const { data: prayers, error } = await supabase
-    .from('prayer_requests')
-    .select('id, title, status, user_id, created_at')
-    .eq('shared_group_id', groupId)
-    .eq('visibility', 'shared')
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  if (error) throw dbError(error)
-  if (!prayers.length) return []
-
-  const prayerIds = prayers.map((p) => p.id)
-  const { data: intercessions, error: ie } = await supabase
-    .from('prayer_intercessions')
-    .select('prayer_id, user_id, created_at')
-    .in('prayer_id', prayerIds)
-    .order('created_at', { ascending: true })
-  if (ie) throw ie
-
-  const allIds = [
-    ...new Set([...prayers.map((p) => p.user_id), ...intercessions.map((i) => i.user_id)]),
-  ]
-  const names = await namesFor(allIds)
-
-  const interByPrayer = {}
-  for (const i of intercessions) {
-    if (!interByPrayer[i.prayer_id]) interByPrayer[i.prayer_id] = []
-    interByPrayer[i.prayer_id].push({
-      user_id: i.user_id,
-      display_name: names[i.user_id] || null,
-      avatar_url: avatarOf(i.user_id),
-    })
-  }
-
-  return prayers.map((p) => ({
-    ...p,
-    author_name: names[p.user_id] || null,
-    intercessors: interByPrayer[p.id] || [],
-  }))
 }
 
 // ============================================================================

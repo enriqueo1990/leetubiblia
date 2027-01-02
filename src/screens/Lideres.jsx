@@ -82,7 +82,7 @@ const FAQ = [
   ],
   [
     '¿Y si alguien ya tiene su propio plan?',
-    'Lo sigue leyendo. Puede sumar el del grupo como lectura extra, y los dos aparecen en su pantalla Hoy.',
+    'Lo sigue leyendo: los dos aparecen en su pantalla Hoy. Si prefiere ver el del grupo solo en el grupo, lo apaga ahí mismo.',
   ],
   [
     '¿Podemos leer también un catecismo juntos?',
@@ -149,13 +149,13 @@ export default function Lideres() {
           [
             'Creá el grupo',
             <>
-              En la pestaña Grupos, tocá <b>«Agregar grupo»</b> y ponele un nombre.
+              En la pestaña Grupos, tocá <b>«Crear grupo»</b> y ponele un nombre.
             </>,
           ],
           [
             'Elegí qué van a leer',
             <>
-              Entrá al grupo y tocá <b>«Elegí un plan para leer juntos»</b>. Empieza hoy,
+              En el grupo, tocá <b>«Elegir un plan»</b>. Empieza hoy,
               día 1 para todos.
             </>,
           ],
@@ -168,8 +168,8 @@ export default function Lideres() {
         ]}
       >
         <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
-          Al entrar al grupo, la app te pregunta si compartís tu lectura. Decí que sí: sin eso
-          no ves cuántas personas leyeron ni la última lectura de cada una.
+          Cuando marques tu primera lectura en el grupo, tocá «Compartir que leí»: sin eso no ves
+          cuántas personas leyeron ni la última lectura de cada una.
         </p>
       </Steps>
 
@@ -183,23 +183,20 @@ export default function Lideres() {
             'Solo pone su correo: le llega un código para entrar. Sin contraseñas.',
           ],
           [
-            'Se suma al plan del grupo',
-            <>
-              En el grupo toca <b>«Leer con el grupo»</b> y la lectura aparece en su pantalla Hoy. Si
-              ya tenía su propio plan, sigue igual.
-            </>,
-          ],
-          [
-            'Toca «Compartir mi lectura»',
-            <>
-              Al entrar al grupo la app se lo pregunta. Así suma su lectura a la del grupo (sin decir qué leyó) y
-              ve cuántas personas leyeron. Quien lidera ve además su última lectura, y la app se lo avisa. Si lo saltea, lo activa después desde el grupo.
-            </>,
+            'Ya está leyendo con el grupo',
+            'La lectura del grupo aparece sola en su pantalla Hoy. Si ya tenía su propio plan, sigue igual.',
           ],
           [
             'Cada día, lee y marca',
             <>
-              Lee en su Biblia los pasajes del día y toca <b>«Marcar como leído»</b> en el grupo, o la marca desde Hoy.
+              Lee en su Biblia los pasajes del día y toca <b>«Marcar como leído»</b> en el grupo.
+            </>,
+          ],
+          [
+            'Si quiere, comparte que leyó',
+            <>
+              Con <b>«Compartir que leí»</b> se suma a la cuenta del grupo y ve cuántas personas leyeron. Quien
+              lidera ve además su última lectura, y la app se lo avisa antes de activarlo.
             </>,
           ],
         ]}
@@ -244,9 +241,9 @@ export default function Lideres() {
             vuelve un testimonio del grupo.
           </Week>
 
-          <Week title="Solo para vos: a quién acompañar" demo={<PulsoLiderDemo width={380} />}>
-            En la misma pantalla del grupo, solo vos ves a cada persona con un motivo para acercarte:
-            qué pidió, qué agradeció o desde cuándo está. Y, si la comparte, su última lectura.
+          <Week title="Solo para vos: acompañar a cada persona" demo={<PulsoLiderDemo width={380} />}>
+            Tocá el nombre de alguien en el grupo: ves desde cuándo está y, si la comparte, su última
+            lectura. Ahí mismo la sumás a tus pedidos de oración.
           </Week>
         </div>
       </div>

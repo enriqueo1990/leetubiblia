@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, Link, Navigate } from 'react-router-dom'
+import { Routes, Route, Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import Gate from './components/Gate.jsx'
 import ProfilePrefSync from './components/ProfilePrefSync.jsx'
 import LeaderIntentRedirect from './components/LeaderIntentRedirect.jsx'
 import Layout from './components/Layout.jsx'
 import RouteFallback from './components/RouteFallback.jsx'
 import { usePreferences } from './lib/preferences.jsx'
-import { importHoy, importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupReading } from './lib/routeImports.js'
+import { importHoy, importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupDetail } from './lib/routeImports.js'
 
 // Arranque en «/»: el chunk de Hoy se pide YA, en paralelo con la sesión y el
 // perfil, en vez de esperar a que el Gate deje pasar y recién ahí descubrirlo.
@@ -16,19 +16,14 @@ if (typeof window !== 'undefined' && window.location.pathname === '/') importHoy
 const Hoy = lazy(importHoy)
 const Lecturas = lazy(importLecturas)
 const Progreso = lazy(importProgreso)
-const Planes = lazy(() => import('./screens/Planes.jsx'))
 const PlanDetail = lazy(() => import('./screens/PlanDetail.jsx'))
 const Oracion = lazy(importOracion)
 const OrarAhora = lazy(() => import('./screens/OrarAhora.jsx'))
 const PrayerDetail = lazy(() => import('./screens/PrayerDetail.jsx'))
 const Grupos = lazy(importGrupos)
-const GroupDetail = lazy(() => import('./screens/GroupDetail.jsx'))
-const GroupPeople = lazy(() => import('./screens/GroupPeople.jsx'))
-const GroupPerson = lazy(() => import('./screens/GroupPerson.jsx'))
+const GroupDetail = lazy(importGroupDetail)
 const GroupManage = lazy(() => import('./screens/GroupManage.jsx'))
-const GroupTestimonies = lazy(() => import('./screens/GroupTestimonies.jsx'))
 const PlanReading = lazy(importPlanReading)
-const GroupReading = lazy(importGroupReading)
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Ajustes = lazy(() => import('./screens/Ajustes.jsx'))
 const Materiales = lazy(() => import('./screens/Materiales.jsx'))
@@ -45,6 +40,16 @@ function NotFound() {
       </Link>
     </>
   )
+}
+
+function ToPlans() {
+  const { search, state } = useLocation()
+  return <Navigate to={`/lecturas${search}#elegir`} state={state} replace />
+}
+
+function ToGroup() {
+  const { id } = useParams()
+  return <Navigate to={`/grupos/${id}`} replace />
 }
 
 // Gate decide onboarding vs app. Una vez dentro, las rutas con tab bar/sidebar.
@@ -68,7 +73,8 @@ export default function App() {
               <Route path="progreso" element={<Progreso />} />
               {/* Tu recorrido vive adentro de Progreso (2026-12-23). */}
               <Route path="recorrido" element={<Navigate to="/progreso" replace />} />
-              <Route path="planes" element={<Planes />} />
+              {/* Los planes se eligen en Lecturas (2027-01-01). */}
+              <Route path="planes" element={<ToPlans />} />
               <Route path="planes/:id" element={<PlanDetail />} />
               <Route path="planes/:id/lectura" element={<PlanReading />} />
               <Route path="oracion" element={<Oracion />} />
@@ -76,11 +82,9 @@ export default function App() {
               <Route path="oracion/:id" element={<PrayerDetail />} />
               <Route path="grupos" element={<Grupos />} />
               <Route path="grupos/:id" element={<GroupDetail />} />
-              <Route path="grupos/:id/personas" element={<GroupPeople />} />
-              <Route path="grupos/:id/personas/:userId" element={<GroupPerson />} />
               <Route path="grupos/:id/administrar" element={<GroupManage />} />
-              <Route path="grupos/:id/testimonios" element={<GroupTestimonies />} />
-              <Route path="grupos/:id/lectura" element={<GroupReading />} />
+              {/* Personas, agradecimientos y lectura del grupo: todo en su sala (2027-01-01). */}
+              <Route path="grupos/:id/*" element={<ToGroup />} />
               <Route path="join" element={<Join />} />
               <Route path="ajustes" element={<Ajustes />} />
               <Route path="ajustes/:section" element={<Ajustes />} />

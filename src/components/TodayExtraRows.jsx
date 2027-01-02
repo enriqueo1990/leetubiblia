@@ -24,7 +24,7 @@ export default function TodayExtraRows({ rows }) {
     return (
       <Link
         key={key}
-        to={group ? `/grupos/${item.groupId}/lectura` : plan ? `/planes/${item.planId}/lectura` : `/materiales/${item.slug}`}
+        to={group ? `/grupos/${item.groupId}` : plan ? `/planes/${item.planId}/lectura` : `/materiales/${item.slug}`}
         state={{ from }}
         className="day-row min-h-[56px] justify-between gap-4 py-2"
       >

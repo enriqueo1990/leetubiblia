@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
-import Avatars from '../components/Avatars.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { createPrayer, updatePrayer, deletePrayer, getPrayerUpdates, getIntercessors, getPrayerCategories, createPrayerCategory } from '../lib/db.js'
+import { createPrayer, updatePrayer, deletePrayer, getPrayerUpdates, getPrayerCategories } from '../lib/db.js'
 import { RowChevron } from '../components/icons.jsx'
 import { inputStyle } from '../components/formStyles.js'
 import { motionMs } from '../lib/motion.js'
@@ -18,7 +17,7 @@ const SLOW_MS = 8000
 let openSheets = 0
 let lateSaveAt = null
 
-// Crear / editar pedido de oración (documento maestro §5.5, README pantalla 5).
+// Crear o editar un pedido: por qué orás, detalles si querés y quién lo ve. Nada más.
 // Solo el autor edita/borra (garantizado además por RLS).
 
 function FieldLabel({ children, optional, htmlFor }) {
@@ -62,7 +61,6 @@ export default function PrayerSheet({
   prayer,
   groups,
   presetGroupId,
-  presetCategoryId = null,
   onClose,
   onSaved,
   onDeleted,
@@ -76,13 +74,6 @@ export default function PrayerSheet({
   if (prayer?.visibility === 'shared' && prayer.shared_group_id && !audience.some((g) => g.id === prayer.shared_group_id)) {
     audience.push({ id: prayer.shared_group_id, name: prayer.group?.name ?? t('common.grupo') })
   }
-  const DURATION = [
-    { key: 'day', label: t('prayerSheet.duration.day') },
-    { key: 'week', label: t('prayerSheet.duration.week') },
-    { key: 'month', label: t('prayerSheet.duration.month') },
-    { key: 'forever', label: t('prayerSheet.duration.forever') },
-  ]
-
   const [title, setTitle] = useState(prayer?.title ?? '')
   const [description, setDescription] = useState(prayer?.description ?? '')
   const initialVisibility = prayer?.visibility ?? (presetGroupId ? 'shared' : 'private')
@@ -91,9 +82,6 @@ export default function PrayerSheet({
   )
   const initialGroupId = prayer?.shared_group_id ?? presetGroupId ?? null
   const [groupId, setGroupId] = useState(initialGroupId)
-  // El estado y la respuesta («¿Cómo respondió Dios?») ya no se editan acá: viven
-  // en el detalle, en un solo lugar (revisión 2026-12-07, etapa 2).
-  const [duration, setDuration] = useState(prayer?.duration_type ?? 'forever')
   const [busy, setBusy] = useState(false)
   const [slow, setSlow] = useState(false) // sigue sin respuesta después de SLOW_MS
   const running = useRef(false)
@@ -108,7 +96,6 @@ export default function PrayerSheet({
     }
   }, [])
   const [error, setError] = useState(null)
-  const [intercessors, setIntercessors] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmShare, setConfirmShare] = useState(false)
   // Las novedades escritas antes: al compartir, el grupo también las lee, y hay que
@@ -124,24 +111,13 @@ export default function PrayerSheet({
       on = false
     }
   }, [editing, prayer?.id])
-  // Categorías propias (0045). null = todavía cargando o migración sin aplicar:
-  // en ese caso el campo no aparece y no se manda category_id.
+  // Categorías (0045): solo para quien ya las usaba. null = todavía cargando. Sin ninguna,
+  // el campo no aparece y no se manda category_id.
   const [categories, setCategories] = useState(null)
-  const initialCategoryId = prayer?.category_id ?? presetCategoryId
+  const initialCategoryId = prayer?.category_id ?? null
   const [categoryId, setCategoryId] = useState(initialCategoryId)
   const [catOpen, setCatOpen] = useState(false) // la lista, desplegada
   const catRowRef = useRef(null)
-  const [newCat, setNewCat] = useState(null) // { name } mientras se crea una
-  const [catBusy, setCatBusy] = useState(false)
-  const [durOpen, setDurOpen] = useState(false)
-  const durRowRef = useRef(null)
-  // Al crear, a la vista solo qué pedís y quién lo ve; el resto espera detrás de
-  // «Más opciones». Al editar arranca abierto si hay algo cargado ahí. Lo elegido
-  // no se esconde nunca: cerrado, el renglón lo resume (moreSummary).
-  const [moreOpen, setMoreOpen] = useState(
-    editing && Boolean(prayer?.description || prayer?.category_id || (prayer?.duration_type ?? 'forever') !== 'forever')
-  )
-  const moreRef = useRef(null)
   const titleRef = useRef(null)
   // Guardar y borrar cierran la hoja con su salida antes de avisar al dueño.
   const [closeRef, close] = useSheetCloseRef()
@@ -166,39 +142,11 @@ export default function PrayerSheet({
     setTimeout(() => catRowRef.current?.focus(), 0)
   }
 
-  function pickDuration(key) {
-    setDuration(key)
-    setDurOpen(false)
-    setTimeout(() => durRowRef.current?.focus(), 0)
-  }
-
   // Lo que se abre queda debajo del dedo: si no entra, la hoja se corre lo justo.
   const optionsRef = useRef(null)
   useEffect(() => {
-    if (catOpen || durOpen) optionsRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [catOpen, durOpen])
-  function toggleMore() {
-    const next = !moreOpen
-    setMoreOpen(next)
-    if (next) setTimeout(() => moreRef.current?.scrollIntoView({ block: 'nearest' }), 0)
-  }
-
-  async function addCategory() {
-    const name = newCat?.name.trim()
-    if (!name || catBusy) return
-    setCatBusy(true)
-    setError(null)
-    try {
-      const c = await createPrayerCategory({ name, parentId: null })
-      setCategories((prev) => [...(prev ?? []), c])
-      setNewCat(null)
-      pickCategory(c.id)
-    } catch {
-      setError(t('category.saveError'))
-    } finally {
-      setCatBusy(false)
-    }
-  }
+    if (catOpen) optionsRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [catOpen])
 
   // Lista para elegir. Las subcategorías de antes siguen debajo de la suya; ya no se crean.
   const catOptions = []
@@ -210,31 +158,13 @@ export default function PrayerSheet({
   const selectedParent = selectedCat?.parent_id != null ? categories.find((c) => c.id === selectedCat.parent_id) : null
   const selectedPath = selectedCat ? [selectedParent?.name, selectedCat.name].filter(Boolean).join(' › ') : t('category.none')
 
-  // Lo que hay adentro de «Más opciones», para verlo sin abrir.
-  const durationLabel = DURATION.find((d) => d.key === duration)?.label
-  const moreSummary = [
-    description.trim() ? t('prayerSheet.withDetails') : null,
-    selectedCat ? selectedPath : null,
-    duration !== 'forever' ? `${t('prayerSheet.fieldDuration')} ${durationLabel.toLowerCase()}` : null,
-  ].filter(Boolean).join(' · ')
-
   // ¿Hay cambios sin guardar? Para confirmar el descarte al cerrar por scrim/Escape.
   const dirty =
     title !== (prayer?.title ?? '') ||
     description !== (prayer?.description ?? '') ||
     visibility !== initialVisibility ||
     (visibility === 'shared' && groupId !== initialGroupId) ||
-    categoryId !== initialCategoryId ||
-    duration !== (prayer?.duration_type ?? 'forever') ||
-    Boolean(newCat?.name.trim()) // una categoría a medio escribir
-
-  // El autor ve quiénes oran por su pedido compartido (modelo pull: así "se
-  // entera" sin push). Se carga sobre el pedido tal como está guardado.
-  useEffect(() => {
-    if (editing && prayer?.visibility === 'shared') {
-      getIntercessors(prayer.id).then(setIntercessors).catch(() => {})
-    }
-  }, [editing, prayer])
+    categoryId !== initialCategoryId
 
   const needsGroup = visibility === 'shared'
   const canSave =
@@ -314,17 +244,11 @@ export default function PrayerSheet({
           ...(visibility !== 'shared' || groupId !== prayer.shared_group_id
             ? { testimony_shared: false, testimony_shared_at: null }
             : {}),
-          ...(categories ? { category_id: categoryId } : {}),
-          duration_type: duration,
-          // Al cambiar duración en edición, recalcula desde ahora.
-          expires_at: duration === 'forever' ? null
-            : duration !== prayer.duration_type
-              ? new Date(Date.now() + { day: 1, week: 7, month: 30 }[duration] * 86400000).toISOString()
-              : prayer.expires_at,
+          ...(categories?.length ? { category_id: categoryId } : {}),
         }
         await updatePrayer(prayer.id, patch)
       } else {
-        await createPrayer({ userId: user.id, title, description, visibility, groupId, durationType: duration, categoryId: categories ? categoryId : null })
+        await createPrayer({ userId: user.id, title, description, visibility, groupId, categoryId })
       }
     }, onSaved, t('prayerSheet.saveError'))
   }
@@ -344,8 +268,7 @@ export default function PrayerSheet({
       dirty={dirty && !busy}
       footer={
         <>
-          {/* El error va acá y no al final del formulario: el pie está siempre a la
-              vista, con «Más opciones» abierto, cerrado o a medio recorrer. */}
+          {/* El error va acá y no al final del formulario: el pie está siempre a la vista. */}
           {error && <p className="mb-3 text-label text-danger" role="alert">{error}</p>}
           {slow && <p className="mb-3 text-label text-ink-soft" role="status">{t('prayerSheet.slow')}</p>}
           <button
@@ -360,17 +283,6 @@ export default function PrayerSheet({
         </>
       }
     >
-      {editing && prayer?.visibility === 'shared' && (
-        <div className="mb-1 mt-1 flex items-center gap-2.5">
-          <Avatars people={intercessors} size={26} surface="var(--bg-app)" />
-          <span className="text-label text-ink-soft">
-            {intercessors.length > 0
-              ? t('prayerSheet.prayingForThis', { count: intercessors.length })
-              : t('prayerSheet.noneYet')}
-          </span>
-        </div>
-      )}
-
       <FieldLabel htmlFor="prayer-title">
         {t('prayerSheet.fieldTitle')}
       </FieldLabel>
@@ -385,193 +297,90 @@ export default function PrayerSheet({
         style={inputStyle}
       />
 
-      <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
-      <div className="divide-y divide-hairline border-y border-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldVisibility')}>
-        {audience.map((g) => {
-          const on = g.id == null ? visibility === 'private' : visibility === 'shared' && g.id === groupId
-          return (
-            <button
-              key={g.id ?? 'me'}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => {
-                setVisibility(g.id == null ? 'private' : 'shared')
-                if (g.id != null) setGroupId(g.id)
-              }}
-              className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2.5 text-left"
-            >
-              <span className={`min-w-0 break-words text-row leading-snug text-ink ${on ? 'font-semibold' : ''}`}>{g.name}</span>
-              <span
-                aria-hidden="true"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent-action' : 'border-control-border'}`}
-              >
-                {on && <span className="h-3 w-3 rounded-full bg-accent-action" />}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      <p className="mt-2 text-label leading-snug text-ink-soft" role="status" aria-live="polite">
-        {visibility === 'shared'
-          ? t('prayerSheet.sharedHelp', { group: groupName })
-          : audience.length > 1
-            ? t('prayerDetail.onlyYou')
-            : t('prayerSheet.noGroups')}
-      </p>
+      <FieldLabel htmlFor="prayer-description" optional>{t('prayerSheet.fieldDescription')}</FieldLabel>
+      <textarea
+        id="prayer-description"
+        rows={2}
+        placeholder={t('prayerSheet.descPlaceholder')}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
+        style={{ ...inputStyle, fieldSizing: 'content', minHeight: 76, maxHeight: 220 }}
+      />
 
-      <button
-        type="button"
-        onClick={toggleMore}
-        aria-expanded={moreOpen}
-        aria-controls={moreOpen ? 'prayer-more' : undefined}
-        className="mt-4 flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left"
-      >
-        <span className="min-w-0">
-          <span className="block text-body font-semibold text-accent-ink">{t('prayerSheet.moreOptions')}</span>
-          {!moreOpen && moreSummary && (
-            <span className="mt-0.5 block break-words text-meta leading-snug text-ink-soft">{moreSummary}</span>
-          )}
-        </span>
-        <Chevron open={moreOpen} />
-      </button>
-
-      {moreOpen && (
-        <div id="prayer-more" ref={moreRef}>
-          <FieldLabel htmlFor="prayer-description" optional>{t('prayerSheet.fieldDescription')}</FieldLabel>
-          <textarea
-            id="prayer-description"
-            rows={3}
-            placeholder={t('prayerSheet.descPlaceholder')}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full resize-none rounded-input px-4 py-3 text-callout outline-none"
-            style={inputStyle}
-          />
-
-          {categories && (
-            <>
-              <FieldLabel optional>{t('prayerSheet.fieldCategory')}</FieldLabel>
-              {catOptions.length > 0 && (
-                <PickerRow
-                  rowRef={catRowRef}
-                  label={t('prayerSheet.fieldCategory')}
-                  value={selectedPath}
-                  muted={!selectedCat}
-                  open={catOpen}
-                  onToggle={() => {
-                    setCatOpen((o) => !o)
-                    setDurOpen(false)
-                    setNewCat(null)
-                  }}
-                />
-              )}
-              {catOpen && catOptions.length > 0 && (
-                <div ref={optionsRef} className="card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
-                  {[{ id: null, name: t('category.none'), depth: 0 }, ...catOptions].map((c) => (
-                    <button
-                      key={c.id ?? 'none'}
-                      type="button"
-                      role="radio"
-                      aria-checked={categoryId === c.id}
-                      onClick={() => pickCategory(c.id)}
-                      className="flex min-h-11 w-full items-center justify-between py-3 pr-4 text-left"
-                      style={{ paddingLeft: c.depth ? 32 : 16 }}
-                    >
-                      <span className={`text-callout ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>
-                        {c.depth ? <span aria-hidden="true" className="text-ink-soft">↳ </span> : null}
-                        {c.name}
-                      </span>
-                      {categoryId === c.id && <span className="text-accent-ink">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {(catOpen || catOptions.length === 0) && (newCat ? (
-                <div className="mt-3 flex gap-2">
-                  <input
-                    type="text"
-                    autoFocus
-                    maxLength={60}
-                    aria-label={t('category.fieldName')}
-                    placeholder={t('category.namePlaceholder')}
-                    value={newCat.name}
-                    onChange={(e) => setNewCat({ name: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') { e.preventDefault(); addCategory() }
-                      if (e.key === 'Escape') { e.stopPropagation(); setNewCat(null) }
-                    }}
-                    className="min-w-0 flex-1 rounded-input px-4 py-3 text-callout outline-none"
-                    style={inputStyle}
-                  />
-                  <button
-                    type="button"
-                    onClick={addCategory}
-                    disabled={!newCat.name.trim() || catBusy}
-                    className="btn btn-secondary shrink-0 px-4 disabled:opacity-50"
-                  >
-                    {catBusy ? '…' : t('category.add')}
-                  </button>
-                </div>
-              ) : (
+      {/* Sin grupos no hay nada que elegir: solo se dice quién lo ve. */}
+      {audience.length > 1 && (
+        <>
+          <FieldLabel>{t('prayerSheet.fieldVisibility')}</FieldLabel>
+          <div className="divide-y divide-hairline border-y border-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldVisibility')}>
+            {audience.map((g) => {
+              const on = g.id == null ? visibility === 'private' : visibility === 'shared' && g.id === groupId
+              return (
                 <button
-                  type="button"
-                  onClick={() => setNewCat({ name: '' })}
-                  className="-ml-1 mt-1 flex min-h-11 items-center px-1 text-body font-semibold text-accent-ink"
-                >
-                  + {t('category.new')}
-                </button>
-              ))}
-            </>
-          )}
-
-          {/* Renglón y lista, como la categoría: en un segmentado las cuatro opciones
-              no entran en 320 px («Sin plazo» se partía en dos). */}
-          <FieldLabel>{t('prayerSheet.fieldDuration')}</FieldLabel>
-          <PickerRow
-            rowRef={durRowRef}
-            label={t('prayerSheet.fieldDuration')}
-            value={durationLabel}
-            muted={duration === 'forever'}
-            open={durOpen}
-            onToggle={() => {
-              setDurOpen((o) => !o)
-              setCatOpen(false)
-            }}
-          />
-          {durOpen && (
-            <div ref={optionsRef} className="card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldDuration')}>
-              {DURATION.map((d) => (
-                <button
-                  key={d.key}
+                  key={g.id ?? 'me'}
                   type="button"
                   role="radio"
-                  aria-checked={duration === d.key}
-                  onClick={() => pickDuration(d.key)}
-                  className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left"
+                  aria-checked={on}
+                  onClick={() => {
+                    setVisibility(g.id == null ? 'private' : 'shared')
+                    if (g.id != null) setGroupId(g.id)
+                  }}
+                  className="flex min-h-[52px] w-full items-center justify-between gap-3 py-2.5 text-left"
                 >
-                  <span className="text-callout text-ink">{d.label}</span>
-                  {duration === d.key && <span className="text-accent-ink">✓</span>}
+                  <span className={`min-w-0 break-words text-row leading-snug text-ink ${on ? 'font-semibold' : ''}`}>{g.name}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent-action' : 'border-control-border'}`}
+                  >
+                    {on && <span className="h-3 w-3 rounded-full bg-accent-action" />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+      {audience.length === 1 && <p className="mt-3 text-label leading-snug text-ink-soft">{t('prayerDetail.onlyYou')}</p>}
+
+      {catOptions.length > 0 && (
+        <>
+          <FieldLabel optional>{t('prayerSheet.fieldCategory')}</FieldLabel>
+          <PickerRow
+            rowRef={catRowRef}
+            label={t('prayerSheet.fieldCategory')}
+            value={selectedPath}
+            muted={!selectedCat}
+            open={catOpen}
+            onToggle={() => setCatOpen((o) => !o)}
+          />
+          {catOpen && (
+            <div ref={optionsRef} className="card mt-2 divide-y divide-hairline" role="radiogroup" aria-label={t('prayerSheet.fieldCategory')}>
+              {[{ id: null, name: t('category.none'), depth: 0 }, ...catOptions].map((c) => (
+                <button
+                  key={c.id ?? 'none'}
+                  type="button"
+                  role="radio"
+                  aria-checked={categoryId === c.id}
+                  onClick={() => pickCategory(c.id)}
+                  className="flex min-h-11 w-full items-center justify-between py-3 pr-4 text-left"
+                  style={{ paddingLeft: c.depth ? 32 : 16 }}
+                >
+                  <span className={`text-callout ${c.id == null ? 'text-ink-soft' : 'text-ink'}`}>
+                    {c.depth ? <span aria-hidden="true" className="text-ink-soft">↳ </span> : null}
+                    {c.name}
+                  </span>
+                  {categoryId === c.id && <span className="text-accent-ink">✓</span>}
                 </button>
               ))}
             </div>
           )}
-          <p className="mt-2 text-label leading-snug text-ink-soft">
-            {t(duration === 'forever' ? 'prayerSheet.durationHelpForever' : 'prayerSheet.durationHelp')}
-          </p>
-        </div>
+        </>
       )}
 
       {editing && (
-        <>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="text-action mt-7 text-danger"
-          >
-            {t('prayerSheet.deletePrayer')}
-          </button>
-        </>
+        <button type="button" onClick={() => setConfirmDelete(true)} className="text-action mt-7 text-danger">
+          {t('prayerSheet.deletePrayer')}
+        </button>
       )}
 
       {confirmShare && (

@@ -9,7 +9,7 @@ export const importProgreso = () => import('../screens/Progreso.jsx')
 export const importLecturas = () => import('../screens/Lecturas.jsx')
 export const importMaterialReader = () => import('../screens/MaterialReader.jsx')
 export const importPlanReading = () => import('../screens/PlanReading.jsx')
-export const importGroupReading = () => import('../screens/GroupReading.jsx')
+export const importGroupDetail = () => import('../screens/GroupDetail.jsx')
 
 // Ruta de cada pestaña → su import (tab bar y sidebar precargan al apoyar el dedo
 // o pasar el mouse, ~100 ms antes del click).
@@ -44,7 +44,7 @@ export function prefetchTabsWhenIdle() {
   if (scheduled || typeof window === 'undefined' || saveData()) return
   scheduled = true
   const run = () => {
-    for (const load of [importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupReading]) quiet(load)
+    for (const load of [importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupDetail]) quiet(load)
   }
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 })
   else setTimeout(run, 1500)
