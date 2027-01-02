@@ -735,7 +735,6 @@
   "library.finished": "Completado",
   "library.startHere": "Elegí por dónde empezar",
   "library.sample": "Cómo empieza",
-  "library.removeConfirm": "Quitar",
   "library.kind.catechism": "Catecismo",
   "library.kind.confession": "Confesión",
   "library.kind.canons": "Cánones",
@@ -1022,7 +1021,6 @@
   "hoy.more.openHelp": "Orar, volver a la lectura y otras cosas",
   "category.willMoveOut": "Queda suelta, al guardar.",
   "planes.switchDay": "Empezás en el día {day}.",
-  "library.removeFromToday": "Dejar de leerlo",
   "planes.switchReturn": "Seguís donde lo dejaste: día {day}.",
   "lecturas.libraryHelp": "Clásicos, devocionales y catecismos, de a unos minutos por día.",
   "category.moveOut": "Sacarla y dejarla suelta",
@@ -1036,7 +1034,6 @@
   },
   "library.addedToToday": "Listo: ya aparece en Hoy.",
   "planes.pauseNote": "«{name}» queda en pausa: lo retomás cuando quieras desde Planes.",
-  "materiales.confirmRemove": "Deja de aparecer en Hoy y tu marcador vuelve al principio. ¿Seguimos?",
   "library.readingNow": "Leyendo ahora",
   "category.insideOf": "Está dentro de «{parent}».",
   "library.intro": "Clásicos cristianos para acompañar tu Biblia. Los que estás leyendo aparecen en Hoy.",
@@ -1173,5 +1170,16 @@
     "other": "{names} también leyeron."
   },
   "grupos.moreNames": "{count} más",
-  "groupDetail.howAlone": "Pueden leer un mismo plan o cada persona el suyo. Acá van a ver quiénes ya leyeron."
+  "groupDetail.howAlone": "Pueden leer un mismo plan o cada persona el suyo. Acá van a ver quiénes ya leyeron.",
+  "reading.leave": "Dejar de leer",
+  "reading.remove": "Quitar",
+  "reading.leftKept": "Te espera en Lecturas.",
+  "reading.left": "Dejaste «{name}».",
+  "reading.removed": "Quitaste «{name}» de la lista.",
+  "reading.swipeHint": "Para dejar una, deslizala hacia la izquierda.",
+  "library.leaveBook": "Dejar un libro",
+  "library.leaveHelp": "Tocá el que quieras dejar. Tu lugar queda guardado.",
+  "library.keepReading": "Seguir leyendo",
+  "library.placeKept": "Tu lugar está guardado: {place}.",
+  "library.removeFromList": "Quitar de la lista"
 }

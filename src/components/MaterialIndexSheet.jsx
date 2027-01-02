@@ -14,22 +14,14 @@ import SectionLabel from './SectionLabel.jsx'
 // `numberOf` cambia el número de la columna izquierda (p. ej. el día del mes en
 // un devocional agrupado por mes); por defecto, el número propio de la entrada
 // dentro de su bloque si lo trae (`label`), o su número corrido.
-// `onRemove` (opcional): "Quitar del estante" al pie — sacarlo de la Biblioteca
-// vive acá, junto al material, y no en la grilla de portadas.
+// `onLeave`: dejar de leerlo. Va en el pie fijo de la hoja, siempre a la vista: al final
+// de la lista había que bajar cien preguntas para encontrarlo. `leaveLabel`: cómo se dice.
 //
-// Elegir una entrada cierra la hoja con su salida y después llama a
-// `onPick(n)`. «Quitar del estante» llama a `onRemove` en el mismo toque (el
-// dueño abre su confirmación, que aparece mientras la hoja baja: no espera a
-// que termine) y la hoja se va sola; onCancel la desmonta.
-export default function MaterialIndexSheet({ content, frontier, current, numberOf = (e) => e.label ?? e.number, onPick, onClose, onRemove = null }) {
+// Elegir una entrada, o dejarlo, cierra la hoja con su salida y después avisa.
+export default function MaterialIndexSheet({ content, frontier, current, numberOf = (e) => e.label ?? e.number, onPick, onClose, onLeave, leaveLabel }) {
   const { t } = usePreferences()
-  const [closeRef, close, isClosing] = useSheetCloseRef()
+  const [closeRef, close] = useSheetCloseRef()
   const pick = (n) => close(() => onPick(n))
-  function remove() {
-    if (isClosing()) return
-    onRemove()
-    close()
-  }
   // Las entradas vienen aplanadas y en orden: re-agrupar por bloque para los títulos.
   const blocks = []
   for (const e of content.entries) {
@@ -44,7 +36,16 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
   }, [])
 
   return (
-    <Sheet title={t('materialReader.index')} onCancel={onClose} closeRef={closeRef}>
+    <Sheet
+      title={t('materialReader.index')}
+      onCancel={onClose}
+      closeRef={closeRef}
+      footer={
+        <button type="button" onClick={() => close(onLeave)} className="text-action -my-1.5 text-accent-ink">
+          {leaveLabel}
+        </button>
+      }
+    >
       {/* Sin esta línea, las entradas futuras apagadas parecen un error. */}
       {frontier < content.total && (
         <p className="mb-4 text-label leading-snug text-ink-soft">{t('materialReader.indexLockedHint')}</p>
@@ -103,15 +104,6 @@ export default function MaterialIndexSheet({ content, frontier, current, numberO
           </div>
         </div>
       ))}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={remove}
-          className="mb-2 flex min-h-11 w-full items-center justify-center text-body font-medium text-danger"
-        >
-          {t('library.removeFromToday')}
-        </button>
-      )}
     </Sheet>
   )
 }

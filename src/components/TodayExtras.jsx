@@ -6,6 +6,7 @@ import { lastPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
 import TodayExtraRows from './TodayExtraRows.jsx'
 import RetryError from './RetryError.jsx'
 import BookCover from './BookCover.jsx'
+import { activeMaterials } from '../lib/materials.js'
 import { isLibraryCardSnoozed, snoozeLibraryCard, suggestedMaterials } from '../lib/libraryOffer.js'
 import { isPersonalDataClosed } from '../lib/personalData.js'
 import { PlusIcon } from './icons.jsx'
@@ -104,7 +105,7 @@ export function TodayExtrasList({ extras, offerAdd = true, title }) {
 
   // Lo guardado refleja lo último que de verdad se mostró (ya sin materiales
   // completados); si no hay dato, se estima con los materiales activos.
-  const expected = (userId && readCount(userId)) || (Array.isArray(profile?.active_materials) ? profile.active_materials.length : 0)
+  const expected = (userId && readCount(userId)) || activeMaterials(profile).length
   const listed = rows.length > 0 || error
   return (
     <>

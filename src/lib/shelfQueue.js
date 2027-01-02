@@ -24,10 +24,13 @@
 //    si sigue como ella lo dejó; si en otro lado ya avanzaron, no se toca.
 //  - unmark: por fecha, el día vuelve a quedar pendiente. La posición no cuenta.
 //  - restart: vuelve al 1 siempre; es lo que se pidió.
-//  - add: uno que ya estaba conserva su avance.
-//  - remove: lo quita. Ninguna otra operación revive uno quitado en otro lado.
+//  - add: uno que ya estaba conserva su avance; uno que se había dejado, también.
+//  - leave: lo deja, con su lugar (`on`: qué día). Marcarlo después en otro lado no lo revive.
+//  - remove: lo quita. Ninguna otra operación revive uno quitado en otro lado, salvo:
+//  - putBack: el «Deshacer» de los dos de arriba. Vuelve como estaba (`item`) y a su lugar
+//    (`at`); si en otro lado ya lo retomaron, no se toca.
 
-import { withMaterialActivated, withMaterialDeactivated } from './materials.js'
+import { withMaterialActivated, withMaterialDeactivated, withMaterialLeft } from './materials.js'
 
 // Lectura y escritura juntas. Más que una señal lenta, menos que la paciencia.
 const SAVE_LIMIT_MS = 10000
@@ -102,6 +105,13 @@ function applyToItem(op, item) {
 export function applyShelfOp(op, list) {
   if (op.type === 'add') return withMaterialActivated({ active_materials: list }, op.slug)
   if (op.type === 'remove') return withMaterialDeactivated({ active_materials: list }, op.slug)
+  if (op.type === 'leave') return withMaterialLeft({ active_materials: list }, op.slug, op.on)
+  if (op.type === 'putBack') {
+    const now = find(list, op.slug)
+    if (now && !now.paused) return list
+    const rest = list.filter((m) => m !== now)
+    return [...rest.slice(0, op.at), op.item, ...rest.slice(op.at)]
+  }
   return list.map((m) => (m.slug === op.slug ? applyToItem(op, m) : m))
 }
 

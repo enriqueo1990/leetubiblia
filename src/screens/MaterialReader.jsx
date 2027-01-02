@@ -7,6 +7,7 @@ import {
   getMaterial,
   entryOfLabel,
   isMaterialActive,
+  isMaterialPaused,
   positionOf,
   isCalendarMaterial,
   calendarEntryNumber,
@@ -40,6 +41,7 @@ import RetryError from '../components/RetryError.jsx'
 import { SkeletonDetail } from '../components/Skeleton.jsx'
 import MaterialIndexSheet from '../components/MaterialIndexSheet.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { useLeaveReading } from '../hooks/useLeaveReading.js'
 import ShareImageSheet from '../components/ShareImageSheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 
@@ -168,7 +170,8 @@ function Reader({ slug }) {
   const appeared = useContentIn(n != null)
   const [indexOpen, setIndexOpen] = useState(false) // hoja de índice
   const [confirmRestart, setConfirmRestart] = useState(false)
-  const [confirmRemove, setConfirmRemove] = useState(false) // "Quitar del estante"
+  const [dropping, setDropping] = useState(false) // se está dejando: la página no salta a la Biblioteca
+  const { leaveBook } = useLeaveReading()
   // Falló guardar: 'top' (la ficha cambió y se mira desde arriba) o 'bottom' (por
   // fecha: el toque fue al pie y la página no se movió).
   const [saveError, setSaveError] = useState(null)
@@ -189,7 +192,7 @@ function Reader({ slug }) {
   // Por fecha, el día es el de la página abierta, no el del reloj: quien empieza a
   // las 23:55 y marca a las 00:05 leyó la de ayer. Cambia al volver a la app, y no
   // con algo abierto encima.
-  const busy = indexOpen || confirmRemove || !!shareSnap || !!pick || sharing || confirmUnmark || textSheet
+  const busy = indexOpen || !!shareSnap || !!pick || sharing || confirmUnmark || textSheet
   const day = useLocalDay(busy)
   const today = calendarEntryNumber(new Date(`${day}T12:00:00`))
   const [readOn, setReadOn] = useState(() => (pos == null ? null : readOnOf(profile, slug))) // último día marcado (optimista, como pos)
@@ -293,7 +296,10 @@ function Reader({ slug }) {
 
   // Slug inexistente, o material que el usuario no activó → volver al catálogo.
   if (notFound) return <Navigate to="/materiales" replace />
-  if (profile && !isMaterialActive(profile, slug)) return <Navigate to="/materiales" replace />
+  // Uno que se dejó: se abre su ficha, para seguir donde iba.
+  if (profile && !dropping && !isMaterialActive(profile, slug)) {
+    return <Navigate to="/materiales" replace state={isMaterialPaused(profile, slug) ? { preview: slug, from } : undefined} />
+  }
 
   if (loadError && !content) {
     return (
@@ -379,6 +385,15 @@ function Reader({ slug }) {
     refocus.current = !calendar && !back.marked
     setMarked(back.marked)
     setSaveError(calendar ? 'bottom' : 'top')
+  }
+
+  // Dejar de leerlo por ahora: vuelve a la lista de donde vino, con «Deshacer» a mano.
+  async function leave() {
+    setIndexOpen(false)
+    setDropping(true)
+    if (!(await leaveBook(slug))) return setDropping(false)
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/materiales', { replace: true })
   }
 
   function markRead() {
@@ -1104,29 +1119,8 @@ function Reader({ slug }) {
             setIndexOpen(false)
           }}
           onClose={() => setIndexOpen(false)}
-          // La hoja se va sola (onClose); la confirmación aparece ya.
-          onRemove={() => setConfirmRemove(true)}
-        />
-      )}
-      {/* Quitar del estante borra el marcador (al volver a agregarlo empieza de
-          nuevo): se confirma. Al quitarlo, el lector vuelve solo a la Biblioteca. */}
-      {confirmRemove && (
-        <ConfirmDialog
-          title={content.name}
-          message={t('materiales.confirmRemove')}
-          confirmLabel={t('library.removeConfirm')}
-          danger
-          onConfirm={async () => {
-            setConfirmRemove(false)
-            const { ok } = await saveShelf({
-              uid: user?.id,
-              profile,
-              updateProfile,
-              op: { type: 'remove', slug },
-            })
-            if (!ok) setSaveError('top')
-          }}
-          onCancel={() => setConfirmRemove(false)}
+          onLeave={leave}
+          leaveLabel={t(!calendar && pos > content.total ? 'library.removeFromList' : 'planes.dropSecond')}
         />
       )}
 

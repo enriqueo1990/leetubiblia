@@ -21,6 +21,12 @@
     overflow-x: clip;
   }
 
+  /* Solo Chrome de iPhone: ver Layout. */
+  .tall-page { min-height: 100%; }
+  @media (orientation: portrait) and (max-width: 1023.98px) {
+    .tall-page { min-height: var(--tall-page); }
+  }
+
   /* Tamaño de letra: en iOS, Dynamic Type (la misma sans del sistema; el rem base
      pasa a ser el tamaño de texto que eligió la persona en Ajustes › Pantalla).
      Todo el texto va en rem. «Letra más grande» de la app (useTextSize) lo
@@ -656,7 +662,34 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
   .radio-dot:checked { border: 7px solid var(--accent-action); }
   .day-list { margin-inline: -12px; }
   .day-row { position: relative; display: flex; width: 100%; align-items: center; padding-inline: 12px; border-radius: 14px; }
-  .day-row + .day-row::before { content: ''; position: absolute; inset: 0 12px auto; height: 1px; background: var(--hairline); }
+  .day-row + .day-row::before,
+  .day-list > * + .swipe-row::before,
+  .day-list > .swipe-row + .day-row::before { content: ''; position: absolute; inset: 0 12px auto; height: 1px; background: var(--hairline); }
+
+  /* Fila que se desliza (SwipeRow): el botón espera afuera, a la derecha, y llega hasta el
+     borde de la pantalla. Solo se ve, y solo se recorta la fila, mientras está corrida. */
+  .swipe-row { --swipe-bleed: 24px; position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .day-list > .swipe-row { --swipe-bleed: 12px; }
+  .swipe-row[data-live] { clip-path: inset(0 calc(var(--swipe-bleed) * -1)); }
+  .swipe-action {
+    position: absolute;
+    inset: 0 calc(-40px - var(--swipe-bleed)) 0 auto;
+    display: flex;
+    min-width: 136px;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 18px 58px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* El botón está recortado: el foco rodea el texto. */
+  .swipe-action:focus-visible { outline: none; }
+  .swipe-action:focus-visible > span { outline: 2px solid currentColor; outline-offset: 7px; border-radius: 4px; }
+  .swipe-row:not([data-live]) > .swipe-action { opacity: 0 !important; pointer-events: none; }
+  @media (min-width: 1024px) {
+    .swipe-row, .day-list > .swipe-row { --swipe-bleed: 0px; }
+  }
   @media (hover: hover) and (pointer: fine) {
     .app-main .day-list :is(a, button).day-row:hover { background: color-mix(in srgb, var(--accent-ink) 6%, transparent); }
   }

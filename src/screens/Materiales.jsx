@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import {
   LIBRARY_SHELVES,
@@ -9,12 +9,13 @@ import {
   entryOfLabel,
   isCalendarMaterial,
   activeMaterials,
-  isMaterialActive,
+  isMaterialPaused,
+  pausedMaterials,
   positionOf,
   loadMaterialContent,
 } from '../lib/materials.js'
 import { saveShelf } from '../lib/shelfQueue.js'
-import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { useLeaveReading } from '../hooks/useLeaveReading.js'
 import { XIcon } from '../components/icons.jsx'
 import { materialTheme } from '../lib/materialTheme.js'
 import { splitSentences } from '../lib/sentences.js'
@@ -29,16 +30,16 @@ import { usePreferences } from '../lib/preferences.jsx'
 // libros. "En tu estante" son los que estás leyendo (aparecen en Hoy), con su
 // avance; tocarlos abre el lector. Debajo, los demás, ordenados por
 // tradición (LIBRARY_SHELVES): tocarlos abre una vista previa con "Agregar a mi
-// estante". Quitar uno: «Editar» en el encabezado del estante (y también desde
-// el Índice del lector). Sin repisa dibujada: el estante es una sección.
+// estante". Dejar uno: «Dejar un libro» en el encabezado (también en el Índice del lector, y
+// deslizando la fila en Hoy y en Lecturas); conserva su lugar y pasa a «Para retomar». Sin
+// repisa dibujada: el estante es una sección.
 export default function Materiales() {
-  const { user, profile, updateProfile } = useAuth()
+  const { profile } = useAuth()
   const { t, locale } = usePreferences()
   const location = useLocation()
-  const [editing, setEditing] = useState(false) // modo «Editar» del estante
-  const [removing, setRemoving] = useState(null) // slug a quitar (confirmación abierta)
-  const [removeBusy, setRemoveBusy] = useState(false)
-  const [removeError, setRemoveError] = useState(false)
+  const { leaveBook } = useLeaveReading()
+  const [leaving, setLeaving] = useState(false) // «Dejar un libro»: tocar una tapa lo deja
+  const [busy, setBusy] = useState(null) // slug que se está guardando
   // El lector vuelve acá con la miga «‹ Biblioteca», y esta pantalla conserva su
   // propio origen (`back`) para que su miga no cambie según por dónde pasaste.
   const from = { to: '/materiales', label: t('nav.materiales'), back: location.state?.from }
@@ -49,33 +50,24 @@ export default function Materiales() {
   const shelf = activeMaterials(profile)
     .map((a) => getMaterial(a.slug))
     .filter(Boolean)
-  const wide = shelf.length <= 2
   // Los que faltan agregar, por estante de tradición (los vacíos no se muestran).
   const groups = LIBRARY_SHELVES.map((g) => ({
     id: g.id,
-    items: g.slugs.map(getMaterial).filter((m) => m && !isMaterialActive(profile, m.slug)),
+    items: g.slugs.map(getMaterial).filter((m) => m && positionOf(profile, m.slug) == null),
   })).filter((g) => g.items.length > 0)
-  const shelfKey = shelf.map((m) => m.slug).join(',')
+  const paused = pausedMaterials(profile).map((m) => getMaterial(m.slug))
 
-  // Sin libros en el estante no hay nada que editar.
-  useEffect(() => {
-    if (!shelfKey) setEditing(false)
-  }, [shelfKey])
-
-  async function removeFromShelf() {
-    if (!removing || removeBusy) return
-    setRemoveBusy(true)
-    setRemoveError(false)
-    const { ok } = await saveShelf({
-      uid: user?.id,
-      profile,
-      updateProfile,
-      op: { type: 'remove', slug: removing },
-    })
-    setRemoveBusy(false)
-    if (!ok) setRemoveError(true)
-    else setRemoving(null)
+  // Se deja de a uno: el aviso de abajo ofrece deshacerlo.
+  async function leave(slug) {
+    if (busy) return
+    setBusy(slug)
+    if (await leaveBook(slug)) setLeaving(false)
+    setBusy(null)
   }
+
+  // Con uno o dos libros, tapas grandes; con más, tres por fila para que el estante no
+  // empuje lo que queda por descubrir dos pantallas más abajo.
+  const grid = (count) => `grid gap-y-6 ${count <= 2 ? 'grid-cols-2 gap-x-4 sm:grid-cols-3 min-[1240px]:grid-cols-5' : 'grid-cols-3 gap-x-3 sm:grid-cols-4 min-[1240px]:grid-cols-6'}`
 
   return (
     <div className="pt-2">
@@ -86,27 +78,23 @@ export default function Materiales() {
 
       {shelf.length > 0 && (
         <section className="mt-7">
-          {/* «Editar» en el encabezado de la sección (la acción va donde está lo que
-              cambia): en ese modo cada libro muestra «Quitar», con la misma
-              confirmación que el Índice del lector. */}
           <SectionLabel
             action={
               <button
                 type="button"
-                onClick={() => setEditing((e) => !e)}
-                aria-pressed={editing}
+                onClick={() => setLeaving((e) => !e)}
+                aria-pressed={leaving}
                 className="-my-3 min-h-11 pl-3 text-callout font-semibold text-accent-ink"
               >
-                {editing ? t('common.done') : t('common.edit')}
+                {t(leaving ? 'common.cancel' : 'library.leaveBook')}
               </button>
             }
             className="mb-3"
           >
             {t('library.readingNow')}
           </SectionLabel>
-          {/* Con uno o dos libros, tapas grandes; con más, tres por fila para que el
-              estante no empuje lo que queda por descubrir dos pantallas más abajo. */}
-          <div className={`grid gap-y-6 ${wide ? 'grid-cols-2 gap-x-4 sm:grid-cols-3 min-[1240px]:grid-cols-5' : 'grid-cols-3 gap-x-3 sm:grid-cols-4 min-[1240px]:grid-cols-6'}`}>
+          {leaving && <p role="status" className="-mt-1 mb-4 text-body leading-snug text-ink-soft">{t('library.leaveHelp')}</p>}
+          <div className={grid(shelf.length)}>
             {shelf.map((m) => {
               const total = m.total
               const position = positionOf(profile, m.slug) ?? 1
@@ -132,15 +120,16 @@ export default function Materiales() {
                   )}
                 </>
               )
-              // Editando: el estante no cambia; solo aparece una marca chica en la
-              // esquina de cada tapa (toda la tapa es el blanco táctil).
-              return editing ? (
+              // Al elegir cuál dejar, el estante no cambia: solo aparece una marca chica en
+              // la esquina de cada tapa (toda la tapa es el blanco táctil).
+              return leaving ? (
                 <button
                   key={m.slug}
                   type="button"
-                  onClick={() => setRemoving(m.slug)}
-                  className="relative self-start text-left"
-                  aria-label={`${t('library.removeFromToday')}: ${m.name}`}
+                  onClick={() => leave(m.slug)}
+                  aria-busy={busy === m.slug}
+                  className={`relative self-start text-left ${busy === m.slug ? 'opacity-50' : ''}`}
+                  aria-label={`${t('reading.leave')}: ${m.name}`}
                 >
                   {body}
                   <span
@@ -167,9 +156,29 @@ export default function Materiales() {
         </section>
       )}
 
+      {paused.length > 0 && (
+        <section className="mt-10" aria-labelledby="retomar">
+          <SectionLabel id="retomar" className="mb-3">{t('planes.paused')}</SectionLabel>
+          <div className={grid(paused.length)}>
+            {paused.map((m) => (
+              <button
+                key={m.slug}
+                type="button"
+                onClick={() => setPreview(m.slug)}
+                className="self-start text-left transition-transform active:scale-[0.98]"
+                aria-label={`${m.name}. ${placeOf(t, profile, m, locale)}`}
+              >
+                <BookCover slug={m.slug} />
+                <span className="mt-2.5 block text-body font-semibold leading-snug tabular-nums text-ink">{placeOf(t, profile, m, locale)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {groups.length > 0 && (
         <div className="mt-10">
-          {!shelf.length && <p className="-mb-3 text-row font-semibold text-ink">{t('library.startHere')}</p>}
+          {!shelf.length && !paused.length && <p className="-mb-3 text-row font-semibold text-ink">{t('library.startHere')}</p>}
           {/* Un estante por tradición, que se desliza de lado: la tapa cortada al
               borde dice que hay más, y se recorren todos sin bajar tres pantallas.
               La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
@@ -206,27 +215,19 @@ export default function Materiales() {
       )}
 
       {preview && <PreviewSheet slug={preview} from={from} onClose={() => setPreview(null)} />}
-      {removing && (
-        <ConfirmDialog
-          title={getMaterial(removing)?.name ?? ''}
-          message={t('materiales.confirmRemove')}
-          confirmLabel={t('library.removeConfirm')}
-          danger
-          busy={removeBusy}
-          error={removeError ? t('common.saveError') : null}
-          onConfirm={removeFromShelf}
-          onCancel={() => {
-            setRemoving(null)
-            setRemoveError(false)
-          }}
-        />
-      )}
     </div>
   )
 }
 
-// Vista previa de un libro que no está en el estante: la tapa, los datos, de qué
-// trata, una muestra del texto, y "Agregar a mi estante" (que lo suma a Hoy).
+// Dónde quedó un libro: «Pregunta 28 de 129», o la fecha de hoy en uno que va por día.
+const placeOf = (t, profile, m, locale) =>
+  isCalendarMaterial(m.slug)
+    ? entryOfLabel(t, m.slug, calendarEntryNumber(), m.total, locale)
+    : entryOfLabel(t, m.slug, positionOf(profile, m.slug) ?? 1, m.total)
+
+// Vista previa de un libro que no se está leyendo: la tapa, los datos, de qué trata, una
+// muestra del texto, y «Empezar a leerlo» (que lo suma a Hoy). De uno que se dejó: dónde
+// había quedado, seguir desde ahí o quitarlo de la lista.
 function PreviewSheet({ slug, from, onClose }) {
   const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
@@ -238,6 +239,11 @@ function PreviewSheet({ slug, from, onClose }) {
   const [failed, setFailed] = useState(false)
   const [added, setAdded] = useState(false) // ya está en el estante: ofrecer el paso siguiente
   const [closeRef, close] = useSheetCloseRef()
+  const navigate = useNavigate()
+  const { removeBook } = useLeaveReading()
+  // Cómo estaba al abrir: al seguir deja de estar en pausa, y la hoja no cambia mientras se va.
+  const [kept] = useState(() => isMaterialPaused(profile, slug) && !isCalendarMaterial(slug) && placeOf(t, profile, m, locale))
+  const [resuming] = useState(() => isMaterialPaused(profile, slug))
 
   useEffect(() => {
     let on = true
@@ -269,6 +275,7 @@ function PreviewSheet({ slug, from, onClose }) {
     })
     setSaving(false)
     if (!ok) setFailed(true)
+    else if (resuming) close(() => navigate(`/materiales/${slug}`, { state: { from } }))
     else setAdded(true)
   }
 
@@ -298,12 +305,20 @@ function PreviewSheet({ slug, from, onClose }) {
             </button>
           </div>
         ) : (
-          <button type="button" onClick={add} disabled={saving} aria-busy={saving} className="btn btn-primary">
-            {saving ? t('common.saving') : t('library.addToToday')}
-          </button>
+          <div className="space-y-1">
+            <button type="button" onClick={add} disabled={saving} aria-busy={saving} className="btn btn-primary">
+              {saving ? t('common.saving') : t(resuming ? 'library.keepReading' : 'library.addToToday')}
+            </button>
+            {resuming && (
+              <button type="button" onClick={() => close(() => (onClose(), removeBook(slug)))} disabled={saving} className="text-action text-ink-soft">
+                {t('library.removeFromList')}
+              </button>
+            )}
+          </div>
         )
       }
     >
+      {kept && <p className="mb-4 text-row font-semibold leading-snug text-ink">{t('library.placeKept', { place: kept })}</p>}
       {added && (
         <p role="status" className="mb-4 text-body font-semibold leading-snug text-ink">
           <span aria-hidden="true" className="text-accent-ink">✓ </span>

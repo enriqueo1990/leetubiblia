@@ -695,7 +695,6 @@
   "library.progress": "{n} of {total}",
   "library.finished": "Completed",
   "library.startHere": "Pick where to start",
-  "library.removeConfirm": "Remove",
   "library.kind.catechism": "Catechism",
   "library.kind.confession": "Confession",
   "library.kind.canons": "Canons",

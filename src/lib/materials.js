@@ -310,7 +310,7 @@ export function isReadToday(profile, slug, date = new Date()) {
 
 // Marca (o desmarca, con null) la lectura de hoy de un material por fecha.
 export function withMaterialReadOn(profile, slug, dateKey) {
-  return activeMaterials(profile).map((m) => {
+  return shelfOf(profile).map((m) => {
     if (m.slug !== slug) return m
     const { readOn: _prev, ...rest } = m
     return dateKey ? { ...rest, readOn: dateKey } : rest
@@ -386,33 +386,63 @@ export async function loadMaterialContent(slug) {
   return content
 }
 
-// --- Helpers sobre profiles.active_materials (array de { slug, position }) ---
+// --- Helpers sobre profiles.active_materials (array de { slug, position, readOn?, paused? }) ---
+// `paused`: el día en que se dejó de leer. Sigue en la lista, con su lugar, y espera en
+// «Para retomar».
 
-export function activeMaterials(profile) {
-  const list = profile?.active_materials
-  return Array.isArray(list) ? list : []
+const shelfOf = (profile) => (Array.isArray(profile?.active_materials) ? profile.active_materials : [])
+
+// Los que se están leyendo.
+export const activeMaterials = (profile) => shelfOf(profile).filter((m) => !m.paused)
+
+// Los que se dejaron, del más reciente al más viejo.
+export const pausedMaterials = (profile) =>
+  shelfOf(profile)
+    .filter((m) => m.paused && getMaterial(m.slug))
+    .sort((a, b) => String(b.paused).localeCompare(String(a.paused)))
+
+export const isMaterialPaused = (profile, slug) => shelfOf(profile).some((m) => m.slug === slug && m.paused)
+
+// Cómo está un libro en la lista y en qué lugar, para poder devolverlo igual. null: no está.
+export function shelfSpot(profile, slug) {
+  const at = shelfOf(profile).findIndex((m) => m.slug === slug)
+  return at < 0 ? null : { at, item: shelfOf(profile)[at] }
 }
 
 export function isMaterialActive(profile, slug) {
   return activeMaterials(profile).some((m) => m.slug === slug)
 }
 
+// El lugar donde va, también en uno que se dejó.
 export function positionOf(profile, slug) {
-  const found = activeMaterials(profile).find((m) => m.slug === slug)
+  const found = shelfOf(profile).find((m) => m.slug === slug)
   return found ? found.position : null
 }
 
-// Activa un material (arranca en la entrada 1) sin duplicar si ya estaba.
+// Suma un material (arranca en la entrada 1) sin duplicar si ya estaba. Uno que se había
+// dejado vuelve al final de la lista, en el lugar donde iba.
 export function withMaterialActivated(profile, slug) {
-  const list = activeMaterials(profile)
-  if (list.some((m) => m.slug === slug)) return list
-  return [...list, { slug, position: 1 }]
+  const list = shelfOf(profile)
+  const found = list.find((m) => m.slug === slug)
+  if (!found) return [...list, { slug, position: 1 }]
+  if (!found.paused) return list
+  const { paused: _left, ...item } = found
+  return [...list.filter((m) => m !== found), item]
 }
 
-// Desactiva un material. Al reactivarlo vuelve a empezar en 1 (no guardamos la
-// posición de materiales apagados: es una feature liviana, sin historial oculto).
+// Lo saca de la lista, con su lugar.
 export function withMaterialDeactivated(profile, slug) {
-  return activeMaterials(profile).filter((m) => m.slug !== slug)
+  return shelfOf(profile).filter((m) => m.slug !== slug)
+}
+
+// ¿Hay un lugar que guardar? Sin nada leído, o terminado, no queda nada para retomar.
+export function keepsPlace({ slug, position, readOn }) {
+  return isCalendarMaterial(slug) ? Boolean(readOn) : position > 1 && position <= (getMaterial(slug)?.total ?? Infinity)
+}
+
+// Dejar de leerlo por ahora: espera en «Para retomar» si hay un lugar que guardar.
+export function withMaterialLeft(profile, slug, dateKey) {
+  return shelfOf(profile).flatMap((m) => (m.slug !== slug ? [m] : keepsPlace(m) ? [{ ...m, paused: dateKey }] : []))
 }
 
 // Fija la posición de un material activo. Al avanzar se pasa además el día en que

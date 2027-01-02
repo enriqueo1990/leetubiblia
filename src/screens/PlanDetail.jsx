@@ -13,6 +13,7 @@ import { useReading } from '../hooks/useReading.js'
 import ResumeFromDay from '../components/ResumeFromDay.jsx'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import { useLeaveReading } from '../hooks/useLeaveReading.js'
 import { inputStyle } from '../components/formStyles.js'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -358,12 +359,13 @@ export default function PlanDetail() {
     })
   }
 
-  async function dropSecond() {
+  // Dejarlo por ahora, sea el principal o el segundo: espera en «Para retomar».
+  const { leaveMainPlan, leaveSecondPlan } = useLeaveReading()
+  async function leave() {
     setSaving(true)
     setSaveFailed(false)
-    const { error } = await updateProfile({ second_plan_id: null })
-    setSaving(false)
-    if (error) setSaveFailed(true)
+    await (isActive ? leaveMainPlan(planName(t, plan), r.completedCount > 0) : leaveSecondPlan(planName(t, plan), savedMap?.size > 0))
+    if (alive.current) setSaving(false)
   }
 
   // El plan de ahora, al cambiar: cómo se llama y dónde se retoma. Terminado, no queda nada en pausa.
@@ -681,7 +683,7 @@ export default function PlanDetail() {
             )}
             {isSecond && <RoomRow title={t('planes.makeMain')} onClick={() => onActivateClick()} disabled={saving || checking} />}
             {canRestart && <RoomRow title={t('planes.restart')} sub={t('planes.restartHelp')} onClick={askRestart} disabled={saving} />}
-            {isSecond && <RoomRow title={t('planes.dropSecond')} sub={t('planes.changeHelp')} onClick={dropSecond} disabled={saving} end={null} />}
+            {(isSecond || !r.planFinished) && <RoomRow title={t('planes.dropSecond')} sub={t('planes.changeHelp')} onClick={leave} disabled={saving} end={null} />}
           </div>
           {isSecond && <p className="mt-3 text-body leading-snug text-ink-soft">{t('planes.secondHelp')}</p>}
         </section>

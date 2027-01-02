@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import TabBar from './TabBar.jsx'
 import Sidebar from './Sidebar.jsx'
 import OfflineNotice from './OfflineNotice.jsx'
+import Notice from './Notice.jsx'
 import WhatsNewGate from './WhatsNewGate.jsx'
 import RouteFallback from './RouteFallback.jsx'
 import { useNavKind } from '../lib/navShown.js'
@@ -18,6 +19,13 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 //  - Desktop ≥1024px: sidebar a la izquierda; el contenido se desplaza tras él.
 // Sin View Transitions (NavMotion), la pantalla que llega se anima sola con estas clases.
 const ENTER = { tab: 'screen-fade', push: 'screen-push', pop: 'screen-pop', focus: 'screen-fade', none: '' }
+
+// Chrome de iPhone, al llegar a una página que entra entera en la pantalla, vuelve a
+// reservar el lugar de su barra de abajo aunque ya esté achicada, y la tab bar queda
+// subida (fullscreen_model.mm: «disabled when the content fits»: alto de la pantalla más
+// los bordes seguros). Ahí, y solo ahí, toda página mide un poco más que eso.
+const CHROME_IOS = /\bCriOS\//.test(navigator.userAgent)
+const TALL = CHROME_IOS ? { '--tall-page': `${window.screen.height + 110}px` } : undefined
 
 export default function Layout() {
   const { pathname } = useLocation()
@@ -61,7 +69,7 @@ export default function Layout() {
         : 'page-wide'
 
   return (
-    <div className="min-h-full bg-app">
+    <div className={`bg-app ${TALL && !focusMode ? 'tall-page' : 'min-h-full'}`} style={TALL}>
       {!focusMode && <Sidebar />}
 
       {/* En desktop el contenido arranca después del sidebar (250px) */}
@@ -91,6 +99,7 @@ export default function Layout() {
       </div>
 
       {!focusMode && <TabBar />}
+      <Notice />
       <WhatsNewGate />
     </div>
   )

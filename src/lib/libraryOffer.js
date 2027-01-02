@@ -5,7 +5,7 @@
 //    no" la duerme unas semanas, no para siempre);
 //  - una sugerencia con nombre propio al tercer día seguido de lectura, una
 //    sola vez, en el momento de más ganas.
-import { MATERIALS, isMaterialActive } from './materials.js'
+import { MATERIALS, positionOf } from './materials.js'
 
 // Orden de sugerencia: de lo más breve y accesible a lo más extenso.
 export const SUGGESTED_ORDER = [
@@ -32,10 +32,10 @@ export const SUGGESTED_ORDER = [
   'catecismo-ninos-pequenos',
 ]
 
-// Los primeros `n` materiales que la persona todavía no tiene en su estante.
+// Los primeros `n` materiales que la persona no lee ni dejó a medias.
 export function suggestedMaterials(profile, n = 4) {
   const known = new Set(MATERIALS.map((m) => m.slug))
-  return SUGGESTED_ORDER.filter((slug) => known.has(slug) && !isMaterialActive(profile, slug)).slice(0, n)
+  return SUGGESTED_ORDER.filter((slug) => known.has(slug) && positionOf(profile, slug) == null).slice(0, n)
 }
 
 // Al tercer día seguido, si todavía no tiene ningún material y no se lo

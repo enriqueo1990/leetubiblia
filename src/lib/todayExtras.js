@@ -77,7 +77,8 @@ export function useTodayExtras() {
   const activeKey = materials.map((m) => m.slug).join(',')
   useEffect(() => {
     let on = true
-    setMaterialsReady(materials.length === 0)
+    // Al dejar uno, los demás ya están: la lista no vuelve al esqueleto.
+    setMaterialsReady(materials.every((m) => contents[m.slug]))
     setMaterialsFailed(false)
     if (materials.length === 0) {
       setContents({})
