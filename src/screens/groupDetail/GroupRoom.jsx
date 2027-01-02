@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackLink from '../../components/BackLink.jsx'
-import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import RetryError from '../../components/RetryError.jsx'
 import { SkeletonDetail } from '../../components/Skeleton.jsx'
 import { useAuth } from '../../lib/auth.jsx'
@@ -11,17 +10,13 @@ import {
   getGroupReadingDay,
   getGroupReadingCounts,
   getGroupTestimonies,
-  followGroupPlan,
-  leaveGroup,
-  removeMember,
   todayLocalISO,
+  withPrayedNow,
 } from '../../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../../lib/memCache.js'
 import { groupTone } from '../../lib/groupTone.js'
-import { passageSummary } from '../../lib/passageGroups.js'
 import { loadGroupReadings, saveDayRead, withPendingRead } from '../../lib/offlineReadings.js'
 import { isOnline } from '../../lib/offline.js'
-import { usePlanDayRefs } from '../../hooks/usePlanDayRefs.js'
 import { useContentIn } from '../../lib/motion.js'
 import { useGroupDetail } from '../../hooks/useGroupDetail.js'
 import { useResumePlace, useResumeScroll } from '../../hooks/useResumePlace.js'
@@ -30,28 +25,24 @@ import PrayerSheet from '../PrayerSheet.jsx'
 import GroupHeader from './GroupHeader.jsx'
 import GroupInviteCard from './GroupInviteCard.jsx'
 import GroupInviteSheet from './GroupInviteSheet.jsx'
-import GroupPeople from './GroupPeople.jsx'
 import GroupPlanPicker from './GroupPlanPicker.jsx'
 import GroupPrayers from './GroupPrayers.jsx'
-import GroupThanks from './GroupThanks.jsx'
 import GroupToday from './GroupToday.jsx'
 import PartialLoadNotice from './PartialLoadNotice.jsx'
-import PersonSheet from './PersonSheet.jsx'
 import { useShareReading } from './useShareReading.jsx'
 
 // Sin señal: la lectura del grupo que quedó guardada en el teléfono.
 const savedReading = async (userId, groupId) => (await loadGroupReadings(userId)).find((r) => r.groupId === Number(groupId)) ?? null
 
-// La sala: todo el grupo en una página. Qué leemos hoy, por quién oramos, qué agradecemos y
-// quiénes somos. Solo los datos del grupo (nombre, plan, código) están aparte, en
-// /administrar, para quien lidera.
+// La sala responde lo que alguien viene a hacer hoy con su grupo: leer juntos y orar juntos.
+// Hay una sola acción fuerte por vez: primero marcar la lectura; ya leída, orar. Lo que se
+// toca una vez (personas, invitar, mostrarla en Hoy, plan, salir) vive en /ajustes.
 //
-// `only`: es el único grupo y se ve en la misma pestaña Grupos: sin nada a lo que volver, y
-// con «Sumar otro grupo» al final (`onAddGroup`). `onLeft`: al salir, la pestaña se rearma.
-export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
+// `only`: es el único grupo y se ve en la misma pestaña Grupos: sin nada a lo que volver.
+export default function GroupRoom({ id, only = false }) {
   const { state } = useLocation()
   const { user, profile } = useAuth()
-  const { t, locale } = usePreferences()
+  const { t } = usePreferences()
   const navigate = useNavigate()
   const online = useOnlineStatus()
   const iShare = !!profile?.share_reading
@@ -66,22 +57,17 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
   const [cached] = useState(() => readCache(roomKey))
   const [others, setOthers] = useState(cached?.others ?? 0) // cuántas otras personas leyeron lo de hoy
   const [day, setDay] = useState(cached?.day ?? null) // la lectura de hoy del grupo
-  const [prayers, setPrayers] = useState(cached?.prayers ?? null) // null = cargando
+  const [prayers, setPrayers] = useState(() => (cached?.prayers ? withPrayedNow(cached.prayers) : null)) // null = cargando
   const [testimonies, setTestimonies] = useState(cached?.testimonies ?? [])
   const [failed, setFailed] = useState({ day: false, other: false })
   const [settled, setSettled] = useState(!!cached) // llegó todo lo del grupo
 
-  const [following, setFollowing] = useState(!!me?.follow_plan)
   const [readingError, setReadingError] = useState(null)
   const [justRead, setJustRead] = useState(false) // recién marcado: el ✓ se dibuja
   const savingRead = useRef(false)
   const [prayerSheetOpen, setPrayerSheetOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
-  const [person, setPerson] = useState(null) // a quién se está acompañando (solo quien lidera)
-  const [confirm, setConfirm] = useState(null) // { member } para quitar, {} para salir
-  const [confirmBusy, setConfirmBusy] = useState(false)
-  const [confirmError, setConfirmError] = useState(null)
   const [newPrayerId, setNewPrayerId] = useState(null) // el pedido recién compartido entra con un fade
   // Volver de un pedido al mismo lugar, con «ver el resto» como estaba.
   const [resume, rememberPlace] = useResumePlace(`grupo.${id}`)
@@ -96,10 +82,10 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
   const prayersRun = useRef(0)
   const fetchPrayers = useCallback(async (gid) => {
     const run = ++prayersRun.current
-    const list = await getGroupActivePrayers(gid)
+    const list = await getGroupActivePrayers(gid, userId)
     if (run === prayersRun.current) setPrayers(list)
     return list
-  }, [])
+  }, [userId])
   // La clave con la que ya se cargó todo: recién ahí lo que cambia acá va a la caché.
   const loadedKey = useRef(cached ? roomKey : null)
   // Depende de los valores y no del objeto: revalidar el grupo no repite todo.
@@ -165,14 +151,6 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
     if (online && savedName && !data) reload()
   }, [online, savedName, data, reload])
 
-  // Lo que espera mañana, para decirlo al marcar.
-  const nextDay = day && !day.finished && day.day < day.totalDays ? day.day + 1 : null
-  const tomorrowRefs = usePlanDayRefs(userId, planId, nextDay, `group${id}`)
-
-  useEffect(() => {
-    if (me) setFollowing(!!me.follow_plan)
-  }, [me])
-
   // Lo que cambia acá también queda en la caché, para no verlo volver atrás un instante
   // al regresar de un pedido.
   useEffect(() => {
@@ -196,7 +174,7 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
     }
   }
 
-  // «¿Compartís que leíste?» se abre desde la lectura o desde una persona, nunca sola.
+  // «¿Compartís que leíste?» se abre al tocarlo, después de marcar; nunca sola.
   const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadReading })
 
   // Optimista PERO honesto (canon): si el guardado falla, se revierte y se avisa.
@@ -226,10 +204,8 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
         <div className="mt-6">
           <GroupToday
             day={day}
-            inToday={null}
             alone
             justRead={justRead}
-            tomorrow={null}
             saveError={readingError}
             onToggleRead={toggleRead}
             planLinkState={{ from: { to: `/grupos/${id}`, label: savedName } }}
@@ -261,49 +237,17 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
   // Las pantallas hijas vuelven acá, y acá se conserva por dónde llegaste.
   const backHere = { to: only ? '/grupos' : `/grupos/${id}`, label: group.name, back: state?.from }
 
-  // Ver la lectura del grupo también en Hoy: no toca tu plan, tu racha ni tu progreso.
-  // Reversible y de un toque: no pide confirmación.
-  async function follow(next) {
-    setFollowing(next)
-    setReadingError(null)
-    try {
-      await followGroupPlan(group.id, next)
-      reload()
-    } catch {
-      setFollowing(!next)
-      setReadingError(t('groupDetail.followError'))
-    }
-  }
+  const reading = day && !day.finished
+  // Lo que pide la página ahora mismo: leer, elegir un plan (quien lidera) u orar.
+  const readingFirst = failed.day || (reading ? !day.read : isOwner && (!group.plan_id || !!day?.finished))
 
   const pray = () =>
     navigate('/orar', { state: { from: backHere.to, back: state?.from, scope: { kind: 'group', id: group.id } } })
-
-  async function runConfirm() {
-    setConfirmBusy(true)
-    setConfirmError(null)
-    try {
-      if (confirm.member) {
-        await removeMember(group.id, confirm.member.user_id)
-        await reload()
-        setConfirm(null)
-      } else {
-        await leaveGroup(group.id, userId)
-        if (onLeft) onLeft()
-        else navigate('/grupos', { replace: true })
-        return
-      }
-    } catch {
-      // El diálogo queda abierto con el error, para reintentar.
-      setConfirmError(t('common.saveError'))
-    }
-    setConfirmBusy(false)
-  }
 
   return (
     <div className={`${groupTone(id)} ${contentIn}`}>
       <GroupHeader
         group={group}
-        isOwner={isOwner}
         members={members}
         only={root}
         linkState={{ from: backHere }}
@@ -317,10 +261,10 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
         />
       )}
 
-      {/* En escritorio, la lectura a la izquierda y las personas a la derecha. */}
-      <div className="mt-6 space-y-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:space-y-0">
+      {/* En escritorio, la lectura a la izquierda y la oración a la derecha. */}
+      <div className="mt-5 space-y-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:space-y-0">
         <div className="space-y-9">
-          {alone && <GroupInviteCard onInvite={() => setInviteOpen(true)} />}
+          {alone && <GroupInviteCard primary={!reading} onInvite={() => setInviteOpen(true)} />}
           <GroupToday
             day={day}
             hasPlan={!!group.plan_id}
@@ -328,68 +272,41 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
             onRetry={loadRoom}
             isOwner={isOwner}
             ownerName={members.find((m) => m.role === 'owner')?.display_name}
-            inToday={amOnGroupPlan ? null : following}
             sharesDay={samePlan && !amOnGroupPlan}
             others={others}
             justRead={justRead}
-            tomorrow={tomorrowRefs ? passageSummary(tomorrowRefs, locale) : null}
             iShare={iShare}
             alone={alone}
             saveError={readingError}
             onToggleRead={toggleRead}
-            onFollow={follow}
             onAskShare={askShare}
             onPickPlan={() => setPlanOpen(true)}
             planLinkState={{
               from: backHere,
               // Para que hacerlo tu plan principal arranque en el día del grupo.
               ...(day && !day.finished && !samePlan
-                ? { group: { id: group.id, day: day.day, following } }
+                ? { group: { id: group.id, day: day.day, following: !!me?.follow_plan } }
                 : null),
             }}
           />
         </div>
 
-        <div className="space-y-9">
-          {prayers && (
-            <GroupPrayers
-              prayers={prayers}
-              backHere={backHere}
-              onAddPrayer={() => setPrayerSheetOpen(true)}
-              onPray={pray}
-              newPrayerId={newPrayerId}
-              defaultExpanded={!!resume?.expanded}
-              onLeave={(expanded) => rememberPlace({ expanded })}
-              online={online}
-            />
-          )}
-          <GroupThanks items={testimonies} backHere={backHere} onLeave={() => rememberPlace({ expanded: false })} />
-          {/* En un grupo de una sola persona ya está arriba la tarjeta para invitar. */}
-          {!alone && (
-            <GroupPeople
-              members={members}
-              me={userId}
-              isOwner={isOwner}
-              onPerson={setPerson}
-              onInvite={() => setInviteOpen(true)}
-            />
-          )}
-          {/* Quien lidera no «sale»: si el grupo ya no hace falta, lo elimina en Administrar. */}
-          {(!isOwner || onAddGroup) && (
-            <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-hairline pt-3">
-              {onAddGroup && (
-                <button type="button" onClick={onAddGroup} className="min-h-11 text-body font-semibold text-accent-ink">
-                  {t('groupDetail.addAnother')}
-                </button>
-              )}
-              {!isOwner && (
-                <button type="button" onClick={() => setConfirm({})} className="min-h-11 text-body font-semibold text-danger">
-                  {t('groupDetail.leaveGroup')}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        {/* A solas no hay con quién orar todavía: primero, invitar. */}
+        {prayers && (!alone || prayers.length + testimonies.length > 0) && (
+          <GroupPrayers
+            prayers={prayers}
+            answered={testimonies}
+            people={members.length}
+            primary={!readingFirst && !alone}
+            backHere={backHere}
+            onAddPrayer={() => setPrayerSheetOpen(true)}
+            onPray={pray}
+            newPrayerId={newPrayerId}
+            defaultExpanded={!!resume?.expanded}
+            onLeave={(expanded) => rememberPlace({ expanded })}
+            online={online}
+          />
+        )}
       </div>
 
       {prayerSheetOpen && (
@@ -411,40 +328,6 @@ export default function GroupRoom({ id, only = false, onAddGroup, onLeft }) {
       {inviteOpen && <GroupInviteSheet group={group} onClose={() => setInviteOpen(false)} />}
       {planOpen && <GroupPlanPicker group={group} onSaved={reload} onClose={() => setPlanOpen(false)} />}
       {shareSheet}
-      {person && (
-        <PersonSheet
-          group={group}
-          person={person}
-          onShare={() => {
-            setPerson(null)
-            askShare()
-          }}
-          onKick={() => {
-            setPerson(null)
-            setConfirm({ member: person })
-          }}
-          onClose={() => setPerson(null)}
-        />
-      )}
-      {confirm && (
-        <ConfirmDialog
-          title={
-            confirm.member
-              ? t('groupDetail.kickTitle', { name: confirm.member.display_name ?? t('groupDetail.thisPerson') })
-              : t('groupDetail.leaveTitle', { name: group.name })
-          }
-          message={t(confirm.member ? 'groupDetail.kickMsg' : 'groupDetail.leaveMsg')}
-          confirmLabel={t(confirm.member ? 'groupDetail.kick' : 'groupDetail.leave')}
-          danger
-          busy={confirmBusy}
-          error={confirmError}
-          onConfirm={runConfirm}
-          onCancel={() => {
-            setConfirm(null)
-            setConfirmError(null)
-          }}
-        />
-      )}
     </div>
   )
 }

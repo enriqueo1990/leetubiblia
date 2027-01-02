@@ -22,7 +22,7 @@ const OrarAhora = lazy(() => import('./screens/OrarAhora.jsx'))
 const PrayerDetail = lazy(() => import('./screens/PrayerDetail.jsx'))
 const Grupos = lazy(importGrupos)
 const GroupDetail = lazy(importGroupDetail)
-const GroupManage = lazy(() => import('./screens/GroupManage.jsx'))
+const GroupSettings = lazy(() => import('./screens/GroupSettings.jsx'))
 const PlanReading = lazy(importPlanReading)
 const Join = lazy(() => import('./screens/Join.jsx'))
 const Ajustes = lazy(() => import('./screens/Ajustes.jsx'))
@@ -47,9 +47,9 @@ function ToPlans() {
   return <Navigate to={`/lecturas${search}#elegir`} state={state} replace />
 }
 
-function ToGroup() {
+function ToGroup({ page = '' }) {
   const { id } = useParams()
-  return <Navigate to={`/grupos/${id}`} replace />
+  return <Navigate to={`/grupos/${id}${page}`} replace />
 }
 
 // Gate decide onboarding vs app. Una vez dentro, las rutas con tab bar/sidebar.
@@ -82,8 +82,10 @@ export default function App() {
               <Route path="oracion/:id" element={<PrayerDetail />} />
               <Route path="grupos" element={<Grupos />} />
               <Route path="grupos/:id" element={<GroupDetail />} />
-              <Route path="grupos/:id/administrar" element={<GroupManage />} />
+              <Route path="grupos/:id/ajustes" element={<GroupSettings />} />
               {/* Personas, agradecimientos y lectura del grupo: todo en su sala (2027-01-01). */}
+              <Route path="grupos/:id/administrar" element={<ToGroup page="/ajustes" />} />
+              <Route path="grupos/:id/personas" element={<ToGroup page="/ajustes" />} />
               <Route path="grupos/:id/*" element={<ToGroup />} />
               <Route path="join" element={<Join />} />
               <Route path="ajustes" element={<Ajustes />} />

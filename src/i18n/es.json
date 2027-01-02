@@ -567,12 +567,12 @@
   "materialsToday.articleOf": "Artículo {n} de {total}",
   "materialsToday.itemOf": "Lectura {n} de {total}",
   "groupDetail.loadError": "No se pudo cargar el grupo.",
-  "groupDetail.manage": "Administrar",
-  "groupDetail.weRead": "Leemos hoy",
+  "groupDetail.manage": "Ajustes del grupo",
+  "groupDetail.weRead": "Leemos juntos",
   "groupDetail.readWithGroup": "Leer con el grupo",
-  "groupDetail.wePray": "Oramos por",
-  "groupDetail.addPrayer": "Sumar un pedido",
-  "groupDetail.seeAllPrayers": "Ver los {count} pedidos",
+  "groupDetail.wePray": "Oramos juntos",
+  "groupDetail.addPrayer": "Pedir oración",
+  "groupDetail.seeAllPrayers": "Ver todos los pedidos",
   "groupDetail.inviteSomeone": "Invitar a alguien",
   "groupDetail.rowName": "Nombre",
   "groupDetail.rowMeeting": "Reunión",
@@ -608,11 +608,12 @@
   "groupDetail.clearPlanTitle": "¿Quitar el plan del grupo?",
   "groupDetail.clearPlanMsg": "El grupo deja de tener un plan común. El plan activo de cada persona no se toca.",
   "groupDetail.clearPlanConfirm": "Quitar",
-  "groupDetail.noPrayers": "Todavía no hay pedidos. ¿Por qué pueden orar por vos?",
-  "groupDetail.shareFirst": "Compartir un pedido",
+  "groupDetail.noPrayers": {
+    "one": "¿Por qué podemos orar? Solo lo ve este grupo.",
+    "other": "¿Por qué pueden orar por vos? Solo lo ven las {count} personas del grupo."
+  },
   "groupDetail.yourPrayer": "Tu pedido",
   "groupDetail.partialLoadError": "Parte de la información del grupo no pudo actualizarse. Lo que ves puede estar incompleto.",
-  "groupDetail.testimonies": "Para agradecer",
   "groupDetail.adminShort": "Lidera el grupo",
   "groupDetail.thisPerson": "esta persona",
   "groupDetail.leaveGroup": "Salir del grupo",
@@ -621,7 +622,6 @@
   "groupDetail.deleteGroupConfirm": "Se elimina para todas las personas del grupo, junto con los pedidos de oración que se compartieron en él. No se puede deshacer.",
   "groupDetail.inviteDesc": "Con el enlace entra directo. Si no le abre, puede escribir el código.",
   "groupDetail.copyCode": "Copiar código",
-  "groupDetail.regenCode": "Cambiar código",
   "groupDetail.srCodeCopied": "Código copiado",
   "groupDetail.srInviteCopied": "Enlace copiado",
   "groupDetail.leaveTitle": "¿Salir de {name}?",
@@ -889,7 +889,6 @@
   "grupos.emptyTitle": "Leer en compañía es más fácil",
   "grupos.readingToday": "Hoy leen {passage}.",
   "grupos.youRead": "Hoy leíste {passage}.",
-  "groupDetail.meets": "Se juntan {phrase}",
   "groupDetail.planDay": "{plan}, día {day} de {total}",
   "groupDetail.othersRead": {
     "one": "Alguien del grupo ya leyó.",
@@ -899,7 +898,6 @@
     "one": "Vos y alguien más del grupo.",
     "other": "Vos y {count} personas más del grupo."
   },
-  "groupDetail.whatTogether": "¿Qué leen juntos?",
   "groupDetail.whatTogetherText": "Elegí un plan y la lectura de cada día aparece acá para todo el grupo.",
   "groupDetail.pickPlan": "Elegir un plan",
   "groupDetail.noPlanMember": "Todavía no hay un plan. Cuando quien lidera elija uno, aparece acá.",
@@ -920,9 +918,6 @@
     "one": "{count} persona",
     "other": "{count} personas"
   },
-  "groupDetail.prayingStatus": "Orando",
-  "groupDetail.nPraying": "{count} orando",
-  "groupDetail.nobodyYet": "nadie todavía",
   "oracion.newShort": "Pedido",
   "oracion.seenBy": "Lo ve {group}",
   "oracion.byInGroup": "{name}, {group}",
@@ -1124,8 +1119,8 @@
   "grupos.what.private": "Solo entra quien tiene el código.",
   "groupDetail.addAnother": "Sumar otro grupo",
   "groupDetail.inToday": "Mostrarla en Hoy",
-  "groupDetail.inTodayOn": "Cada día la encontrás también en tu pantalla Hoy.",
-  "groupDetail.inTodayOff": "Por ahora la ves solo acá, en el grupo.",
+  "groupDetail.inTodayOn": "La encontrás cada día sin entrar al grupo.",
+  "groupDetail.inTodayOff": "Por ahora la ves solo en el grupo.",
   "groupDetail.kickFromGroup": "Quitar del grupo",
   "groupDetail.seeAllPeople": "Ver a las {count} personas",
   "groupDetail.whoWeAre": "Quiénes somos",
@@ -1136,5 +1131,13 @@
   "prayerDetail.iPrayed": "Oré por esto",
   "prayerDetail.prayedToday": "Hoy oraste por esto",
   "groupDetail.youLead": "Vos, liderás el grupo",
-  "connection.offline.group": "Podés leer y marcar igual: se guarda en este teléfono y se sube solo. Para lo demás, volvé a conectarte."
+  "connection.offline.group": "Podés leer y marcar igual: se guarda en este teléfono y se sube solo. Para lo demás, volvé a conectarte.",
+  "groupDetail.prayingBy": {
+    "one": "{name}. Ora una persona.",
+    "other": "{name}. Oran {count} personas."
+  },
+  "groupDetail.answeredBy": "{name}. Hubo respuesta.",
+  "groupDetail.prayedForAll": "Hoy oraste por cada pedido",
+  "groupDetail.theGroup": "El grupo",
+  "groupDetail.groupReading": "Lectura del grupo"
 }

@@ -197,8 +197,8 @@ export function SalaGrupoDemo({ width }) {
       width={width}
       tab={2}
       time="20:30"
-      caption="La sala del grupo: qué leemos hoy y por quién oramos."
-      alt="Sala del grupo de los martes, de cinco personas que se juntan cada semana: la lectura de hoy, Proverbios 3, con «Vos y 4 más leyeron hoy», y dos pedidos de oración compartidos."
+      caption="La sala del grupo: leemos juntos y oramos juntos."
+      alt="Sala del grupo de los martes, de cinco personas: la lectura de hoy, Proverbios 3, con «Vos y 4 más leyeron hoy», y dos pedidos de oración compartidos."
     >
       <div className="in-sc-body in-fade">
         <div className="in-sc-back">
@@ -215,10 +215,10 @@ export function SalaGrupoDemo({ width }) {
             <GearIcon />
           </span>
         </div>
-        <p className="in-sc-meta2">5 personas · cada semana ›</p>
+        <p className="in-sc-meta2">5 personas ›</p>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Leemos hoy</p>
+          <p className="in-sc-sl">Leemos juntos</p>
         </div>
         <div className="in-sc-c in-sc-pad">
           <p className="in-sc-ps">Proverbios en 31 días · Día 3 ›</p>
@@ -235,7 +235,7 @@ export function SalaGrupoDemo({ width }) {
         </div>
 
         <div className="in-sc-sec">
-          <p className="in-sc-sl">Oramos por</p>
+          <p className="in-sc-sl">Oramos juntos</p>
           <span className="in-sc-act">
             <IconPlus />
             Pedido
@@ -243,7 +243,7 @@ export function SalaGrupoDemo({ width }) {
         </div>
         <div className="in-sc-c">
           {[
-            ['Sabiduría para una decisión importante', 'Mateo · 2 personas orando'],
+            ['Sabiduría para una decisión importante', 'Mateo. Oran 2 personas.'],
             ['Salud de mi mamá', 'Sofía'],
           ].map(([title, meta]) => (
             <div key={title} className="in-sc-pr">
@@ -251,7 +251,6 @@ export function SalaGrupoDemo({ width }) {
                 <b>{title}</b>
                 <small>{meta}</small>
               </span>
-              <span className="in-sc-pill">Orar</span>
             </div>
           ))}
         </div>
@@ -266,7 +265,7 @@ const PEOPLE = [
   ['Tomás', 'En el grupo desde noviembre'],
 ]
 
-// Lo que ve solo quien lidera al tocar un nombre, en la sala del grupo.
+// Lo que ve solo quien lidera al tocar un nombre, en los ajustes del grupo.
 export function PulsoLiderDemo({ width }) {
   return (
     <DemoFrame

@@ -535,7 +535,7 @@ export async function joinGroupByCode(code) {
 }
 
 // Estar en un grupo es leer con el grupo: entrar (o crearlo) suma su lectura a Hoy, también
-// la que se elija más adelante. El plan propio no se toca y se apaga desde la sala. Si solo
+// la que se elija más adelante. El plan propio no se toca y se apaga en los ajustes del grupo. Si solo
 // falla sumarse a la lectura, la entrada vale igual.
 const readAlong = (g) => (g ? followGroupPlan(g.id, true).catch(() => {}) : null)
 export async function joinGroupAndRead(code) {
@@ -909,20 +909,22 @@ export async function addIntercession(prayerId, userId) {
 
 // Cuándo oré por última vez por cada pedido (migración 0052): Map id → fecha. Sin la
 // tabla, vacío: la ronda queda en el orden de antes.
+// Lo de esta sesión va encima: una copia guardada de antes de orar no lo sabe.
+const prayedNow = new Map()
 async function getLastPrayed(userId) {
   const { data } = await supabase.from('prayer_prayed').select('prayer_id, last_prayed_at').eq('user_id', userId)
   return new Map((data ?? []).map((r) => [r.prayer_id, r.last_prayed_at]))
 }
+export const withPrayedNow = (list) => list.map((p) => (prayedNow.has(p.id) ? { ...p, last_prayed_at: prayedNow.get(p.id) } : p))
 
 // «Amén»: hoy oré por este pedido.
 export async function recordPrayed(userId, prayerId) {
+  const at = new Date().toISOString()
   const { error } = await supabase
     .from('prayer_prayed')
-    .upsert(
-      { user_id: userId, prayer_id: prayerId, last_prayed_at: new Date().toISOString() },
-      { onConflict: 'user_id,prayer_id' }
-    )
+    .upsert({ user_id: userId, prayer_id: prayerId, last_prayed_at: at }, { onConflict: 'user_id,prayer_id' })
   if (error && error.code !== 'PGRST205' && error.code !== '42P01') throw dbError(error)
+  prayedNow.set(prayerId, at)
   dropCache('deck:')
 }
 
@@ -1309,15 +1311,18 @@ export async function getGroupLastRead(groupId) {
 // Pedidos activos compartidos de UN grupo (la "sala", visible a todos los
 // miembros; la RLS permite ver los shared del grupo). Incluye los propios. Con
 // nombre del autor e intercessor_count (batch, no N+1).
-export async function getGroupActivePrayers(groupId, { limit = 200 } = {}) {
-  const { data, error } = await supabase
-    .from('prayer_requests')
-    .select('*, group:groups(name)')
-    .eq('shared_group_id', groupId)
-    .eq('visibility', 'shared')
-    .eq('status', 'active')
-    .order('created_at', { ascending: false })
-    .limit(limit)
+export async function getGroupActivePrayers(groupId, userId, { limit = 200 } = {}) {
+  const [{ data, error }, prayed] = await Promise.all([
+    supabase
+      .from('prayer_requests')
+      .select('*, group:groups(name)')
+      .eq('shared_group_id', groupId)
+      .eq('visibility', 'shared')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    getLastPrayed(userId),
+  ])
   if (error) throw dbError(error)
 
   if (!data.length) return []
@@ -1340,6 +1345,8 @@ export async function getGroupActivePrayers(groupId, { limit = 200 } = {}) {
   return data.map((p) => ({
     ...p,
     author_name: names[p.user_id] || null,
+    author_avatar: avatarOf(p.user_id),
+    last_prayed_at: prayed.get(p.id) ?? null,
     intercessors: interByPrayer[p.id] || [],
     intercessor_count: (interByPrayer[p.id] || []).length,
   }))

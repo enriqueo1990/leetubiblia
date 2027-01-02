@@ -162,7 +162,8 @@ export default function Lideres() {
           [
             'Invitá a tu gente',
             <>
-              Tocá <b>«Invitar a alguien»</b> y mandá el link al chat del grupo.
+              Tocá <b>«Mandar el enlace»</b> y compartilo en el chat del grupo. Después, para sumar a
+              más gente, está en el engranaje.
             </>,
           ],
         ]}

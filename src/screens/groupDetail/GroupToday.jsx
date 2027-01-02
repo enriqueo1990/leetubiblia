@@ -6,11 +6,31 @@ import { passageSummary } from '../../lib/passageGroups.js'
 import InlineError from '../../components/InlineError.jsx'
 import PassageList from '../../components/PassageList.jsx'
 import RetryError from '../../components/RetryError.jsx'
-import Switch from '../../components/Switch.jsx'
 
-// LEEMOS HOY — el pasaje del grupo y marcarlo, sin salir de la sala; debajo, si aparece
-// también en Hoy. Cuántas personas leyeron, nunca quiénes: en un grupo chico, nombrar a
-// quien leyó señala a quien falta.
+const MAX_MARKS = 3
+
+// Las marcas de hoy: la propia, llena, y las de otras personas del grupo, sin nombre. Nunca
+// se dice quiénes: en un grupo chico, nombrar a quien leyó señala a quien falta.
+function Marks({ others, mine = false, draw = false }) {
+  const count = Math.min(others + (mine ? 1 : 0), MAX_MARKS)
+  return (
+    <span className="flex shrink-0" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          style={{ zIndex: count - i }}
+          className={`relative flex h-8 w-8 items-center justify-center rounded-full ${i ? '-ml-2.5' : ''} ${
+            i < count - 1 || i ? 'ring-2 ring-[var(--bg-app)]' : ''
+          } ${mine && i === 0 ? 'bg-accent-action text-on-accent' : 'bg-accent-tint text-accent-ink'}`}
+        >
+          <CheckIcon size={mine && i === 0 ? 19 : 16} strokeWidth={2.6} draw={draw && i === 0} />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+// LEEMOS JUNTOS — el pasaje de hoy del grupo, cuántas personas ya leyeron y marcarlo.
 //
 // `day`: lo que devuelve getGroupReadingDay; null si el grupo no tiene lectura.
 export default function GroupToday({
@@ -20,22 +40,19 @@ export default function GroupToday({
   onRetry,
   isOwner,
   ownerName, // quién puede elegir el plan, para decirlo cuando no hay
-  inToday, // ¿aparece también en Hoy? null: es mi plan, ya es la lectura de Hoy
   sharesDay, // marcar acá también marca un día de mi plan, en otra fecha
   others, // cuántas OTRAS personas leyeron hoy
   justRead,
-  tomorrow,
   iShare,
   alone,
   saveError,
   onToggleRead,
-  onFollow,
   onAskShare,
   onPickPlan,
   planLinkState,
 }) {
   const { t, locale, bibleProvider } = usePreferences()
-  const heading = <h2 className="day-title">{t('groupDetail.weRead')}</h2>
+  const heading = <h2 className="day-title flex min-h-11 items-center">{t('groupDetail.weRead')}</h2>
 
   if (failed && !day) {
     return (
@@ -48,23 +65,22 @@ export default function GroupToday({
 
   if (!day) {
     if (hasPlan) return null // empieza otro día
-    if (!isOwner) {
-      return (
-        <section>
-          {heading}
-          <p className="mt-1 text-row leading-snug text-ink-soft">
-            {ownerName ? t('groupDetail.noPlanMemberName', { name: ownerName }) : t('groupDetail.noPlanMember')}
-          </p>
-        </section>
-      )
-    }
     return (
       <section>
-        <h2 className="day-title">{t('groupDetail.whatTogether')}</h2>
-        <p className="mt-1 text-row leading-snug text-ink-soft">{t('groupDetail.whatTogetherText')}</p>
-        <button type="button" onClick={onPickPlan} className="btn btn-primary btn-start mt-4">
-          {t('groupDetail.pickPlan')}
-        </button>
+        {heading}
+        <p className="text-row leading-snug text-ink-soft">
+          {isOwner
+            ? t('groupDetail.whatTogetherText')
+            : ownerName
+              ? t('groupDetail.noPlanMemberName', { name: ownerName })
+              : t('groupDetail.noPlanMember')}
+        </p>
+        {isOwner && (
+          // A solas, lo primero es invitar: ese botón es el fuerte.
+          <button type="button" onClick={onPickPlan} className={`btn btn-start mt-4 ${alone ? 'btn-tint' : 'btn-primary'}`}>
+            {t('groupDetail.pickPlan')}
+          </button>
+        )}
       </section>
     )
   }
@@ -75,7 +91,7 @@ export default function GroupToday({
     return (
       <section>
         {heading}
-        <p className="mt-1 text-row font-semibold text-ink">{name}</p>
+        <p className="text-row font-semibold text-ink">{name}</p>
         <p className="mt-0.5 text-callout leading-snug text-ink-soft">
           {t('groupDetail.planFinished')}
           {!isOwner && ` ${t('groupDetail.nextPlanSoon')}`}
@@ -89,43 +105,32 @@ export default function GroupToday({
     )
   }
 
-  const todaySwitch = inToday !== null && (
-    <div className="mt-4 flex items-center justify-between gap-4 border-t border-hairline pt-3">
-      <span className="min-w-0">
-        <span className="block text-row font-semibold leading-snug text-ink">{t('groupDetail.inToday')}</span>
-        <span className="mt-0.5 block text-body leading-snug text-ink-soft">{t(inToday ? 'groupDetail.inTodayOn' : 'groupDetail.inTodayOff')}</span>
-      </span>
-      <Switch on={inToday} onChange={onFollow} label={t('groupDetail.inToday')} />
-    </div>
-  )
+  const together = iShare && others > 0
 
   if (day.read) {
     return (
       <section className={justRead ? 'check-draw-now' : ''}>
-        <div className="flex items-start gap-3" role="status">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent" aria-hidden="true">
-            <CheckIcon size={19} strokeWidth={2.6} draw={justRead} />
-          </span>
-          <h2 className="pt-0.5 text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">
-            {t('hoy.close.today')} {passageSummary(day.refs, locale)}
-          </h2>
-        </div>
-        {iShare && others > 0 && (
-          <p className="mt-2 text-row text-ink">{t('groupDetail.withOthers', { count: others })}</p>
-        )}
-        {!iShare && !alone && (
-          <button type="button" onClick={onAskShare} className="flex min-h-11 items-center text-left text-body font-semibold text-accent-ink">
-            {t('groupDetail.shareIRead')}
-          </button>
-        )}
-        <div className="mt-1 flex items-center justify-between gap-4">
-          <p className="text-row text-ink-soft">{tomorrow && t('hoy.close.tomorrow', { passage: tomorrow })}</p>
-          <button type="button" onClick={onToggleRead} className="min-h-11 shrink-0 text-body font-semibold text-accent-ink">
+        <div className="flex items-center justify-between gap-4">
+          {heading}
+          <button type="button" onClick={onToggleRead} className="min-h-11 text-body font-semibold text-accent-ink">
             {t('common.undo')}
           </button>
         </div>
+        <div className="mt-1 flex items-start gap-3" role="status">
+          <Marks mine others={together ? others : 0} draw={justRead} />
+          <div className="min-w-0 pt-0.5">
+            <p className="text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">
+              {t('hoy.close.today')} {passageSummary(day.refs, locale)}
+            </p>
+            {together && <p className="mt-1 text-row leading-snug text-ink-soft">{t('groupDetail.withOthers', { count: others })}</p>}
+          </div>
+        </div>
+        {!iShare && !alone && (
+          <button type="button" onClick={onAskShare} className="mt-1 flex min-h-11 items-center text-left text-body font-semibold text-accent-ink">
+            {t('groupDetail.shareIRead')}
+          </button>
+        )}
         <InlineError message={saveError} className="mt-2" />
-        {todaySwitch}
       </section>
     )
   }
@@ -143,20 +148,24 @@ export default function GroupToday({
         <RowChevron />
       </Link>
       {/* Solo lo positivo: si nadie más leyó, no se dice nada. */}
-      {iShare && others > 0 && <p className="text-row text-ink">{t('groupDetail.othersRead', { count: others })}</p>}
+      {together && (
+        <div className="mt-1 flex items-center gap-3">
+          <Marks others={others} />
+          <p className="min-w-0 text-row leading-snug text-ink">{t('groupDetail.othersRead', { count: others })}</p>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => {
           navigator.vibrate?.(12)
           onToggleRead()
         }}
-        className="btn btn-primary btn-start mt-3"
+        className="btn btn-primary btn-start mt-4"
       >
         {t('hoy.markRead')}
       </button>
       {sharesDay && <p className="mt-2 text-body leading-snug text-ink-soft">{t('groupReading.samePlanNote')}</p>}
       <InlineError message={saveError} className="mt-2" />
-      {todaySwitch}
     </section>
   )
 }

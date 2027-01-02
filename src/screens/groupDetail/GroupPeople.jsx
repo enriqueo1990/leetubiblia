@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import RoomRow from '../../components/RoomRow.jsx'
+import SectionLabel from '../../components/SectionLabel.jsx'
 import UserAvatar from '../../components/UserAvatar.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
 
@@ -15,7 +16,7 @@ export default function GroupPeople({ members, me, isOwner, onPerson, onInvite }
 
   return (
     <section>
-      <h2 className="day-title">{t('groupDetail.whoWeAre')}</h2>
+      <SectionLabel className="mb-0">{t('groupDetail.whoWeAre')}</SectionLabel>
       <ul className="divide-y divide-hairline border-b border-hairline">
         {(short ? members.slice(0, LIMIT) : members).map((m, i) => {
           const name = m.display_name ?? t('common.someone')

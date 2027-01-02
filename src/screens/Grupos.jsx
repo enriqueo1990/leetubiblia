@@ -138,7 +138,7 @@ export default function Grupos() {
   if (groups?.length === 1) {
     return (
       <>
-        <GroupRoom key={groups[0].id} id={String(groups[0].id)} only onAddGroup={() => setAdding('menu')} onLeft={restart} />
+        <GroupRoom key={groups[0].id} id={String(groups[0].id)} only />
         {addGroup}
       </>
     )

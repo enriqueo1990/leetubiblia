@@ -107,7 +107,7 @@ const GRUPOS = [
   { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
   { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo y la lectura aparece también en tu Hoy, sin soltar tu propio plan. Si preferís verla solo en el grupo, la apagás ahí. Así leen lo mismo, el mismo día.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
-  { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, tocá el nombre de alguien en el grupo: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
+  { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, abrí el engranaje del grupo y tocá un nombre: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
 ]
 
 const AJUSTES = [

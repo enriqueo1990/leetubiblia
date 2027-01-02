@@ -4,7 +4,7 @@ import { getGroupDetail } from '../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 
 // Los datos base de un grupo (nombre, reunión, plan, código y personas) para sus
-// tres pantallas: la sala, Personas y Administrar. Con la caché en memoria, pasar
+// dos pantallas: la sala y sus ajustes. Con la caché en memoria, pasar
 // de una a otra pinta al instante y revalida por detrás.
 //
 // `error` solo cuando no hay nada que mostrar; si falla la revalidación, `stale`.
