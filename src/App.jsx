@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Routes, Route, Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Routes, Route, Link, Navigate, useParams } from 'react-router-dom'
 import Gate from './components/Gate.jsx'
 import ProfilePrefSync from './components/ProfilePrefSync.jsx'
 import LeaderIntentRedirect from './components/LeaderIntentRedirect.jsx'
@@ -26,6 +26,7 @@ function screen(load) {
 
 const Hoy = screen(routes.importHoy)
 const Lecturas = screen(routes.importLecturas)
+const Planes = screen(routes.importPlanes)
 const Progreso = screen(routes.importProgreso)
 const PlanDetail = screen(routes.importPlanDetail)
 const Oracion = screen(routes.importOracion)
@@ -54,11 +55,6 @@ function NotFound() {
   )
 }
 
-function ToPlans() {
-  const { search, state } = useLocation()
-  return <Navigate to={`/lecturas${search}#elegir`} state={state} replace />
-}
-
 function ToGroup({ page = '' }) {
   const { id } = useParams()
   return <Navigate to={`/grupos/${id}${page}`} replace />
@@ -84,10 +80,9 @@ export default function App() {
               {/* Ruta vieja de "Ver todas": ahora vive en el hub de Lecturas. */}
               <Route path="hoy/lecturas" element={<Navigate to="/lecturas" replace />} />
               <Route path="progreso" element={<Progreso />} />
-              {/* Tu recorrido vive adentro de Progreso (2026-12-23). */}
+              {/* «Tu recorrido», adentro de Lecturas; la dirección quedó de cuando era pestaña. */}
               <Route path="recorrido" element={<Navigate to="/progreso" replace />} />
-              {/* Los planes se eligen en Lecturas (2027-01-01). */}
-              <Route path="planes" element={<ToPlans />} />
+              <Route path="planes" element={<Planes />} />
               <Route path="planes/:id" element={<PlanDetail />} />
               <Route path="planes/:id/lectura" element={<PlanReading />} />
               <Route path="oracion" element={<Oracion />} />

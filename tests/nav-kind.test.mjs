@@ -8,12 +8,16 @@ const kind = (from, to, more) => navKind({ from: typeof from === 'string' ? at(f
 test('entre pestañas se cruzan, también al tocar una desde adentro', () => {
   assert.equal(kind('/', '/oracion'), 'tab')
   assert.equal(kind('/planes/3', '/', { viaTab: true }), 'tab')
-  assert.equal(kind('/grupos', '/progreso', { pop: true }), 'tab')
+  assert.equal(kind('/grupos', '/lecturas', { pop: true }), 'tab')
+  assert.equal(kind('/', '/lecturas'), 'tab')
 })
 
 test('entrar y volver', () => {
   assert.equal(kind('/', '/planes/3'), 'push')
-  assert.equal(kind('/', '/lecturas'), 'push')
+  assert.equal(kind('/lecturas', '/progreso'), 'push')
+  assert.equal(kind('/progreso', '/lecturas'), 'pop')
+  assert.equal(kind('/planes', '/planes/3'), 'push')
+  assert.equal(kind('/planes', '/lecturas'), 'pop')
   assert.equal(kind('/lecturas', '/materiales'), 'push')
   assert.equal(kind('/materiales', '/materiales/heidelberg'), 'push')
   assert.equal(kind('/materiales/heidelberg', '/materiales'), 'pop')

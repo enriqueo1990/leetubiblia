@@ -9,7 +9,6 @@ import RoomRow from '../components/RoomRow.jsx'
 import { ROWS } from '../components/rowStyles.js'
 import Switch from '../components/Switch.jsx'
 import { useMyTime } from '../hooks/useMyTime.js'
-import { useReading } from '../hooks/useReading.js'
 import BackLink from '../components/BackLink.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -17,8 +16,6 @@ import DeveloperSection from './DeveloperSection.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import AvatarCropper from '../components/AvatarCropper.jsx'
 import ThanksCard from '../components/ThanksCard.jsx'
-import { activeMaterials } from '../lib/materials.js'
-import { planName } from '../lib/planLabels.js'
 import { avatarBlob, removeAvatarFile, uploadAvatar } from '../lib/avatar.js'
 import { saveOrRevert } from '../lib/saveWithRevert.js'
 import { BellIcon, InstallIcon, ShareIcon } from '../components/icons.jsx'
@@ -118,10 +115,6 @@ export default function Ajustes() {
   const { section } = useParams()
   const { pathname } = useLocation()
 
-  // El plan viene de useReading, igual que en Hoy: así mientras carga o sin red no se
-  // afirma «no tenés plan».
-  const reading = useReading()
-  const plan = reading.hasPlan ? reading.plan : null
   const [shared, setShared] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -447,12 +440,9 @@ export default function Ajustes() {
     }
   }
 
-  const shelf = activeMaterials(profile)
-
   // Resúmenes del índice: lo que hoy tenés elegido en cada sección.
   const themeLabel = THEMES.find((x) => x.key === themePref)?.label
   const localeLabel = locales.find((x) => x.key === locale)?.label
-  const planValue = !reading.hasPlan ? t('ajustes.elegir') : plan ? planName(t, plan) : null
   const titles = {
     lectura: t('myTime.section'),
     avisos: t('ajustes.section.avisos'),
@@ -498,12 +488,6 @@ export default function Ajustes() {
           <section className="mt-7 min-[1240px]:mt-0">
             <SectionLabel className="mb-0">{t('ajustes.section.tuLectura')}</SectionLabel>
             <div className={ROWS}>
-              <RoomRow
-                to="/lecturas"
-                state={here}
-                title={t('ajustes.idx.plan')}
-                sub={[planValue, shelf.length ? t('library.readingCount', { count: shelf.length }) : null].filter(Boolean).join(' · ')}
-              />
               <RoomRow to="/ajustes/lectura" title={titles.lectura} sub={t('ajustes.idx.manner')} />
               <RoomRow to="/ajustes/avisos" title={titles.avisos} sub={reminderOn ? t('ajustes.idx.reminderAt', { time: reminderTime }) : t('ajustes.idx.reminderOff')} />
             </div>

@@ -44,10 +44,10 @@ const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si quedaron días sin marcar, la app te lo dice sin culpa y elegís: ponerte al día o terminar el plan unos días después.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
-  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días con la Biblia, cuánto llevás del plan y tus últimas cinco semanas. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
+  { icon: <ChartIcon size={22} />, name: 'Lecturas', desc: 'Lo que estás leyendo, con cuánto llevás de cada plan. Desde ahí elegís otro plan o un libro de la Biblioteca. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de tu segundo plan, las de tus grupos y las de los libros que estás leyendo. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
-  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Progreso: tus días con la Biblia, los planes que terminaste y las oraciones con respuesta.' },
-  { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Progreso, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },
+  { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Lecturas: tus días con la Biblia, tus últimas cinco semanas y los planes que terminaste.' },
+  { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Tu recorrido, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },
 ]
 
 // Los 13 planes sembrados (supabase/migrations, reading_plans).
@@ -118,7 +118,7 @@ const AJUSTES = [
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Voy en otro día', desc: 'Si ya venías leyendo un plan, entrá a tu plan y decile en qué día vas: la app acomoda tus marcas de lectura.' },
   { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },
   { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Tus grupos ven tu nombre los días que leés, y vos ves el de quienes también lo comparten. Nunca se señala a quien no leyó. Quien lidera ve además tu última lectura, para acompañarte. Lo apagás cuando quieras.' },
-  { icon: <PencilIcon size={22} />, name: 'Descargar tus notas', desc: 'En Progreso › Tus notas, tocá «Descargar» y llevátelas en un archivo de texto.' },
+  { icon: <PencilIcon size={22} />, name: 'Descargar tus notas', desc: 'En Lecturas › Tu recorrido › Tus notas, tocá «Descargar» y llevátelas en un archivo de texto.' },
   { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aún sin internet.' },
 ]
 
@@ -191,7 +191,7 @@ export default function Ayuda() {
               pestaña: el índice adelanta el sistema de color de la página. */}
           <nav id="indice" aria-label="Contenido de la guía" className="mt-7 flex scroll-mt-6 flex-wrap gap-2">
             {[
-              ['Hoy y Progreso', '#hoy', 'bg-accent-tint text-accent-ink'],
+              ['Hoy y Lecturas', '#hoy', 'bg-accent-tint text-accent-ink'],
               ['Oración', '#oracion', 'hb-oracion'],
               ['Grupos', '#grupos', 'hb-grupos'],
               ['Ajustes', '#ajustes', 'hb-ajustes'],
@@ -215,7 +215,7 @@ export default function Ayuda() {
         <div className="lg:flex lg:items-start lg:gap-16">
           <div className="lg:flex-1">
             <TabHead
-              eyebrow="Pestañas · Hoy y Progreso"
+              eyebrow="Pestañas · Hoy y Lecturas"
               title="Tu lectura del día, sin ruido"
               intro="El corazón de la app. Cada mañana ves qué toca leer; un toque para marcarlo y tu avance se cuida solo, sin regaños."
             />
@@ -232,13 +232,13 @@ export default function Ayuda() {
           </div>
         </div>
 
-        {/* Progreso: la captura de la pestaña. */}
+        {/* Tu recorrido, dentro de Lecturas. */}
         <div className="mt-16 border-t border-hairline pt-12 lg:flex lg:items-center lg:gap-16">
           <div className="lg:flex-1">
-            <Eyebrow>Pestaña · Progreso</Eyebrow>
+            <Eyebrow>Lecturas · Tu recorrido</Eyebrow>
             <SubTitle className="mt-4">Tu constancia, sin reproches</SubTitle>
             <p className="mt-4 max-w-[520px] text-callout leading-relaxed text-ink-soft">
-              Todos tus días con la Biblia, tu semana y cuánto llevás del plan, con la fecha en que lo terminás. Cada día
+              Todos tus días con la Biblia, tu semana y los planes que terminaste. Cada día
               pintado es uno que marcaste tu lectura; los demás quedan suaves, sin avisos rojos. Ahí también está
               «Tus notas».
             </p>
@@ -246,8 +246,8 @@ export default function Ayuda() {
           <div className="mt-10 shrink-0 lg:mt-0">
             <PhoneShot
               shot="progreso"
-              caption="Progreso: tus días con la Biblia, tu semana y tu plan."
-              alt="Pantalla Progreso de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados, el plan Cronológico con 13 de 365 días y la fecha en que termina, y «Tus notas»."
+              caption="Tu recorrido: tus días con la Biblia, tu semana y tus notas."
+              alt="Pantalla Tu recorrido de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados y «Tus notas»."
             />
           </div>
         </div>

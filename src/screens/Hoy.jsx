@@ -38,6 +38,7 @@ import WelcomeBack from '../components/WelcomeBack.jsx'
 import { savedDayRefs, usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { usePrayToday } from '../hooks/usePrayToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
+import { isRecentAccount, isStartingOut } from '../lib/startingOut.js'
 import { useMyTime } from '../hooks/useMyTime.js'
 import { useLocalDay, useModalOpen } from '../hooks/useLocalDay.js'
 import { myTimeSteps, shouldInviteMyTime } from '../lib/myTime.js'
@@ -87,12 +88,6 @@ function wasInstallCardDismissed() {
   } catch {
     return false
   }
-}
-
-const FIRST_MARK_WINDOW = 14 * 24 * 60 * 60 * 1000
-function isRecentAccount(profile) {
-  const created = profile?.created_at ? Date.parse(profile.created_at) : NaN
-  return Number.isFinite(created) && Date.now() - created < FIRST_MARK_WINDOW
 }
 
 export default function Hoy() {
@@ -314,6 +309,7 @@ export default function Hoy() {
   }, [away])
 
   // Días con la Biblia en todos los planes: el mismo número que muestra Progreso.
+  const startingOut = isStartingOut(profile, Math.max(r.completedCount, r.readDates.size))
   const totalDays = r.readDates.size + useClosedDays(user?.id, shownDone || (!r.loading && r.readDates.size === 0))
 
   // Una marca que no se guardó no tuvo su momento: al reintentar, el ✓ se dibuja.
@@ -487,7 +483,7 @@ export default function Hoy() {
         name={name}
         empty={
           <EmptyState icon={<BookIcon size={34} />} title={t('hoy.empty.title')} text={t('hoy.empty.text')}>
-            <Link to="/lecturas#elegir" className="btn btn-primary inline-block px-8">
+            <Link to="/planes" state={{ from: { to: '/', label: t('nav.hoy') } }} className="btn btn-primary inline-block px-8">
               {t('hoy.empty.cta')}
             </Link>
             <Link to="/grupos" className="btn btn-secondary inline-block px-8">
@@ -992,7 +988,7 @@ export default function Hoy() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/lecturas#elegir')}
+              onClick={() => navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })}
               className="text-action text-accent-ink"
             >
               {t('hoy.chooseAnotherPlan')}
@@ -1229,6 +1225,7 @@ export default function Hoy() {
               <ClosedDay
                 key={localDay}
                 onPending={setExtrasPending}
+                offerAdd={!startingOut}
                 middle={
                   <>
                     <WeekSoFar readDates={r.readDates} total={totalDays} fresh={justMarked} />
@@ -1260,7 +1257,7 @@ export default function Hoy() {
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}
       {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
           son de una fecha). */}
-      <TodayExtras key={localDay} onPending={setExtrasPending} offerAdd={!showNewYear && !showWelcome && !r.showBehind} />
+      <TodayExtras key={localDay} onPending={setExtrasPending} offerAdd={!showNewYear && !showWelcome && !r.showBehind && !startingOut} />
 
       {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
           por vez y al final, sin cortar entre la lectura y lo tuyo. */}
@@ -1300,7 +1297,7 @@ export default function Hoy() {
             }}
             onChange={() => {
               answerNewYear()
-              navigate('/lecturas#elegir', { state: { from: { to: '/', label: t('nav.hoy') } } })
+              navigate('/planes', { state: { from: { to: '/', label: t('nav.hoy') } } })
             }}
             onAdd={() => {
               answerNewYear()

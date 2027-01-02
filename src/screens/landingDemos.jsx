@@ -68,11 +68,16 @@ const IconCheck = () => (
     <path d="M5 12.5l4.5 4.5L19 7" />
   </Svg>
 )
+const IconBooks = () => (
+  <Svg>
+    <path d="M5 4h4v16H5zM9 7h4v13H9zM13.6 7.7l3.7-1 3.3 12.2-3.8 1z" />
+  </Svg>
+)
 const TABS = [
   ['Hoy', IconBook],
+  ['Lecturas', IconBooks],
   ['Oración', IconHeart],
   ['Grupos', IconPeople],
-  ['Progreso', IconChart],
 ]
 function Tabs({ on }) {
   return (
@@ -190,7 +195,7 @@ export function SalaGrupoDemo({ width }) {
   return (
     <DemoFrame
       width={width}
-      tab={2}
+      tab={3}
       time="20:30"
       caption="La sala del grupo: leemos juntos y oramos juntos."
       alt="Sala del grupo de los martes, de cinco personas: «Hoy leíste Proverbios 3», las caras de quienes ya leyeron, vos, Mateo y Sofía, y dos pedidos de oración compartidos."
@@ -275,7 +280,7 @@ export function PulsoLiderDemo({ width }) {
   return (
     <DemoFrame
       width={width}
-      tab={2}
+      tab={3}
       time="20:31"
       caption="Solo para vos: tocás un nombre y acompañás a esa persona."
       alt="Las personas del grupo, con Mateo abierto: está desde noviembre, marcó su última lectura el lunes y se puede sumar a mis pedidos de oración."

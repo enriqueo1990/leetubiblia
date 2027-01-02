@@ -165,6 +165,21 @@ export const PencilIcon = (p) => (
   </Icon>
 )
 
+// Lecturas — tres libros en el estante, el último apoyado.
+export const BooksIcon = (p) => (
+  <Icon {...p}>
+    <path d="M5 4h4v16H5zM9 7h4v13H9z" />
+    <path d="m13.6 7.7 3.7-1 3.3 12.2-3.8 1z" />
+  </Icon>
+)
+
+// Un plan — hoja de calendario.
+export const CalendarIcon = (p) => (
+  <Icon {...p}>
+    <path d="M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4" />
+  </Icon>
+)
+
 // Progreso — tres barras ascendentes (chart de columnas).
 export const ChartIcon = (p) => (
   <Icon {...p}>

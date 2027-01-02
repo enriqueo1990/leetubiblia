@@ -156,8 +156,8 @@ export default function Biblioteca() {
                 priority
                 tilt
                 width={310}
-                caption="La Biblioteca: lo que estás leyendo y los estantes."
-                alt="Pantalla Biblioteca de la app: «Leyendo ahora», con las portadas del Catecismo de Heidelberg y del Catecismo Menor de Westminster y su avance, y debajo el estante «La iglesia antigua», con las portadas de la Didajé, los credos y las Confesiones de Agustín."
+                caption="La Biblioteca: los clásicos, en estantes."
+                alt="Pantalla Biblioteca de la app: «La iglesia antigua» y «Reforma en el continente», dos estantes de tapas de colores con la Didajé, los credos, Confesiones, Lutero, la Belga y Heidelberg."
               />
             </div>
           </div>

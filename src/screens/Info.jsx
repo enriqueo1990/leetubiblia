@@ -193,8 +193,8 @@ export default function Info() {
               <PhoneShot
                 shot="progreso"
                 width={300}
-                caption="Progreso: tus días con la Biblia, tu semana y tu plan."
-                alt="Pantalla Progreso de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados, el plan Cronológico con 13 de 365 días y la fecha en que termina, y «Tus notas»."
+                caption="Tu recorrido: tus días con la Biblia, tu semana y tus notas."
+                alt="Pantalla Tu recorrido de la app: «13 días con tu Biblia» en números grandes, la semana con los días leídos pintados y «Tus notas»."
               />
             </div>
           </div>
@@ -241,7 +241,7 @@ export default function Info() {
                 <div>
                   <div className="in-k">
                     <Ico name="chart" />
-                    Progreso
+                    Tu recorrido
                   </div>
                   <h3>Un día en blanco no es una derrota</h3>
                   <p>Si te atrasás, seguís desde donde quedaste. Sin avisos rojos.</p>

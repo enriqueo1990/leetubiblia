@@ -233,7 +233,7 @@ export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
   )
 }
 
-// Lo que el día deja: tu semana y el total. Solo lo que hubo; abre Progreso.
+// Lo que el día deja: tu semana y el total. Solo lo que hubo; abre «Tu recorrido».
 // `fresh`: se acaba de marcar, y el ✓ de hoy se pone a la vista.
 export function WeekSoFar({ readDates, total, fresh = false }) {
   const { t } = usePreferences()
@@ -243,7 +243,7 @@ export function WeekSoFar({ readDates, total, fresh = false }) {
   const days = letters.map((_, i) => addDaysISO(monday, i))
   const read = days.filter((iso) => readDates.has(iso)).length
   return (
-    <Link to="/progreso" className="block">
+    <Link to="/progreso" state={{ from: { to: '/', label: t('nav.hoy') } }} className="block">
       <span className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="day-title whitespace-nowrap">{t('progreso.thisWeek')}</span>
         <span className="flex items-center gap-1.5 whitespace-nowrap text-body text-ink-soft">

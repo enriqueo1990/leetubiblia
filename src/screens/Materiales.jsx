@@ -16,7 +16,6 @@ import {
 } from '../lib/materials.js'
 import { saveShelf } from '../lib/shelfQueue.js'
 import { useLeaveReading } from '../hooks/useLeaveReading.js'
-import { XIcon } from '../components/icons.jsx'
 import { materialTheme } from '../lib/materialTheme.js'
 import { splitSentences } from '../lib/sentences.js'
 import BackLink from '../components/BackLink.jsx'
@@ -26,48 +25,22 @@ import Sheet, { useSheetCloseRef } from '../components/Sheet.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 
-// Biblioteca (Hoy › Lecturas › Biblioteca): los materiales como una colección de
-// libros. "En tu estante" son los que estás leyendo (aparecen en Hoy), con su
-// avance; tocarlos abre el lector. Debajo, los demás, ordenados por
-// tradición (LIBRARY_SHELVES): tocarlos abre una vista previa con "Agregar a mi
-// estante". Dejar uno: «Dejar un libro» en el encabezado (también en el Índice del lector, y
-// deslizando la fila en Hoy y en Lecturas); conserva su lugar y pasa a «Para retomar». Sin
-// repisa dibujada: el estante es una sección.
+// Biblioteca (Lecturas › Biblioteca): el catálogo, para elegir. Cada obra en el estante de su
+// tradición (LIBRARY_SHELVES); tocarla abre una vista previa con «Empezar a leerlo». Lo que se
+// está leyendo se sigue y se deja desde Lecturas; acá solo queda señalado, en su lugar.
 export default function Materiales() {
   const { profile } = useAuth()
-  const { t, locale } = usePreferences()
+  const { t } = usePreferences()
   const location = useLocation()
-  const { leaveBook } = useLeaveReading()
-  const [leaving, setLeaving] = useState(false) // «Dejar un libro»: tocar una tapa lo deja
-  const [busy, setBusy] = useState(null) // slug que se está guardando
   // El lector vuelve acá con la miga «‹ Biblioteca», y esta pantalla conserva su
   // propio origen (`back`) para que su miga no cambie según por dónde pasaste.
   const from = { to: '/materiales', label: t('nav.materiales'), back: location.state?.from }
   const [preview, setPreview] = useState(location.state?.preview ?? null) // slug del libro en vista previa (desde Lecturas, ya elegido)
 
-  // El estante sigue el orden de «También hoy» (el de activación): el libro nuevo
-  // entra al final, no se cuela en su lugar del catálogo.
-  const shelf = activeMaterials(profile)
-    .map((a) => getMaterial(a.slug))
-    .filter(Boolean)
-  // Los que faltan agregar, por estante de tradición (los vacíos no se muestran).
-  const groups = LIBRARY_SHELVES.map((g) => ({
-    id: g.id,
-    items: g.slugs.map(getMaterial).filter((m) => m && positionOf(profile, m.slug) == null),
-  })).filter((g) => g.items.length > 0)
-  const paused = pausedMaterials(profile).map((m) => getMaterial(m.slug))
-
-  // Se deja de a uno: el aviso de abajo ofrece deshacerlo.
-  async function leave(slug) {
-    if (busy) return
-    setBusy(slug)
-    if (await leaveBook(slug)) setLeaving(false)
-    setBusy(null)
-  }
-
-  // Con uno o dos libros, tapas grandes; con más, tres por fila para que el estante no
-  // empuje lo que queda por descubrir dos pantallas más abajo.
-  const grid = (count) => `grid gap-y-6 ${count <= 2 ? 'grid-cols-2 gap-x-4 sm:grid-cols-3 min-[1240px]:grid-cols-5' : 'grid-cols-3 gap-x-3 sm:grid-cols-4 min-[1240px]:grid-cols-6'}`
+  // Todas las obras, por estante de tradición. Las que ya se leen dicen cuánto llevan y
+  // abren el lector; las demás, su vista previa.
+  const groups = LIBRARY_SHELVES.map((g) => ({ id: g.id, items: g.slugs.map(getMaterial).filter(Boolean) })).filter((g) => g.items.length > 0)
+  const fresh = activeMaterials(profile).length === 0 && pausedMaterials(profile).length === 0
 
   return (
     <div className="pt-2">
@@ -76,109 +49,9 @@ export default function Materiales() {
       <h1 className="mt-3 text-screen font-bold tracking-tight text-ink">{t('library.title')}</h1>
       <p className="mt-2 text-row leading-snug text-ink-soft">{t('library.intro')}</p>
 
-      {shelf.length > 0 && (
-        <section className="mt-7">
-          <SectionLabel
-            action={
-              <button
-                type="button"
-                onClick={() => setLeaving((e) => !e)}
-                aria-pressed={leaving}
-                className="-my-3 min-h-11 pl-3 text-callout font-semibold text-accent-ink"
-              >
-                {t(leaving ? 'common.cancel' : 'library.leaveBook')}
-              </button>
-            }
-            className="mb-3"
-          >
-            {t('library.readingNow')}
-          </SectionLabel>
-          {leaving && <p role="status" className="-mt-1 mb-4 text-body leading-snug text-ink-soft">{t('library.leaveHelp')}</p>}
-          <div className={grid(shelf.length)}>
-            {shelf.map((m) => {
-              const total = m.total
-              const position = positionOf(profile, m.slug) ?? 1
-              const calendar = isCalendarMaterial(m.slug)
-              const done = !calendar && position > total
-              const progress = Math.min(1, (position - 1) / total)
-              const body = (
-                <>
-                  <BookCover travelId={m.slug} slug={m.slug} />
-                  {/* Una línea por libro: la tapa ya dice qué es. La barra, solo donde
-                      hay un recorrido (un devocional por fecha no lo tiene). */}
-                  <p className="mt-2.5 text-body font-semibold leading-snug tabular-nums text-ink">
-                    {done
-                      ? `✓ ${t('library.finished')}`
-                      : calendar
-                        ? entryOfLabel(t, m.slug, calendarEntryNumber(), total, locale)
-                        : t('library.progress', { n: position, total })}
-                  </p>
-                  {!calendar && !done && (
-                    <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-hairline" aria-hidden="true">
-                      <div className="progress-fill h-full rounded-full" style={{ '--progress': Math.max(progress, 0.03), backgroundColor: 'var(--accent)' }} />
-                    </div>
-                  )}
-                </>
-              )
-              // Al elegir cuál dejar, el estante no cambia: solo aparece una marca chica en
-              // la esquina de cada tapa (toda la tapa es el blanco táctil).
-              return leaving ? (
-                <button
-                  key={m.slug}
-                  type="button"
-                  onClick={() => leave(m.slug)}
-                  aria-busy={busy === m.slug}
-                  className={`relative self-start text-left ${busy === m.slug ? 'opacity-50' : ''}`}
-                  aria-label={`${t('reading.leave')}: ${m.name}`}
-                >
-                  {body}
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-surface text-ink-soft"
-                    style={{ boxShadow: '0 1px 3px rgba(0,0,0,.22), 0 0 0 1px var(--hairline)' }}
-                  >
-                    <XIcon size={13} strokeWidth={2.6} />
-                  </span>
-                </button>
-              ) : (
-                <Link
-                  key={m.slug}
-                  to={`/materiales/${m.slug}`}
-                  state={{ from }}
-                  className="block self-start transition-transform active:scale-[0.98]"
-                  aria-label={`${m.name}. ${done ? t('materiales.completedReview') : currentEntryLabel(t, m.slug, position, locale)}`}
-                >
-                  {body}
-                </Link>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {paused.length > 0 && (
-        <section className="mt-10" aria-labelledby="retomar">
-          <SectionLabel id="retomar" className="mb-3">{t('planes.paused')}</SectionLabel>
-          <div className={grid(paused.length)}>
-            {paused.map((m) => (
-              <button
-                key={m.slug}
-                type="button"
-                onClick={() => setPreview(m.slug)}
-                className="self-start text-left transition-transform active:scale-[0.98]"
-                aria-label={`${m.name}. ${placeOf(t, profile, m, locale)}`}
-              >
-                <BookCover slug={m.slug} />
-                <span className="mt-2.5 block text-body font-semibold leading-snug tabular-nums text-ink">{placeOf(t, profile, m, locale)}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       {groups.length > 0 && (
         <div className="mt-10">
-          {!shelf.length && !paused.length && <p className="-mb-3 text-row font-semibold text-ink">{t('library.startHere')}</p>}
+          {fresh && <p className="-mb-3 text-row font-semibold text-ink">{t('library.startHere')}</p>}
           {/* Un estante por tradición, que se desliza de lado: la tapa cortada al
               borde dice que hay más, y se recorren todos sin bajar tres pantallas.
               La tapa ya dice el nombre: debajo, lo que ayuda a elegir. */}
@@ -190,24 +63,9 @@ export default function Materiales() {
               <p className="mt-0.5 text-body leading-snug text-ink-soft">{t(`library.group.${g.id}.note`)}</p>
               {/* pb/-mb: lugar para la sombra de las tapas dentro del recorte. */}
               <div className="scroll-row -mb-4 snap-x gap-3 pb-5 pt-3 lg:gap-y-5">
-                {g.items.map((m) => {
-                  const year = materialTheme(m.slug).year
-                  return (
-                    <button
-                      key={m.slug}
-                      type="button"
-                      onClick={() => setPreview(m.slug)}
-                      className="w-[128px] shrink-0 snap-start self-start text-left transition-transform active:scale-[0.98]"
-                      aria-label={m.name}
-                    >
-                      <BookCover slug={m.slug} size="sm" />
-                      <span className="mt-2.5 block text-body font-medium leading-snug text-ink">
-                        {t(`library.count.${m.unit ?? 'question'}`, { count: m.total })}
-                      </span>
-                      {year && <span className="block text-meta leading-snug tabular-nums text-ink-soft">{year}</span>}
-                    </button>
-                  )
-                })}
+                {g.items.map((m) => (
+                  <Book key={m.slug} m={m} profile={profile} from={from} onPreview={() => setPreview(m.slug)} />
+                ))}
               </div>
             </section>
           ))}
@@ -216,6 +74,39 @@ export default function Materiales() {
 
       {preview && <PreviewSheet slug={preview} from={from} onClose={() => setPreview(null)} />}
     </div>
+  )
+}
+
+// Una obra en su estante. Debajo de la tapa: cuánto tiene y de cuándo es; si se está leyendo o
+// quedó a medias, eso y por dónde va.
+function Book({ m, profile, from, onPreview }) {
+  const { t, locale } = usePreferences()
+  const position = positionOf(profile, m.slug)
+  const calendar = isCalendarMaterial(m.slug)
+  const paused = isMaterialPaused(profile, m.slug)
+  const reading = position != null && !paused
+  const done = reading && !calendar && position > m.total
+  const mine = reading || paused
+  const first = done ? `✓ ${t('library.finished')}` : reading ? t('library.readingNow') : paused ? t('planes.paused') : t(`library.count.${m.unit ?? 'question'}`, { count: m.total })
+  const second = !mine ? materialTheme(m.slug).year : calendar || done ? null : t('library.progress', { n: position, total: m.total })
+  const body = (
+    <>
+      <BookCover slug={m.slug} size="sm" travelId={reading ? m.slug : undefined} />
+      <span className={`mt-2.5 block text-body leading-snug ${mine ? 'font-semibold text-accent-ink' : 'font-medium text-ink'}`}>{first}</span>
+      {second && <span className="block text-meta leading-snug tabular-nums text-ink-soft">{second}</span>}
+    </>
+  )
+  const cls = 'block w-[128px] shrink-0 snap-start self-start text-left transition-transform active:scale-[0.98]'
+  if (reading)
+    return (
+      <Link to={`/materiales/${m.slug}`} state={{ from }} className={cls} aria-label={`${m.name}. ${done ? t('materiales.completedReview') : currentEntryLabel(t, m.slug, position, locale)}`}>
+        {body}
+      </Link>
+    )
+  return (
+    <button type="button" onClick={onPreview} className={cls} aria-label={paused ? `${m.name}. ${placeOf(t, profile, m, locale)}` : m.name}>
+      {body}
+    </button>
   )
 }
 

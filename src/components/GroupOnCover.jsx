@@ -14,6 +14,7 @@ import { ribbonPlaces } from '../lib/biblePlace.js'
 import { passageSummary } from '../lib/passageGroups.js'
 import { knownPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
+import { isStartingOut } from '../lib/startingOut.js'
 import { useDayNote } from '../hooks/useDayNote.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { useReadRows } from '../hooks/useReadRows.js'
@@ -39,6 +40,10 @@ const BiblePhotoSheet = lazy(() => import('./BiblePhotoSheet.jsx'))
 export default function GroupOnCover({ greeting, name, empty }) {
   const { t } = usePreferences()
   const extras = useTodayExtras()
+  // Quien recién llega invitado: una sola cosa por hacer.
+  const { user, profile } = useAuth()
+  const readRows = useReadRows(user?.id)
+  const startingOut = isStartingOut(profile, new Set(readRows?.map((row) => row.completed_on)).size)
   // El de la tapa no cambia al marcarlo: se elige una vez por visita.
   const [featuredId, setFeaturedId] = useState(null)
   const { featured, rest } = splitFeaturedGroup(extras.rows, featuredId)
@@ -59,7 +64,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
   }
 
   const addPlan = (
-    <Link to="/lecturas#elegir" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
+    <Link to="/planes" state={{ from: { to: '/', label: t('nav.hoy') } }} className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
       {t('hoy.addPersonalPlan')} ›
     </Link>
   )
@@ -70,16 +75,16 @@ export default function GroupOnCover({ greeting, name, empty }) {
       <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name} pending={pendingOf(extras, rest)}>
         {(read, middle) =>
           read ? (
-            <ClosedExtras extras={{ ...extras, rows: rest }} middle={middle}>
+            <ClosedExtras extras={{ ...extras, rows: rest }} middle={middle} offerAdd={!startingOut}>
               {({ onAdd }) => (
                 <>
                   <KeepReading onAdd={onAdd} />
-                  {addPlan}
+                  {!startingOut && addPlan}
                 </>
               )}
             </ClosedExtras>
           ) : (
-            <TodayExtrasList extras={{ ...extras, rows: rest }} />
+            <TodayExtrasList extras={{ ...extras, rows: rest }} offerAdd={!startingOut} />
           )
         }
       </GroupCover>
@@ -150,7 +155,7 @@ function NotFollowing({ greeting, empty, extras }) {
             {t('groupDetail.readWithGroup')}
           </button>
           <InlineError message={failed && t('common.saveError')} className="mt-3" />
-          <Link to="/lecturas#elegir" className="text-action mt-2 text-accent-ink">
+          <Link to="/planes" state={{ from: { to: '/', label: t('nav.hoy') } }} className="text-action mt-2 text-accent-ink">
             {t('hoy.empty.cta')}
           </Link>
         </section>
@@ -159,7 +164,7 @@ function NotFollowing({ greeting, empty, extras }) {
       )}
       {hasRows && <TodayExtrasList extras={extras} title={reading ? undefined : t('hoy.toRead')} />}
       {hasRows && !reading && (
-        <Link to="/lecturas#elegir" className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
+        <Link to="/planes" state={{ from: { to: '/', label: t('nav.hoy') } }} className="mt-6 flex min-h-11 w-fit items-center text-meta font-semibold text-accent-ink">
           {t('hoy.addPersonalPlan')} ›
         </Link>
       )}

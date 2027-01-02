@@ -142,7 +142,8 @@ export function ClosedDay({ onPending, ...props }) {
   return <ClosedExtras extras={extras} {...props} />
 }
 
-export function ClosedExtras({ extras, middle, offer = null, children }) {
+// `offerAdd`: false para quien recién empieza (startingOut.js).
+export function ClosedExtras({ extras, middle, offer = null, offerAdd = true, children }) {
   const { t } = usePreferences()
   const { user } = useAuth()
   const { loading, profile, rows, error, retry } = extras
@@ -153,7 +154,7 @@ export function ClosedExtras({ extras, middle, offer = null, children }) {
   const headingFor = (pending) => t(pending > 0 ? 'hoy.alsoToday' : 'hoy.readTodayToo')
   const known = knownPending(user?.id, profile)
   const suggested = suggestedMaterials(profile, 4)
-  const showCard = !offer && !loading && !error && rows.length === 0 && !snoozed && suggested.length > 0
+  const showCard = offerAdd && !offer && !loading && !error && rows.length === 0 && !snoozed && suggested.length > 0
   return (
     <>
       {loading ? (
@@ -170,7 +171,7 @@ export function ClosedExtras({ extras, middle, offer = null, children }) {
         )
       )}
       {middle}
-      {children({ onAdd: showCard ? null : onAdd })}
+      {children({ onAdd: showCard || !offerAdd ? null : onAdd })}
       {offer}
       {showCard && (
         <section className="card mt-8 p-4">

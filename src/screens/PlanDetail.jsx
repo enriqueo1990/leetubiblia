@@ -677,7 +677,7 @@ export default function PlanDetail() {
             {isActive && !r.planFinished && r.displayDay != null && (
               <RoomRow title={t('planes.otherDay')} sub={t('planes.otherDayHelp')} onClick={() => setDayOpen(true)} />
             )}
-            {isActive && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/lecturas#elegir" state={from} />}
+            {isActive && <RoomRow title={t('lecturas.changePlan')} sub={t('planes.changeHelp')} to="/planes" state={from} />}
             {isActive && canPair && !secondId && (
               <RoomRow title={t('addReading.title')} sub={t('planes.addAnotherHelp')} onClick={() => setAdding(true)} />
             )}

@@ -15,6 +15,7 @@ export const importOracion = route(() => import('../screens/Oracion.jsx'))
 export const importGrupos = route(() => import('../screens/Grupos.jsx'))
 export const importProgreso = route(() => import('../screens/Progreso.jsx'))
 export const importLecturas = route(() => import('../screens/Lecturas.jsx'))
+export const importPlanes = route(() => import('../screens/Planes.jsx'))
 export const importPlanDetail = route(() => import('../screens/PlanDetail.jsx'))
 export const importPlanReading = route(() => import('../screens/PlanReading.jsx'))
 export const importMateriales = route(() => import('../screens/Materiales.jsx'))
@@ -33,6 +34,7 @@ const ROUTES = [
   [/^\/grupos$/, importGrupos],
   [/^\/progreso$/, importProgreso],
   [/^\/lecturas$/, importLecturas],
+  [/^\/planes$/, importPlanes],
   [/^\/planes\/[^/]+$/, importPlanDetail],
   [/^\/planes\/[^/]+\/lectura$/, importPlanReading],
   [/^\/materiales$/, importMateriales],
@@ -79,14 +81,14 @@ function saveData() {
 
 let scheduled = false
 
-// Tras el primer pintado, en un rato ocioso, se bajan las otras pestañas, el hub de
-// Lecturas y lo que se abre desde ahí: el primer cambio de pantalla ya no espera al chunk. Una sola vez
+// Tras el primer pintado, en un rato ocioso, se bajan las otras pestañas y
+// lo que se abre desde ahí: el primer cambio de pantalla ya no espera al chunk. Una sola vez
 // por sesión. También las lecturas de «También hoy»: así abren sin señal.
 export function prefetchTabsWhenIdle() {
   if (scheduled || typeof window === 'undefined' || saveData()) return
   scheduled = true
   const run = () => {
-    for (const load of [importOracion, importGrupos, importProgreso, importLecturas, importMaterialReader, importPlanReading, importGroupDetail, importPlanDetail, importPrayerDetail, importOrarAhora]) quiet(load)
+    for (const load of [importLecturas, importOracion, importGrupos, importPlanes, importMateriales, importProgreso, importMaterialReader, importPlanReading, importGroupDetail, importPlanDetail, importPrayerDetail, importOrarAhora]) quiet(load)
   }
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 })
   else setTimeout(run, 1500)

@@ -315,7 +315,6 @@
   "progreso.planDays": "{read} de {total} dias do plano",
   "progreso.last5weeks": "Últimas 5 semanas",
   "progreso.heatmapSummary": "{read} dos últimos {total} dias com leitura",
-  "progreso.reprogramado": "Pronto, vamos continuar a partir de hoje.",
   "diario.empty.cta": "Ir para Hoje",
   "diario.entryMeta": "{date} · Dia {day}",
   "exportJournal.entries": {
@@ -326,7 +325,6 @@
   "recorrido.plansYouFinished": "Planos que você terminou",
   "planes.minutesPerDay": "≈ {n} min por dia",
   "planes.loadError": "Não foi possível carregar os planos.",
-  "planes.yourPlan": "Seu plano",
   "planes.door.empezar": "Para começar",
   "planes.door.temporada": "Para esta temporada",
   "planes.door.libro": "Um livro de cada vez",
@@ -882,7 +880,6 @@
   "prayerDetail.sharedBy": "Compartilhado por {name}, de {group}",
   "oracion.goToGroups": "Ir para Grupos",
   "planes.ask": "Por onde você quer começar?",
-  "planes.askMore": "O que mais você gostaria de ler?",
   "planes.startToday": "Começar hoje",
   "planes.firstDays": "Os primeiros dias",
   "planes.theseDays": "Estes dias",

@@ -93,7 +93,7 @@ const SCREENS = [
   { name: 'orar', path: '/orar', wait: 'Amén' },
   { name: 'oracion', path: '/oracion', wait: 'Orar ahora' },
   { name: 'progreso', path: '/progreso', wait: 'días con tu Biblia' },
-  { name: 'biblioteca', path: '/materiales', wait: 'Pregunta' },
+  { name: 'biblioteca', path: '/materiales', wait: 'Leyendo ahora' },
   { name: 'lector', path: '/materiales/heidelberg', wait: 'Pregunta 44' },
 ]
 

@@ -1,5 +1,6 @@
 import { usePreferences } from '../lib/preferences.jsx'
 import { fmtPlanEnd } from '../lib/planEnd.js'
+import ProgressLine from './ProgressLine.jsx'
 
 // Cuánto va de un plan, igual para el principal y el segundo: días leídos, %, la barra y
 // cuándo termina. El % recién desde el 1: al empezar (o al volver) un "0%" desanima.
@@ -17,9 +18,7 @@ export default function PlanProgress({ read, total, percent, endsOn, behind = fa
           {percent > 0 && ` · ${percent}\u00a0%`}
         </span>
       )}
-      <span className={`block overflow-hidden rounded-full bg-hairline ${big ? 'h-2.5' : 'mt-2 h-1.5'}`} aria-hidden="true">
-        <span className="progress-fill block h-full rounded-full bg-accent-action" style={{ '--progress': read > 0 ? Math.max(2, percent) / 100 : 0 }} />
-      </span>
+      <ProgressLine value={read > 0 ? Math.max(2, percent) / 100 : 0} className={big ? 'h-2.5' : undefined} />
       {endsOn && <span className={`block ${big ? 'mt-2.5' : 'mt-2'}`}>{t(behind ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(endsOn, locale) })}</span>}
     </span>
   )

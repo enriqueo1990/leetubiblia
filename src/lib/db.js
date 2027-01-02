@@ -445,10 +445,10 @@ export async function getClosedDays(userId) {
 export async function getMyGroups(userId, { faces = false } = {}) {
   const { data, error } = await supabase
     .from('group_members')
-    .select('role, group:groups(id, name, plan_id, plan_start_date)')
+    .select('role, follow_plan, group:groups(id, name, plan_id, plan_start_date)')
     .eq('user_id', userId)
   if (error) throw dbError(error)
-  const groups = data.filter((r) => r.group).map((r) => ({ ...r.group, role: r.role }))
+  const groups = data.filter((r) => r.group).map((r) => ({ ...r.group, role: r.role, follow_plan: r.follow_plan }))
 
   if (groups.length) {
     // Conteo de miembros por grupo (RLS permite ver miembros de mis grupos).

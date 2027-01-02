@@ -185,7 +185,7 @@ function supabasePreconnectPlugin() {
 }
 
 // Cierre transitivo de imports estáticos desde el entry, PrivateRoot, Hoy y las
-// otras tres pestañas (+ el hub de Lecturas): garantiza que el arranque offline
+// otras tres pestañas (+ elegir un plan y Tu recorrido): garantiza que el arranque offline
 // tras actualizar incluya cada chunk crítico, y que cambiar de pestaña sin red
 // funcione desde la instalación, sin mantener listas manuales ni precachear
 // chunks pesados (heic, Admin, etc.). Las pestañas se precargan igual en ocioso
@@ -194,7 +194,7 @@ function supabasePreconnectPlugin() {
 // Hoy carga sus hojas y ofertas con lazy() (ReflectionSheet, Mi tiempo, la foto…):
 // sus imports dinámicos DIRECTOS también entran, con su cierre estático, para que
 // marcar leído y escribir la nota anden sin red como antes de partirlas.
-const CRITICAL_SCREENS = ['Hoy', 'Oracion', 'Grupos', 'Progreso', 'Lecturas'].map((s) => `/src/screens/${s}.jsx`)
+const CRITICAL_SCREENS = ['Hoy', 'Oracion', 'Grupos', 'Lecturas', 'Planes', 'Progreso'].map((s) => `/src/screens/${s}.jsx`)
 function criticalPrecacheFiles(bundle) {
   const files = new Set()
   if (!bundle) return files

@@ -1,5 +1,6 @@
-import { NavLink, useLocation } from 'react-router-dom'
-import { NAV_ITEMS, matchesExtra } from './nav.js'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { NAV_ITEMS } from './nav.js'
+import { activeTab } from '../lib/activeTab.js'
 import { prefetchRoute } from '../lib/routeImports.js'
 import { usePreferences } from '../lib/preferences.jsx'
 import { GearIcon } from './icons.jsx'
@@ -9,7 +10,7 @@ import BrandMark from './BrandMark.jsx'
 // ~250px, superficie con borde derecho hairline, marca + nav vertical.
 // Ítem activo: texto en acento sobre tinte sutil, radio 12px.
 export default function Sidebar() {
-  const { pathname } = useLocation()
+  const active = activeTab(NAV_ITEMS, useLocation())
   const { t } = usePreferences()
   return (
     <aside
@@ -25,36 +26,24 @@ export default function Sidebar() {
       </div>
       <nav>
         <ul className="flex flex-col gap-1">
-          {NAV_ITEMS.map(({ to, labelKey, Icon, end, match }) => {
-            // Encendido también en el subárbol del ítem (ver nav.js): el
-            // usuario nunca desaparece del mapa primario.
-            const extra = matchesExtra({ match }, pathname)
+          {NAV_ITEMS.map(({ to, labelKey, Icon }) => {
+            const on = to === active
             return (
               <li key={to}>
-                <NavLink
+                <Link
                   to={to}
-                  end={end}
+                  aria-current={on ? 'page' : undefined}
                   // Precarga al pasar el mouse / apoyar (ver TabBar).
                   onPointerDown={() => prefetchRoute(to)}
                   onPointerEnter={() => prefetchRoute(to)}
                   className="flex min-h-11 items-center gap-3 rounded-inner px-3 py-2.5 transition-colors duration-base ease-standard"
-                  style={({ isActive }) => ({
-                    color: isActive || extra ? 'var(--accent-ink)' : 'var(--text-soft)',
-                    backgroundColor: isActive || extra ? 'var(--accent-tint-nav)' : 'transparent',
-                  })}
+                  style={{ color: on ? 'var(--accent-ink)' : 'var(--text-soft)', backgroundColor: on ? 'var(--accent-tint-nav)' : 'transparent' }}
                 >
-                  {({ isActive }) => (
-                    <>
-                      <Icon size={22} />
-                      <span
-                        className="text-body"
-                        style={{ fontWeight: isActive || extra ? 600 : 500 }}
-                      >
-                        {t(labelKey)}
-                      </span>
-                    </>
-                  )}
-                </NavLink>
+                  <Icon size={22} />
+                  <span className="text-body" style={{ fontWeight: on ? 600 : 500 }}>
+                    {t(labelKey)}
+                  </span>
+                </Link>
               </li>
             )
           })}

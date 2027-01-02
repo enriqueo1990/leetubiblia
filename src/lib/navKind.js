@@ -4,14 +4,11 @@
 //   pop    volver: la de arriba se va por donde vino
 //   focus  entrar a orar y salir: otro clima, un fundido más lento
 //   none   la misma pantalla (cambió un filtro o un ancla)
-export const TAB_PATHS = ['/', '/oracion', '/grupos', '/progreso']
+export const TAB_PATHS = ['/', '/lecturas', '/oracion', '/grupos']
 const FOCUS_PATHS = ['/orar']
-// Son el paso previo a otras pantallas, aunque su dirección sea igual de corta.
-const HUBS = ['/lecturas', '/ajustes']
 
 function level(path) {
   if (TAB_PATHS.includes(path)) return 0
-  if (HUBS.includes(path)) return 1
   return 1 + path.split('/').filter(Boolean).length
 }
 
