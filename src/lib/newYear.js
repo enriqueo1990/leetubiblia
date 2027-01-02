@@ -15,8 +15,8 @@ export function shouldOfferNewYear({ todayISO, planStart, answeredYear }) {
   return isNewYearSeason(todayISO) && Boolean(planStart) && planStart < `${year}-01-01` && planStart <= addDaysISO(todayISO, -MIN_DAYS) && answeredYear !== year
 }
 
-// Para mirarla cuando se quiera: /?anio-nuevo, solo fuera de producción. Con esa muestra
-// no se guarda ninguna respuesta.
+// Para mirarla cuando se quiera: /?anio-nuevo, solo fuera de producción. La muestra la
+// dibuja Root.jsx, sin sesión ni plan, y no guarda ni cambia nada.
 export function isNewYearPreview({ hostname, search }) {
   return !/(^|\.)leetubiblia\.com$/.test(hostname) && new URLSearchParams(search).has('anio-nuevo')
 }

@@ -1,9 +1,11 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import LaunchReady from './components/LaunchReady.jsx'
 import { importPrivateRoot } from './lib/privateRoot.js'
+import { isNewYearPreview } from './lib/newYear.js'
 
 const PrivateRoot = lazy(importPrivateRoot)
+const NewYearScreen = lazy(() => import('./components/NewYearScreen.jsx'))
 const Info = lazy(() => import('./screens/Info.jsx'))
 const Ayuda = lazy(() => import('./screens/Ayuda.jsx'))
 const Lideres = lazy(() => import('./screens/Lideres.jsx'))
@@ -36,6 +38,19 @@ function PublicFallback() {
   )
 }
 
+// Muestra de la pantalla de Año nuevo (lib/newYear.js): va por encima de todo y sus
+// botones solo la cierran.
+function NewYearPreview() {
+  const [open, setOpen] = useState(() => typeof window !== 'undefined' && isNewYearPreview(window.location))
+  if (!open) return null
+  const close = () => setOpen(false)
+  return (
+    <Suspense fallback={null}>
+      <NewYearScreen year={new Date().getFullYear()} fresh onKeep={close} onNews={close} onRestart={close} onChange={close} onAdd={close} />
+    </Suspense>
+  )
+}
+
 // Router de frontera: las landings no importan AuthProvider, Supabase ni la app
 // privada. Al navegar a "/" se descarga ese árbol recién entonces.
 export default function Root() {
@@ -44,8 +59,11 @@ export default function Root() {
   const PublicPage = PUBLIC_ROUTES[normalizedPath]
 
   return (
-    <Suspense fallback={<PublicFallback />}>
-      {PublicPage ? <LaunchReady><PublicPage /></LaunchReady> : <PrivateRoot />}
-    </Suspense>
+    <>
+      <Suspense fallback={<PublicFallback />}>
+        {PublicPage ? <LaunchReady><PublicPage /></LaunchReady> : <PrivateRoot />}
+      </Suspense>
+      <NewYearPreview />
+    </>
   )
 }
