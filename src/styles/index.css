@@ -546,6 +546,12 @@ html[data-nav-cover]::view-transition-new(root) { animation: vt-fade-in 260ms 70
 .on-cover .btn-primary { background: #FFFFFF; color: var(--cover); }
 .on-cover .btn-secondary { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.6); }
 .cover-cell { background: rgba(255, 255, 255, 0.14); }
+/* «¿Quién es Jesús?»: cada parte en su color; de noche, el mismo con menos luz. */
+.gospel-part { --cover: var(--hue); }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .gospel-part { --cover: color-mix(in srgb, var(--hue) 68%, #0B1119); }
+}
+:root.dark .gospel-part { --cover: color-mix(in srgb, var(--hue) 68%, #0B1119); }
 .today-cover {
   position: absolute;
   inset: -320px calc(50% - 50vw) 0; /* de borde a borde, también en una ventana más ancha que la columna */

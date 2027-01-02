@@ -3,6 +3,7 @@ import { Routes, Route, Link, Navigate, useParams } from 'react-router-dom'
 import Gate from './components/Gate.jsx'
 import ProfilePrefSync from './components/ProfilePrefSync.jsx'
 import LeaderIntentRedirect from './components/LeaderIntentRedirect.jsx'
+import PlanLinkRedirect from './components/PlanLinkRedirect.jsx'
 import Layout from './components/Layout.jsx'
 import RouteFallback from './components/RouteFallback.jsx'
 import { usePreferences } from './lib/preferences.jsx'
@@ -69,6 +70,7 @@ export default function App() {
     <Gate>
       <ProfilePrefSync />
       <LeaderIntentRedirect />
+      <PlanLinkRedirect />
       <NavMotion>
       <Suspense fallback={<RouteFallback />}>
         <Routes>

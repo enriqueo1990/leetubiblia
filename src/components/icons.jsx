@@ -173,6 +173,13 @@ export const BooksIcon = (p) => (
   </Icon>
 )
 
+// «¿Quién es Jesús?» — la cruz.
+export const CrossIcon = (p) => (
+  <Icon {...p}>
+    <path d="M12 3v18M6.5 8.5h11" />
+  </Icon>
+)
+
 // Un plan — hoja de calendario.
 export const CalendarIcon = (p) => (
   <Icon {...p}>

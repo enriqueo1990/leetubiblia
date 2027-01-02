@@ -31,6 +31,13 @@ export function parseLandingEntry(search) {
   }
 }
 
+// Enlace directo a un plan (/?plan=marcos, desde «¿Quién es Jesús?»): su slug, o null. No se
+// guarda de qué página vino: nadie anota que una persona estuvo leyendo sobre Jesús.
+export function planFromSearch(search) {
+  const slug = new URLSearchParams(search || '').get('plan')
+  return slug && /^[a-z0-9-]{1,40}$/.test(slug) ? slug : null
+}
+
 // Primer paso de AuthFlow. Los pasos son los de siempre: 'welcome' | 'install' |
 // 'explore' | 'form' | 'code'.
 //  - Un código pendiente (se recargó mientras buscaba el correo) vuelve a 'code'.

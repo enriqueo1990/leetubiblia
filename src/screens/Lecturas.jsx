@@ -20,7 +20,7 @@ import PlanProgress from '../components/PlanProgress.jsx'
 import ProgressLine from '../components/ProgressLine.jsx'
 import RetryError from '../components/RetryError.jsx'
 import RoomRow from '../components/RoomRow.jsx'
-import { BooksIcon, CalendarIcon, ChartIcon } from '../components/icons.jsx'
+import { BooksIcon, CalendarIcon, ChartIcon, CrossIcon } from '../components/icons.jsx'
 import { ROWS } from '../components/rowStyles.js'
 import { SkeletonRows } from '../components/Skeleton.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
@@ -244,6 +244,9 @@ export default function Lecturas() {
           <RoomRow to="/planes" state={state} onClick={keepPlace} lead={<Tile icon={CalendarIcon} />} title={t('lecturas.choosePlan')} sub={t(reading ? 'lecturas.choosePlanHelp' : 'lecturas.noPlan')} />
           <RoomRow to="/materiales" state={state} onClick={keepPlace} lead={<Tile icon={BooksIcon} />} title={t('nav.materiales')} sub={t('lecturas.libraryHelp')} />
           <RoomRow to="/progreso" state={state} onClick={keepPlace} lead={<Tile icon={ChartIcon} />} title={t('nav.progreso')} sub={t('lecturas.journeyHelp')} />
+          {String(locale).startsWith('es') && (
+            <RoomRow to="/quien-es-jesus" state={state} onClick={keepPlace} lead={<Tile icon={CrossIcon} />} title={t('gospel.title')} sub={t('lecturas.gospelHelp')} />
+          )}
         </div>
       </section>
     </div>

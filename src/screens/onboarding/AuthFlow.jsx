@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
-import { peekGroupByCode } from '../../lib/db.js'
+import { getPlans, peekGroupByCode } from '../../lib/db.js'
 import { codeFromText } from '../../lib/inviteCode.js'
 import { planName } from '../../lib/planLabels.js'
 import { readPendingPlan, savePendingPlan } from '../../lib/pendingPlan.js'
@@ -12,7 +12,7 @@ import { classifySendError } from '../../lib/authErrors.js'
 import { ShareIcon } from '../../components/icons.jsx'
 import { isIOS, isIOSBrowser, isInAppBrowser, isStandalone } from '../../lib/platform.js'
 import { recordFunnel } from '../../lib/diag.js'
-import { parseLandingEntry, initialAuthStep, initialMode, saveLeaderIntent } from '../../lib/landingEntry.js'
+import { parseLandingEntry, initialAuthStep, initialMode, planFromSearch, saveLeaderIntent } from '../../lib/landingEntry.js'
 import InviteCodeForm from '../../components/InviteCodeForm.jsx'
 import { inputStyle } from '../../components/formStyles.js'
 import Step, { NumberedSteps } from './Step.jsx'
@@ -58,7 +58,8 @@ const COVER_TITLE = 'mt-4 text-balance break-words text-[clamp(2.75rem,15vw,4.5r
 
 export default function AuthFlow() {
   const { signInWithEmail, verifyEmailCode, sessionExpired } = useAuth()
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
+  const spanish = String(locale).startsWith('es') // la página está solo en español
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   // Llegada desde una landing pública (/?from=info|lideres|ayuda) y/o invitación
@@ -78,13 +79,16 @@ export default function AuthFlow() {
   }, [])
   // Quien viene de una landing ya decidió empezar: se saltea la bienvenida genérica
   // y va al siguiente paso útil (en iPhone, instalar primero; si no, los planes).
+  // Con un plan ya elegido por el enlace (/?plan=marcos) va derecho a guardar su lectura: ni
+  // bienvenida, ni lista de planes, ni instalar (eso se ofrece al terminar).
+  const linkedPlan = inviteCode || restored || sessionExpired ? null : planFromSearch(search)
   const [firstStep] = useState(() =>
-    initialAuthStep({ restored, inviteCode, sessionExpired, entry, iosBrowser: isIOSBrowser() })
+    linkedPlan ? 'form' : initialAuthStep({ restored, inviteCode, sessionExpired, entry, iosBrowser: isIOSBrowser() })
   )
   const skippedWelcome = !restored && firstStep !== 'welcome'
   const [step, setStep] = useState(firstStep)
   const [mode, setMode] = useState(restored ? restored.mode : initialMode(firstStep, entry)) // 'signup' | 'login'
-  const [formOrigin, setFormOrigin] = useState('welcome') // adónde vuelve el ‹ del form
+  const [formOrigin, setFormOrigin] = useState(linkedPlan ? 'explore' : 'welcome') // adónde vuelve el ‹ del form
   // plan elegido antes de la cuenta (al recargar, sale del plan pendiente guardado)
   const [pendingName, setPendingName] = useState(() => (restored ? readPendingPlan()?.name ?? null : null))
   const [email, setEmail] = useState(restored ? restored.email : '')
@@ -102,6 +106,27 @@ export default function AuthFlow() {
     const id = setTimeout(() => setCooldown((n) => n - 1), 1000)
     return () => clearTimeout(id)
   }, [cooldown])
+
+  useEffect(() => {
+    if (!linkedPlan) return
+    let alive = true
+    const pick = (plan) => {
+      if (!alive) return
+      // Sin señal, o el plan no está: que elija de la lista.
+      if (!plan) return setStep((s) => (s === 'form' ? 'explore' : s))
+      savePendingPlan({ planId: plan.id, name: planName(t, plan) })
+      setPendingName(planName(t, plan))
+    }
+    getPlans()
+      .then((plans) => pick(plans.find((p) => p.slug === linkedPlan)))
+      .catch(() => pick(null))
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedPlan])
+  // Eligió otra cosa de la lista: el plan del enlace ya no manda.
+  const dropLinkedPlan = () => linkedPlan && navigate('/', { replace: true })
 
   // Invitación a grupo (/join?code=X): vista previa sin sesión — solo nombre y
   // cantidad de miembros (RPC anónima, migración 0032). Si la consulta
@@ -280,6 +305,11 @@ export default function AuthFlow() {
             <button type="button" className="btn btn-primary" onClick={sessionExpired ? goToLogin : startOnboarding}>
               {sessionExpired ? t('onboarding.auth.login') : inviteCode ? t('onboarding.auth.inviteCta') : t('onboarding.auth.start')}
             </button>
+            {!inviteCode && !sessionExpired && spanish && (
+              <Link to="/quien-es-jesus" state={{ from: { to: '/', label: t('common.back') } }} className="btn btn-secondary block">
+                {t('gospel.title')}
+              </Link>
+            )}
             <button
               type="button"
               className="flex min-h-12 w-full items-center justify-center text-row font-semibold"
@@ -357,6 +387,7 @@ export default function AuthFlow() {
       <Step title={t('planes.ask')} sub={t('onboarding.choosePlan.subtitle')} onBack={() => setStep('welcome')}>
         <PlanCatalog
           onStart={(plan) => {
+            dropLinkedPlan()
             savePendingPlan({ planId: plan.id, name: planName(t, plan) })
             recordFunnel('ob_plan_chosen', { plan_id: plan.id })
             setPendingName(planName(t, plan))
@@ -369,6 +400,7 @@ export default function AuthFlow() {
           type="button"
           className="text-action mt-4 text-accent-ink"
           onClick={() => {
+            dropLinkedPlan()
             savePendingPlan({ skipped: true })
             recordFunnel('ob_plan_chosen', { skipped: true })
             setPendingName(null)

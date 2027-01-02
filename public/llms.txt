@@ -44,6 +44,7 @@ Personas que quieren leer su Biblia con constancia, y líderes de grupos de disc
 - [Biblioteca](https://leetubiblia.com/biblioteca): las veintiuna lecturas adicionales —credos, catecismos, confesiones y un devocional— cómo funcionan en la app (estante, ritmo propio, sin atraso), para quién son, lo que no hacen y preguntas frecuentes.
 - [Para líderes de grupos de discipulado](https://leetubiblia.com/lideres): por qué y para qué usar la app con un grupo, con capturas reales —paso a paso: un plan común (como plan principal o lectura adicional), la lectura en el Hoy de cada uno, el pulso del grupo, la oración compartida y las vistas del líder—.
 - [Guía completa](https://leetubiblia.com/ayuda): manual/referencia detallado, función por función, con los trece planes y los materiales.
+- [¿Quién es Jesús?](https://leetubiblia.com/quien-es-jesus): el evangelio explicado en cinco partes cortas para quien todavía no cree, con los pasajes para buscar en una Biblia. Se abre sin cuenta.
 - [Privacidad](https://leetubiblia.com/privacidad): qué datos se guardan y para qué, privado por defecto, opt-in en grupos, sin publicidad ni venta de datos, y borrado total de la cuenta desde la app.
 - [Empezar gratis](https://leetubiblia.com/): entrar a la app (con tu correo, sin contraseña) y empezar a leer.
 

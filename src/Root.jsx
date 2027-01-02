@@ -11,6 +11,7 @@ const Ayuda = lazy(() => import('./screens/Ayuda.jsx'))
 const Lideres = lazy(() => import('./screens/Lideres.jsx'))
 const Biblioteca = lazy(() => import('./screens/Biblioteca.jsx'))
 const Privacidad = lazy(() => import('./screens/Privacidad.jsx'))
+const QuienEsJesus = lazy(() => import('./screens/QuienEsJesus.jsx'))
 
 const PUBLIC_ROUTES = {
   '/info': Info,
@@ -18,6 +19,7 @@ const PUBLIC_ROUTES = {
   '/biblioteca': Biblioteca,
   '/ayuda': Ayuda,
   '/privacidad': Privacidad,
+  '/quien-es-jesus': QuienEsJesus,
   // Compatibilidad client-side; Netlify hace el 301 cuando la navegación es fría.
   '/guia': Ayuda,
   '/grupos-de-discipulado': Lideres,

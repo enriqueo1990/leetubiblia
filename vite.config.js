@@ -6,6 +6,7 @@ import { defineConfig, build as viteBuild } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { INFO_META, faqJsonLd } from './src/screens/infoCopy.js'
+import { GOSPEL_META } from './src/data/gospel.js'
 import { BIBLIOTECA_META, BIBLIOTECA_URL, bibliotecaFaqJsonLd } from './src/screens/bibliotecaCopy.js'
 
 // Meta social propia de cada landing pública (ver src/screens/Info.jsx y
@@ -86,6 +87,16 @@ const LANDING_PAGES = [
     url: 'https://leetubiblia.com/privacidad',
     image: 'https://leetubiblia.com/og-privacidad.png',
     alt: 'Lee Tu Biblia — privacidad: tu vida con Dios es tuya',
+  },
+  {
+    file: 'quien-es-jesus/index.html',
+    route: '/quien-es-jesus',
+    screen: 'QuienEsJesus',
+    title: GOSPEL_META.title,
+    description: GOSPEL_META.description,
+    url: GOSPEL_META.url,
+    image: 'https://leetubiblia.com/og-quien-es-jesus.png',
+    alt: '¿Quién es Jesús?',
   },
 ]
 
@@ -212,6 +223,8 @@ function criticalPrecacheFiles(bundle) {
       // El onboarding (lazy en Gate.jsx) también: antes viajaba dentro de
       // PrivateRoot; sin red, una sesión vencida tiene que poder mostrar la bienvenida.
       holds(chunk, (id) => id.includes('/src/screens/onboarding/')) ||
+      // «¿Quién es Jesús?»: se abre para mostrársela a alguien, con o sin señal.
+      holds(chunk, (id) => id.endsWith('/src/screens/QuienEsJesus.jsx')) ||
       // Inglés y portugués (i18n/index.js los baja aparte): sin esto, quien usa la
       // app en esos idiomas la vería en español al abrirla sin conexión.
       holds(chunk, (id) => /\/src\/i18n\/(en|pt)\.json$/.test(id))

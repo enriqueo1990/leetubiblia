@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   parseLandingEntry,
+  planFromSearch,
   initialAuthStep,
   initialMode,
   saveLeaderIntent,
@@ -111,4 +112,12 @@ test('cerrar sesión borra la intención de líder', () => {
   saveLeaderIntent(s)
   clearSessionFlags('u1', s)
   assert.equal(hasLeaderIntent(s), false)
+})
+
+test('planFromSearch: el plan de un enlace, y nada raro', () => {
+  assert.equal(planFromSearch('?plan=marcos'), 'marcos')
+  assert.equal(planFromSearch('?from=info'), null)
+  assert.equal(planFromSearch('?plan='), null)
+  assert.equal(planFromSearch('?plan=../ajustes'), null)
+  assert.equal(planFromSearch(undefined), null)
 })
