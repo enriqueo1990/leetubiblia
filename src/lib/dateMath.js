@@ -55,6 +55,14 @@ export function firstUnreadDay(completedSet, todayDay) {
   return todayDay + 1 // todo leído hasta hoy inclusive
 }
 
+// El «hoy» de un plan sin calendario: el día más avanzado que se leyó hoy o, si hoy no se
+// leyó, el próximo sin leer. Con él las demás cuentas dan siempre «al día».
+export function paceDay(completedMap, duration, todayISO = todayLocalISO()) {
+  let last = null
+  for (const [day, date] of completedMap) if (date === todayISO && day <= duration && (last == null || day > last)) last = day
+  return last ?? firstUnreadDay(completedMap, duration)
+}
+
 // Cuántos días quedaron sin leer ANTES de `day`. Cuenta huecos, no la distancia al
 // primero: con el día 5 salteado y todo lo demás al día, falta uno.
 export function unreadBefore(completedSet, day) {

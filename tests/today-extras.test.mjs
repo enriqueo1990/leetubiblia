@@ -35,6 +35,15 @@ test('descarta el grupo que duplica el plan personal', () => {
   assert.deepEqual(rows.map((r) => r.key), ['group-2'])
 })
 
+test('al ritmo de cada persona, el grupo se ve aparte solo si va por otro día', () => {
+  const same = group(1, { planId: 1, planStartDate: '2026-01-01', planSlug: 'marcos', day: 8 })
+  const keys = (mainDay) =>
+    buildExtraRows({ groupReadings: [same], materials: [], contents: {}, profile, t, mainDay }).map((r) => r.key)
+  assert.deepEqual(keys(3), ['group-1'])
+  assert.deepEqual(keys(8), [])
+  assert.deepEqual(keys(undefined), [])
+})
+
 test('un material completado no aparece', () => {
   const rows = buildExtraRows({
     groupReadings: [],

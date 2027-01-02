@@ -1167,5 +1167,13 @@
   "lecturas.plans": "Planes",
   "lecturas.choosePlanHelp": "Por dónde seguir leyendo tu Biblia.",
   "lecturas.journeyHelp": "Tus días con la Biblia y tus notas.",
-  "lecturas.withGroup": "Con {group}"
+  "lecturas.withGroup": "Con {group}",
+  "help.title": "Antes de leer",
+  "help.where": "Dónde estamos",
+  "help.look": "Qué mirar",
+  "help.think": "Para pensar",
+  "help.hard": "Si te cuesta",
+  "help.intro": "Antes de empezar",
+  "help.nextPlan": "Ver ese plan",
+  "help.badge": "con ayudas para empezar"
 }

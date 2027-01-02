@@ -5,6 +5,7 @@ import { planName } from '../../lib/planLabels.js'
 import { passageSummary } from '../../lib/passageGroups.js'
 import InlineError from '../../components/InlineError.jsx'
 import PassageList from '../../components/PassageList.jsx'
+import ReadingHelp from '../../components/ReadingHelp.jsx'
 import RetryError from '../../components/RetryError.jsx'
 import GroupReaders from './GroupReaders.jsx'
 
@@ -157,6 +158,7 @@ export default function GroupToday({
       >
         {t('hoy.markRead')}
       </button>
+      <ReadingHelp folded slug={day.planSlug} day={day.day} className="mt-3" />
       {sharesDay && <p className="mt-2 text-body leading-snug text-ink-soft">{t('groupReading.samePlanNote')}</p>}
       <InlineError message={saveError} className="mt-2" />
     </section>

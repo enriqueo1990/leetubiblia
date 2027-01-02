@@ -55,8 +55,8 @@ function useReportPending(extras, onPending) {
   }, [pendingCount, userId, profile, onPending])
 }
 
-export default function TodayExtras({ offerAdd = true, onPending }) {
-  const extras = useTodayExtras()
+export default function TodayExtras({ mainDay, offerAdd = true, onPending }) {
+  const extras = useTodayExtras(mainDay)
   useReportPending(extras, onPending)
   return <TodayExtrasList extras={extras} offerAdd={offerAdd} />
 }

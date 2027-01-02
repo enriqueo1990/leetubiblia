@@ -7,16 +7,20 @@ import {
   isCalendarMaterial,
   isReadToday,
 } from './materials.js'
+import { isOwnPace } from './planHelp.js'
 
+// `mainDay`: el día de tu plan que muestra Hoy.
 // `second`: la lectura del segundo plan ({ planId, label, day, read, refs }) o null.
-export function buildExtraRows({ groupReadings, materials, contents, profile, t, locale, second = null, now = new Date() }) {
+export function buildExtraRows({ groupReadings, materials, contents, profile, t, locale, second = null, mainDay = null, now = new Date() }) {
   // El grupo que sigue exactamente tu plan personal duplicaría la lectura
-  // principal de Hoy: se descarta.
+  // principal de Hoy: se descarta. En un plan al ritmo de cada persona puede ir por otro
+  // día aunque empezaran juntos: ahí la del grupo se ve aparte.
   const visibleGroups = (groupReadings ?? []).filter(
     (r) =>
       !(
         r.planId === profile?.active_plan_id &&
-        r.planStartDate === profile?.plan_start_date
+        r.planStartDate === profile?.plan_start_date &&
+        (!isOwnPace(r.planSlug) || mainDay == null || r.day === mainDay)
       )
   )
 

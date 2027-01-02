@@ -28,6 +28,8 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import InlineError from './InlineError.jsx'
 import PassageList from './PassageList.jsx'
 import RetryError from './RetryError.jsx'
+import ReadingHelp from './ReadingHelp.jsx'
+import { dayHelp } from '../lib/planHelp.js'
 import { ClosedExtras, TodayExtrasList } from './TodayExtras.jsx'
 
 const ReflectionSheet = lazy(() => import('./ReflectionSheet.jsx'))
@@ -192,6 +194,7 @@ function GroupCover({ reading, name, pending, children }) {
     if (pending !== null) rememberPending(user?.id, profile, pending)
   }, [pending, read, user?.id, profile])
   const { refs, groupId, groupName, day, planId, planStartDate } = reading
+  const help = dayHelp(reading.planSlug, day, locale)
   const dayLabel = t('planes.dayN', { n: day }).replace(/ /g, '\u00a0')
   const from = { to: '/', label: t('nav.hoy') }
   const nextRefs = usePlanDayRefs(user?.id, planId, day + 1, 'group')
@@ -324,6 +327,7 @@ function GroupCover({ reading, name, pending, children }) {
     {asking ? (
       <div className="mt-12">
         <NoteQuestion
+          question={help?.think}
           draftKey={noteKey}
           offline={!isOnline()}
           autoFocus={ask === 'write'}
@@ -336,7 +340,7 @@ function GroupCover({ reading, name, pending, children }) {
       </div>
     ) : read ? (
       <div className="mt-12">
-        <NoteSpot note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
+        <NoteSpot question={help?.think} note={note} canWrite={canWrite} onOpen={() => setNoteOpen(true)} onWrite={() => setAsk('write')} />
         {children(
           read,
           <>
@@ -351,6 +355,7 @@ function GroupCover({ reading, name, pending, children }) {
         {rows?.length === 0 && closedDays === 0 && (
           <p className="mt-4 text-body leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
         )}
+        {help && <ReadingHelp slug={reading.planSlug} day={day} />}
         {children(read)}
       </>
     )}

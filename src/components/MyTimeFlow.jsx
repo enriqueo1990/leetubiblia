@@ -6,6 +6,7 @@ import { addIntercession, getPrayerDeck, recordPrayed } from '../lib/db.js'
 import { myTimeSteps } from '../lib/myTime.js'
 import { markPrayedToday } from '../lib/prayedToday.js'
 import { leaveGhost, motionMs } from '../lib/motion.js'
+import { HelpBody } from './ReadingHelp.jsx'
 import PassageList from './PassageList.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { inputStyle } from './formStyles.js'
@@ -26,6 +27,7 @@ export default function MyTimeFlow({
   prayedToday = false,
   note,
   noteEditable,
+  help, // la ayuda del día, en los planes que la tienen
   onSaveNote,
   prefs,
   reflectionsEnabled,
@@ -190,8 +192,8 @@ export default function MyTimeFlow({
       {label}
     </button>
   )
-  const title = (text) => (
-    <h2 data-step-title className="mt-3.5 break-words text-[2.375rem] font-bold leading-[1.1] tracking-[-0.028em] text-ink outline-none">
+  const title = (text, size = 'text-[2.375rem] leading-[1.1] tracking-[-0.028em]') => (
+    <h2 data-step-title className={`mt-3.5 break-words font-bold text-ink outline-none ${size}`}>
       {text}
     </h2>
   )
@@ -221,6 +223,7 @@ export default function MyTimeFlow({
         <div className="mt-5">
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
+        {help && <HelpBody help={help} className="mt-6" />}
         <p className="mt-5 text-callout leading-relaxed text-ink-soft">{t('myTime.read.text')}</p>
       </>
     )
@@ -228,15 +231,15 @@ export default function MyTimeFlow({
   } else if (step === 'note') {
     content = (
       <>
-        {kicker(t('myTime.note.kicker'))}
-        {title(t('myTime.note.title'))}
+        {kicker(t(help ? 'help.think' : 'myTime.note.kicker'))}
+        {help ? title(help.think, 'text-[1.625rem] leading-snug tracking-[-0.02em]') : title(t('myTime.note.title'))}
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={5}
           autoFocus
           placeholder={t('myTime.note.placeholder')}
-          aria-label={t('myTime.note.title')}
+          aria-label={help?.think ?? t('myTime.note.title')}
           className="mt-6 w-full resize-none rounded-card p-4 text-[1.125rem] leading-relaxed text-ink outline-none"
           style={inputStyle}
         />

@@ -27,6 +27,7 @@ import RoomRow from '../components/RoomRow.jsx'
 import { ROWS } from '../components/rowStyles.js'
 import PlanCover from '../components/PlanCover.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
+import { PlanIntro } from '../components/ReadingHelp.jsx'
 import PlanDayMarkSheet from '../components/PlanDayMarkSheet.jsx'
 import PlanProgress from '../components/PlanProgress.jsx'
 import PlanDaySheet from '../components/PlanDaySheet.jsx'
@@ -488,6 +489,7 @@ export default function PlanDetail() {
             </div>
           </div>
           {head?.description && <p className="mt-6 text-row leading-relaxed text-ink">{planDescription(t, head)}</p>}
+          <PlanIntro slug={head?.slug} className="mt-7" />
         </>
       )}
 

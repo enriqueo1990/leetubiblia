@@ -26,7 +26,8 @@ import {
 } from '../lib/offline.js'
 import { isPersonalDataClosed } from '../lib/personalData.js'
 import { applyPendingOps } from '../lib/readingQueue.js'
-import { catchUpPace, computeAnchorDay, paceEndISO, unreadBefore } from '../lib/dateMath.js'
+import { catchUpPace, computeAnchorDay, paceDay, paceEndISO, unreadBefore } from '../lib/dateMath.js'
+import { isOwnPace } from '../lib/planHelp.js'
 import { readCache, writeCache, wasDropped, cacheEpoch, droppedSince } from '../lib/memCache.js'
 
 // Reconstruye el Map day→fecha desde el snapshot offline. Tolera el formato viejo
@@ -174,7 +175,9 @@ export function useReading({ slowCopy = false } = {}) {
   // por la de hoy en el próximo arranque.
   const contentDate = useRef(init?.date ?? null)
 
-  const todayDay = planStart ? dayNumberFor(planStart) : null
+  // Un plan al ritmo de la persona no mira el calendario: nunca queda atrasado.
+  const ownPace = isOwnPace(plan?.slug)
+  const todayDay = !planStart ? null : ownPace ? paceDay(completedMap, plan.duration_days) : dayNumberFor(planStart)
 
   // Set de días leídos (identidad estable mientras no cambie el progreso). El
   // resto del hook y las pantallas lo usan con .has/.size, igual que antes.
@@ -302,7 +305,7 @@ export function useReading({ slowCopy = false } = {}) {
       const map = applyPendingOps(progress.completions, pending, planId)
       const others = progress.otherDates
       const day = todayLocalISO()
-      const calDay = dayNumberFor(planStart)
+      const calDay = isOwnPace(planRow.slug) ? paceDay(map, planRow.duration_days) : dayNumberFor(planStart)
       const anchor = computeAnchorDay(map, calDay, planRow.duration_days)
       let refs = []
       if (anchor != null && anchor >= 1 && anchor <= planRow.duration_days) {
@@ -481,7 +484,7 @@ export function useReading({ slowCopy = false } = {}) {
   // Atraso respecto del calendario: huecos antes de hoy (sin contar hoy pendiente).
   const behindCap = todayDay != null && duration != null ? Math.min(todayDay, duration) : null
   const firstUnread = behindCap != null ? firstUnreadDay(completed, behindCap) : null
-  const behind = behindCap != null ? unreadBefore(completed, behindCap) : 0
+  const behind = behindCap != null && !ownPace ? unreadBefore(completed, behindCap) : 0
 
   // Próximo día sin leer en todo el plan (duration+1 si está todo leído).
   const nextUnread = duration != null ? firstUnreadDay(completed, duration) : null
@@ -556,6 +559,7 @@ export function useReading({ slowCopy = false } = {}) {
     hasPlan: !!planId,
     plan,
     todayDay,
+    ownPace,
     displayDay,
     staleReadings,
     todayRefs,

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import planMinutes from '../data/planMinutes.json'
+import { planHelp } from '../lib/planHelp.js'
 import { CheckIcon, RowChevron } from './icons.jsx'
 import PlanCover from './PlanCover.jsx'
 
@@ -15,10 +16,10 @@ import PlanCover from './PlanCover.jsx'
 //   meta           reemplaza a «un año · 10 min por día» (tu plan: «Día 47 de 365»)
 //   motive         va primero y grande («Recién empiezo»), con el plan debajo (bienvenida)
 export default function PlanCard({ plan, mode = 'link', to, state, active = false, meta = null, onSelect, disabled = false, motive = null }) {
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
   const minutes = planMinutes[plan.slug]
   const facts =
-    meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null].filter(Boolean).join(' · ')
+    meta ?? [durationLabel(t, plan.duration_days), minutes ? t('planes.minutesPerDay', { n: minutes }) : null, planHelp(plan.slug, locale) && t('help.badge')].filter(Boolean).join(' · ')
   const select = mode === 'select' || (mode === 'go' && active)
 
   const body = (

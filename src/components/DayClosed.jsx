@@ -11,6 +11,7 @@ import { CameraIcon, CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
 import AddReadingRow from './AddReadingRow.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
+import { ThinkAbout } from './ReadingHelp.jsx'
 
 // El cierre del día en Hoy: la misma tapa, más baja, dice qué leíste y qué te espera
 // mañana. Primero una sola pregunta (la nota); después, las otras lecturas de hoy, tu semana,
@@ -150,8 +151,9 @@ export function ClosedCover({ asking, pending = 0, passage, refs, tomorrow, name
 const drafts = new Map()
 
 // Una sola pregunta, sin hoja: se contesta acá o se deja para otro día.
+// `question`: la del capítulo, en los planes con ayudas; si no, la de siempre.
 // `autoFocus`: se llegó tocando «Escribir una nota» (al marcar no se abre el teclado solo).
-export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onSkip }) {
+export function NoteQuestion({ question, draftKey, offline, autoFocus = false, onSave, onSkip }) {
   const { t } = usePreferences()
   const id = useId()
   const [body, setBody] = useState(() => drafts.get(draftKey) ?? '')
@@ -173,7 +175,10 @@ export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onS
 
   return (
     <section>
-      <label htmlFor={id} className="day-title leading-tight">{t('hoy.note.question')}</label>
+      {question && <p className="mb-1 text-callout font-semibold text-accent-ink">{t('help.think')}</p>}
+      <label htmlFor={id} className={question ? 'block text-[1.375rem] font-bold leading-snug tracking-[-0.01em] text-ink' : 'day-title leading-tight'}>
+        {question ?? t('hoy.note.question')}
+      </label>
       <textarea
         id={id}
         autoFocus={autoFocus}
@@ -206,7 +211,7 @@ export function NoteQuestion({ draftKey, offline, autoFocus = false, onSave, onS
 // La nota del día ya cerrado: la que escribiste, o un enlace para escribirla (la pregunta
 // ya se hizo una vez: no se repite).
 // note: undefined mientras no se sabe (no se ofrece nada todavía).
-export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
+export function NoteSpot({ question, note, canWrite, onOpen, onWrite }) {
   const { t } = usePreferences()
   if (note) {
     return (
@@ -220,16 +225,22 @@ export function NoteSpot({ note, canWrite, onOpen, onWrite }) {
       </button>
     )
   }
-  if (!canWrite || note === undefined) return null
-  return (
+  const write = canWrite && note !== undefined && (
     <button
       type="button"
       onClick={onWrite}
-      className="-mt-5 mb-6 flex min-h-11 w-fit items-center gap-2 text-callout font-semibold text-accent-ink"
+      className={`flex min-h-11 w-fit items-center gap-2 text-callout font-semibold text-accent-ink ${question ? 'mt-1' : '-mt-5 mb-6'}`}
     >
       <PencilIcon size={18} />
       {t('hoy.note.write')}
     </button>
+  )
+  if (!question) return write || null
+  return (
+    <div className="mb-9">
+      <ThinkAbout question={question} />
+      {write}
+    </div>
   )
 }
 

@@ -8,7 +8,7 @@ import { isPlanFinished, secondPlanOf } from './secondPlan.js'
 import { activeMaterials, loadMaterialContent } from './materials.js'
 import { buildExtraRows } from './todayExtrasRows.js'
 
-export function useTodayExtras() {
+export function useTodayExtras(mainDay = null) {
   const { user, profile, updateProfile } = useAuth()
   const { t, locale } = usePreferences()
   const [groupReadings, setGroupReadings] = useState(null)
@@ -116,9 +116,10 @@ export function useTodayExtras() {
         t,
         locale,
         second: second ? { ...second, label: planName(t, second.plan) } : null,
+        mainDay,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [groupReadings, second, contents, profile, t, locale]
+    [groupReadings, second, contents, profile, t, locale, mainDay]
   )
 
   return {

@@ -9,6 +9,8 @@ import { planName } from '../lib/planLabels.js'
 import { isPlanFinished, secondPlanOf } from '../lib/secondPlan.js'
 import AddReadingSheet from '../components/AddReadingSheet.jsx'
 import BackLink from '../components/BackLink.jsx'
+import ReadingHelp, { PlanEnd, ThinkAbout } from '../components/ReadingHelp.jsx'
+import { dayHelp } from '../lib/planHelp.js'
 import RetryError from '../components/RetryError.jsx'
 import PassageList from '../components/PassageList.jsx'
 import InlineError from '../components/InlineError.jsx'
@@ -75,6 +77,7 @@ export default function PlanReading() {
   const { plan, map, day, read, refs, totalDays } = data
   const finished = isPlanFinished(map, totalDays)
   const next = firstUnreadDay(map, totalDays)
+  const help = day != null ? dayHelp(plan.slug, day, locale) : null
 
   // Optimista pero honesto: cambia ya y, si no se guardó, vuelve atrás y avisa.
   async function toggle() {
@@ -139,8 +142,10 @@ export default function PlanReading() {
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
       )}
+      {help && (read ? <ThinkAbout question={help.think} className="mt-9" /> : <ReadingHelp key={day} slug={plan.slug} day={day} className="mb-6 mt-9" />)}
       {finished && (
         <div className="mt-8">
+          <PlanEnd slug={plan.slug} from={{ to: '/', label: t('nav.hoy') }} className="mb-6" />
           <p role="status" className="text-body text-ink-soft">{t('planes.secondOver')}</p>
           <button type="button" onClick={() => setChoosing(true)} disabled={saving} className="btn btn-primary mt-4">
             {t('planes.chooseNext')}

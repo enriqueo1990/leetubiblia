@@ -35,6 +35,8 @@ import { BookIcon, CheckIcon, GearIcon, InstallIcon, RowChevron, ShareIcon, XIco
 import { ClosedCover, KeepReading, NoteQuestion, NoteSpot, PrayInvite, WeekSoFar } from '../components/DayClosed.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
+import ReadingHelp, { PlanEnd } from '../components/ReadingHelp.jsx'
+import { dayHelp } from '../lib/planHelp.js'
 import { savedDayRefs, usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { usePrayToday } from '../hooks/usePrayToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
@@ -291,7 +293,8 @@ export default function Hoy() {
   // Lo que espera mañana, para decirlo al cerrar el día (se pide antes de marcar).
   const nextAnchor =
     duration != null && shownDay != null && r.todayDay != null
-      ? tomorrowDay(new Set([...r.completed, shownDay]), r.todayDay, duration)
+      ? // Sin calendario, mañana es siempre el próximo sin leer.
+        tomorrowDay(new Set([...r.completed, shownDay]), r.ownPace ? 0 : r.todayDay, duration)
       : null
   const nextRefs = usePlanDayRefs(user?.id, planId, nextAnchor, 'next')
   // Vuelve después de unos días: ni hoy ni ayer hay lecturas, y quedaron huecos.
@@ -621,6 +624,7 @@ export default function Hoy() {
   // En qué libro sigue: el de hoy o, si dejó días sin leer, donde quedó.
   const nextBooks = new Set(groupPassages((showWelcome ? resumeRefs : refsShown) ?? [], locale).map((g) => g.name))
   const tomorrow = nextRefs ? passageSummary(nextRefs, locale) : null
+  const help = dayShown != null ? dayHelp(r.plan?.slug, dayShown, locale) : null
 
   // Una por año: se contesta al salir, por cualquiera de sus puertas.
   function answerNewYear() {
@@ -972,6 +976,8 @@ export default function Hoy() {
             )}
           </div>
 
+          <PlanEnd slug={r.plan?.slug} from={{ to: '/', label: t('nav.hoy') }} className="mt-6" />
+
           {/* Acciones */}
           <div className="mt-5 space-y-3">
             <button
@@ -1202,9 +1208,14 @@ export default function Hoy() {
             <p className="mt-4 text-body leading-relaxed text-ink-soft">{t('hoy.firstDayHint')}</p>
           )}
 
+          {help && !closed && !showWelcome && !readingUnavailable && !(viewingAhead && aheadLoading) && (
+            <ReadingHelp key={dayShown} slug={r.plan.slug} day={dayShown} />
+          )}
+
           {asking && (
             <div className="mt-12">
               <NoteQuestion
+                question={help?.think}
                 draftKey={noteKey}
                 offline={r.offline}
                 autoFocus={ask === 'write'}
@@ -1221,7 +1232,7 @@ export default function Hoy() {
           )}
           {closed && !asking && (
             <div className="mt-12">
-              <NoteSpot note={note} canWrite={canWrite} onOpen={() => setReflectOpen(true)} onWrite={() => setAsk('write')} />
+              <NoteSpot question={help?.think} note={note} canWrite={canWrite} onOpen={() => setReflectOpen(true)} onWrite={() => setAsk('write')} />
               <ClosedDay
                 key={localDay}
                 onPending={setExtrasPending}
@@ -1257,7 +1268,7 @@ export default function Hoy() {
           plan terminado sigue visible: ahí son justo lo que queda por leer. */}
       {/* key: al cambiar el día se arma de nuevo (los ✓ y la lectura de cada grupo
           son de una fecha). */}
-      <TodayExtras key={localDay} onPending={setExtrasPending} offerAdd={!showNewYear && !showWelcome && !r.showBehind && !startingOut} />
+      <TodayExtras mainDay={r.displayDay} key={localDay} onPending={setExtrasPending} offerAdd={!showNewYear && !showWelcome && !r.showBehind && !startingOut} />
 
       {/* Sugerencias (recordatorio, instalar, meta, Biblioteca, Mi tiempo): una
           por vez y al final, sin cortar entre la lectura y lo tuyo. */}
@@ -1320,6 +1331,7 @@ export default function Hoy() {
             prayedToday={Boolean(pray.prayed)}
             note={note}
             noteEditable={noteEditable}
+            help={help}
             onSaveNote={async (body) => {
               const show = await keepNote(body)
               show()
