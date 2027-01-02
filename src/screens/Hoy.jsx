@@ -51,7 +51,7 @@ import { canOfferReminder, wasReminderOfferDismissed } from '../lib/reminderOffe
 import { shouldOfferLibraryMoment, suggestedMaterials, wasLibraryMomentSeen } from '../lib/libraryOffer.js'
 import { hasSecondPlanSupport } from '../lib/secondPlan.js'
 import { OPEN_WHATS_NEW_EVENT, WHATS_NEW_META_KEY, readLocalWhatsNew, shouldShowWhatsNew } from '../lib/whatsNew.js'
-import { isNewYearSeason, readNewYearAnswer, saveNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
+import { isNewYearPreview, isNewYearSeason, readNewYearAnswer, saveNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
 import { goalMoment, wasGoalMomentSeen } from '../lib/goalOffer.js'
 import { useDonationGoal } from '../hooks/useDonationGoal.js'
 import { isIOSBrowser } from '../lib/platform.js'
@@ -132,6 +132,9 @@ export default function Hoy() {
   // Cuántas de las otras lecturas quedan hoy: decide si la tapa ya dice «Hasta mañana».
   // null: todavía no se sabe.
   const [extrasPending, setExtrasPending] = useState(() => knownPending(user?.id, profile))
+  // La muestra: al cerrarla no aparece detrás la de verdad, que sí puede mover el plan.
+  const [newYearPreview] = useState(() => isNewYearPreview(window.location))
+  const [previewClosed, setPreviewClosed] = useState(false)
   const [newYearAnswer, setNewYearAnswer] = useState(() => readNewYearAnswer(user?.id))
   const [libraryMomentClosed, setLibraryMomentClosed] = useState(false)
   const [libraryMomentSticky, setLibraryMomentSticky] = useState(false) // agregado: queda el "Listo"
@@ -508,11 +511,9 @@ export default function Hoy() {
   const newYear = shouldOfferNewYear({ todayISO: localDay, planStart: profile?.plan_start_date, answeredYear: newYearAnswer })
   const showWelcome = away && !r.planFinished && !viewingAhead && !doneShown
   const showNewYear =
-    hasSecondPlanSupport(profile) &&
-    !r.planFinished &&
-    !viewingAhead &&
-    !doneShown &&
-    newYear
+    newYearPreview
+      ? !previewClosed
+      : hasSecondPlanSupport(profile) && !r.planFinished && !viewingAhead && !doneShown && newYear
   // Recordatorio: aparece con el día mostrado ya marcado, pasado el respiro de
   // la marca (el momento de más ganas). Tiene prioridad sobre instalar.
   const showReminderOffer =
@@ -630,6 +631,7 @@ export default function Hoy() {
 
   // Una por año: se contesta al salir, por cualquiera de sus puertas.
   function answerNewYear() {
+    if (newYearPreview) return setPreviewClosed(true)
     const year = localDay.slice(0, 4)
     saveNewYearAnswer(user?.id, year)
     setNewYearAnswer(year)
@@ -1278,7 +1280,7 @@ export default function Hoy() {
             year={localDay.slice(0, 4)}
             name={name}
             book={nextBooks.size === 1 ? [...nextBooks][0] : null}
-            fresh={shouldShowWhatsNew({
+            fresh={newYearPreview || shouldShowWhatsNew({
               seenAccount: user?.user_metadata?.[WHATS_NEW_META_KEY] ?? null,
               seenLocal: readLocalWhatsNew(user?.id),
               accountCreatedAt: profile?.created_at ?? user?.created_at,
@@ -1289,7 +1291,7 @@ export default function Hoy() {
             }}
             onKeep={answerNewYear}
             onGoOn={
-              showWelcome
+              showWelcome && !newYearPreview
                 ? async () => {
                     await r.reprogramar()
                     answerNewYear()
