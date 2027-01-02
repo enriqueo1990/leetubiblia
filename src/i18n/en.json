@@ -273,7 +273,6 @@
     "other": "{count} days left unmarked"
   },
   "hoy.reprogramando": "Updating…",
-  "hoy.reprogramar": "Pick up where I left off",
   "hoy.dismissBehind": "Dismiss notice",
   "hoy.reprogramarError": "Couldn't reschedule. Check your connection and try again.",
   "hoy.reprogramado": "Done, we'll keep going from today.",
@@ -1014,7 +1013,6 @@
   "planes.allDays": "See every day",
   "planes.changeSomething": "Change something",
   "planes.otherDay": "I’m on a different day",
-  "planes.otherDayHelp": "If you read but didn’t mark it, or want to go back.",
   "planes.nowAt": "The app is now showing you day {day} of {total}.",
   "planes.goOnFrom": "Continue on day {day}",
   "planes.changeHelp": "What you’ve read is kept.",

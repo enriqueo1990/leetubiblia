@@ -54,8 +54,8 @@ export async function loadSecondReading(userId, planId, atDay = null) {
 // Marca o desmarca un día. Sin red queda en este teléfono y sube sola: devuelve
 // { pending: true }. Lanza solo si el servidor la rechazó. `since`: en la lectura de un
 // grupo, el día en que empezó el plan.
-export async function saveDayRead(userId, planId, dayNumber, read, since) {
-  const op = { type: read ? 'mark' : 'unmark', planId, dayNumber, completedOn: todayLocalISO(), since }
+export async function saveDayRead(userId, planId, dayNumber, read, since, completedOn = todayLocalISO()) {
+  const op = { type: read ? 'mark' : 'unmark', planId, dayNumber, completedOn, since }
   const endWrite = trackWrite(userId, planId, dayNumber)
   try {
     await sendReading(userId, op)

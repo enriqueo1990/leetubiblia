@@ -42,9 +42,9 @@ import { scrollTopOnEnter, useAppOrigin, useLandingView } from './landingHydrati
 
 const HOY = [
   { icon: <BookIcon size={22} />, name: 'La lectura de hoy', desc: 'Cada mañana ves solo las referencias del día, grandes y claras. Una pantalla, una tarea.' },
-  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si te atrasás, la app te lo dice sin culpa y podés reprogramar.' },
+  { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Marcar como leído', desc: 'Un toque y queda registrado. Si quedaron días sin marcar, la app te lo dice sin culpa y elegís: ponerte al día o correr la fecha.' },
   { icon: <BookIcon size={22} />, name: 'Abrir en tu app de Biblia', desc: 'Un botón te lleva al capítulo exacto del día en YouVersion o BibleGateway, como prefieras, en la versión de tu idioma. Igual, la lectura la hacés en tu Biblia.' },
-  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días con la Biblia, cuánto llevás del plan y tus últimas cinco semanas. Para acomodar lo que ya leíste, entrá a tu plan y tocá «Voy en otro día».' },
+  { icon: <ChartIcon size={22} />, name: 'Progreso sin culpa', desc: 'Tus días con la Biblia, cuánto llevás del plan y tus últimas cinco semanas. Si te olvidaste de marcar un día, entrá a tu plan y tocalo en la lista.' },
   { icon: <BookIcon size={22} />, name: 'También hoy', desc: 'Debajo de tu lectura aparecen las otras lecturas del día: las de los grupos que seguís y las de tus materiales. Cada fila dice qué toca, y lo que ya terminaste deja de ocupar tu día.' },
   { icon: <AwardIcon size={22} />, name: 'Tu recorrido', desc: 'En Progreso: tus días con la Biblia, los planes que terminaste y las oraciones con respuesta.' },
   { icon: <PencilIcon size={22} />, name: 'Tus notas', desc: 'En Progreso, mes por mes: lo que te quedó de cada lectura y el pasaje que leíste. Privado, solo tuyo.' },

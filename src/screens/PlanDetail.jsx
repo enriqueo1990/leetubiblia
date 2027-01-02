@@ -6,7 +6,9 @@ import { usePreferences } from '../lib/preferences.jsx'
 import { passageLine } from '../lib/passageLine.js'
 import BackLink from '../components/BackLink.jsx'
 import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, rewindPlanTo, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
-import { firstUnreadDay } from '../lib/dateMath.js'
+import { addDaysISO, firstUnreadDay } from '../lib/dateMath.js'
+import { fmtPlanEnd } from '../lib/planEnd.js'
+import { saveDayRead } from '../lib/offlineReadings.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
 import ResumeFromDay from '../components/ResumeFromDay.jsx'
@@ -24,6 +26,8 @@ import { CheckIcon } from '../components/icons.jsx'
 import RoomRow from '../components/RoomRow.jsx'
 import { ROWS } from '../components/rowStyles.js'
 import PlanCover from '../components/PlanCover.jsx'
+import CatchUpSheet from '../components/CatchUpSheet.jsx'
+import PlanDayMarkSheet from '../components/PlanDayMarkSheet.jsx'
 import PlanDaySheet from '../components/PlanDaySheet.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
@@ -79,6 +83,10 @@ export default function PlanDetail() {
   const [previousFailed, setPreviousFailed] = useState(null)
   const [jumpInput, setJumpInput] = useState('')
   const [allDays, setAllDays] = useState(false)
+  const [openDay, setOpenDay] = useState(null) // el día tocado en la lista
+  const [onlyMissing, setOnlyMissing] = useState(Boolean(state?.missing)) // solo los que quedaron sin marcar
+  const [catchingUp, setCatchingUp] = useState(false)
+  const listRef = useRef(null)
   const [dayOpen, setDayOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const todayRef = useRef(null)
@@ -145,9 +153,13 @@ export default function PlanDetail() {
   const collapsed = !allDays && duration > peekSize + 2
   const firstShown = collapsed ? peekStart : windowStart
   const windowEnd = Math.min(duration, firstShown + (collapsed ? peekSize : WINDOW_SIZE) - 1)
-  const visibleDays = days?.filter(
-    (d) => d.day_number >= firstShown && d.day_number <= windowEnd
-  )
+  // Los que quedaron sin marcar antes de hoy, con la misma cuenta que el aviso de Hoy. A
+  // quien va adelantado no se le dice que falta algo.
+  const behind = isActive && !r.loading && !(r.displayDay > r.todayDay) ? r.behind : 0
+  const missing = onlyMissing && behind > 0
+  const visibleDays = missing
+    ? days?.filter((d) => d.day_number < Math.min(r.todayDay, duration) && !r.completed.has(d.day_number)).slice(0, WINDOW_SIZE)
+    : days?.filter((d) => d.day_number >= firstShown && d.day_number <= windowEnd)
 
   useEffect(() => {
     if (!days || currentDay == null) return
@@ -166,6 +178,29 @@ export default function PlanDetail() {
       scrolled.current = true
     }
   }, [days, currentDay, windowStart, allDays])
+
+  // Desde «Ponerme al día»: la lista de los que faltan, a la vista.
+  const ready = Boolean(days) && behind > 0
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (!state?.missing || !ready || arrived.current) return
+    arrived.current = true
+    listRef.current?.scrollIntoView({ block: 'start' })
+  }, [state, ready])
+
+  // Marcar o desmarcar el día tocado. Lo leído antes lleva la fecha en que tocaba (o ayer):
+  // con la de hoy sumaría al día de hoy.
+  async function saveDay(day, read, when) {
+    const yesterday = addDaysISO(todayLocalISO(), -1)
+    const due = isActive ? addDaysISO(profile.plan_start_date, day - 1) : yesterday
+    const on = when === 'before' ? (due < yesterday ? due : yesterday) : todayLocalISO()
+    if (isActive) return r.toggleDay(day, read, on) // optimista: si falla, avisa la pantalla
+    await saveDayRead(user.id, planId, day, read, undefined, on)
+    const map = new Map(savedMap)
+    if (read) map.set(day, on)
+    else map.delete(day)
+    setSaved({ planId, map })
+  }
 
   // El avance guardado se busca al entrar, para que el botón diga dónde se retoma.
   useEffect(() => {
@@ -410,6 +445,23 @@ export default function PlanDetail() {
               <div className="h-full rounded-full bg-accent-action" style={{ width: `${r.completedCount ? Math.max(2, r.percent) : 0}%` }} />
             </div>
           )}
+          {plan && !r.loading && !r.planFinished && (
+            <div className="mt-3 text-callout leading-snug text-ink-soft">
+              <p className="tabular-nums">
+                {t('progreso.planDays', { read: r.completedCount, total: plan.duration_days })}
+                {r.percent > 0 && ` · ${r.percent} %`}
+              </p>
+              {r.endsOn && <p>{t(behind ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })}</p>}
+              {behind > 0 && (
+                <p className="mt-2 flex flex-wrap items-center gap-x-3">
+                  {t('hoy.behind', { count: behind })}
+                  <button type="button" onClick={() => setCatchingUp(true)} className="min-h-11 font-semibold text-accent-ink">
+                    {t('catchUp.open')}
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -511,12 +563,13 @@ export default function PlanDetail() {
       )}
 
       {/* Los días: un vistazo; la lista entera, a un toque. */}
+      <div ref={listRef} className="scroll-mt-4" />
       <SectionLabel
         className="mt-9"
         action={
           /* Planes largos (M'Cheyne, Cronológico, Oficio Diario...) no se recorren
              a mano: un salto directo al día evita scrollear cientos de filas. */
-          allDays && duration > 30 ? (
+          allDays && !missing && duration > 30 ? (
             <form onSubmit={jumpToDay} className="flex items-center gap-1.5">
               <input
                 type="text"
@@ -535,11 +588,15 @@ export default function PlanDetail() {
           ) : null
         }
       >
-        {t(collapsed && !place ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
+        {t(missing ? 'planes.missingDays' : collapsed && !place ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
       </SectionLabel>
+      {days && (isActive || isSecond) && (
+        <p className="mb-1 text-body leading-snug text-ink-soft">{t('planes.tapDay')}</p>
+      )}
+      {r.readWriteError && isActive && <InlineError message={t('hoy.readWriteError')} className="my-2" />}
       {days === null && !loadError && <SkeletonRows count={5} />}
       {loadError && <RetryError message={t('planes.detailLoadError')} onRetry={load} />}
-      {days && !collapsed && windowStart > 1 && (
+      {days && !missing && !collapsed && windowStart > 1 && (
         <button
           type="button"
           className="btn btn-secondary my-3"
@@ -551,6 +608,8 @@ export default function PlanDetail() {
       {visibleDays && <ol className={ROWS}>
         {visibleDays.map((d) => {
           const isCurrent = d.day_number === currentDay
+          const Row = isActive || isSecond ? 'button' : 'div'
+          const unmarked = behind > 0 && d.day_number < Math.min(r.todayDay, duration) && !r.completed.has(d.day_number)
           const read = isActive ? r.completed.has(d.day_number) : Boolean(savedMap?.has(d.day_number))
           return (
             <li
@@ -559,29 +618,39 @@ export default function PlanDetail() {
               ref={isCurrent ? todayRef : undefined}
               tabIndex={-1}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`flex items-start gap-3 py-3.5 ${isCurrent ? '-mx-3 rounded-input bg-accent-tint px-3' : ''}`}
+              className={isCurrent ? '-mx-3 rounded-input bg-accent-tint px-3' : ''}
             >
+              <Row {...(Row === 'button' ? { type: 'button', disabled: !isActive && !savedMap, onClick: () => setOpenDay(d) } : {})} className="flex min-h-[52px] w-full items-start gap-3 py-3.5 text-left">
               <span className={`w-16 shrink-0 whitespace-nowrap text-body leading-6 tabular-nums ${isCurrent ? 'font-semibold text-accent-ink' : 'text-ink-soft'}`}>
                 {t('planes.dayN', { n: d.day_number })}
               </span>
               <span className={`min-w-0 flex-1 text-callout leading-6 text-ink ${isCurrent ? 'font-semibold' : ''}`}>
                 {passageLine(d.refs, locale, Infinity)}
+                {unmarked && !missing && <span className="block text-meta font-medium text-ink-soft">{t('planes.unmarked')}</span>}
               </span>
               {read && (
                 <span role="img" aria-label={t('hoy.read')} className="flex h-6 shrink-0 items-center text-accent-ink">
                   <CheckIcon size={18} strokeWidth={2.6} />
                 </span>
               )}
+              </Row>
             </li>
           )
         })}
       </ol>}
-      {days && collapsed && (
-        <button type="button" onClick={() => setAllDays(true)} className="mt-1 min-h-11 text-callout font-semibold text-accent-ink">
-          {t('planes.allDays')}
+      {days && (missing || collapsed) && (
+        <button
+          type="button"
+          onClick={() => {
+            setOnlyMissing(false)
+            if (!missing) setAllDays(true)
+          }}
+          className="mt-1 min-h-11 text-callout font-semibold text-accent-ink"
+        >
+          {t(missing ? 'planes.backToAll' : 'planes.allDays')}
         </button>
       )}
-      {days && !collapsed && windowEnd < duration && (
+      {days && !missing && !collapsed && windowEnd < duration && (
         <button
           type="button"
           className="btn btn-secondary mt-3"
@@ -610,6 +679,26 @@ export default function PlanDetail() {
         </section>
       )}
 
+      {openDay && (
+        <PlanDayMarkSheet
+          day={openDay.day_number}
+          refs={openDay.refs}
+          read={isActive ? r.completed.has(openDay.day_number) : Boolean(savedMap?.has(openDay.day_number))}
+          onSave={(read, when) => saveDay(openDay.day_number, read, when)}
+          onClose={() => setOpenDay(null)}
+        />
+      )}
+      {catchingUp && (
+        <CatchUpSheet
+          r={r}
+          onCatchUp={() => {
+            setCatchingUp(false)
+            setOnlyMissing(true)
+            requestAnimationFrame(() => listRef.current?.scrollIntoView({ block: 'start' }))
+          }}
+          onClose={() => setCatchingUp(false)}
+        />
+      )}
       {dayOpen && <PlanDaySheet plan={plan} day={r.displayDay} onSaved={() => reloadReading.current()} onClose={() => setDayOpen(false)} />}
       {adding && (
         <Suspense fallback={null}>

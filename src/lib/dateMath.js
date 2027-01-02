@@ -111,3 +111,60 @@ export function weekdayMonFirst(iso) {
   const [y, m, d] = iso.split('-').map(Number)
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
 }
+
+// Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
+// calendario (decidido con Enrique, 2026-07-08):
+//  - Si vas ATRASADO → el día del calendario (regla canónica: mostrás la lectura
+//    de la fecha, con su banner de reprogramar y la posibilidad de dejar huecos).
+//  - Si marcaste lecturas HOY → el día MÁS ALTO marcado hoy. Ahí dejaste el
+//    señalador: leer adelantado mueve tu "hoy", y volver a la pantalla te espera
+//    en ese día cerrado (chip ✓, nota, "leer el siguiente") hasta mañana.
+//  - Si no marcaste nada hoy (al día o adelantado de días previos) → el PRÓXIMO
+//    día sin leer: cada mañana te espera tu próxima lectura.
+//  - null → plan terminado (todo leído).
+export function computeAnchorDay(completedMap, calendarDay, duration) {
+  const nextUnread = firstUnreadDay(completedMap, duration)
+  if (nextUnread > duration) return null
+
+  // El señalador manda, ANTES que el atraso: si marcaste algún día HOY, Hoy se
+  // queda en el más avanzado que leíste —aunque te hayas adelantado al calendario
+  // o dejado un hueco atrás—. Leer adelantado mueve tu "hoy"; volver a la pantalla
+  // te espera ahí, no te devuelve al día del calendario ni te empuja al siguiente.
+  if (typeof completedMap.get === 'function') {
+    const today = todayLocalISO()
+    let lastToday = null
+    for (const [day, date] of completedMap) {
+      if (date === today && day <= duration && (lastToday == null || day > lastToday)) {
+        lastToday = day
+      }
+    }
+    // Salvo un día viejo marcado hoy desde el plan (ponerse al día) con la lectura de la
+    // fecha todavía pendiente: esa sigue esperando.
+    const caughtUp = lastToday != null && calendarDay <= duration && lastToday < calendarDay && !completedMap.has(calendarDay)
+    if (lastToday != null && !caughtUp) return lastToday
+  }
+
+  // No leíste hoy: si venís atrasado respecto del calendario, mostrás la lectura
+  // de la fecha (con banner de reprogramar y la opción de dejar huecos). Si no,
+  // tu próxima lectura sin leer.
+  const cap = Math.min(calendarDay, duration)
+  const behind = unreadBefore(completedMap, cap)
+  if (behind > 0 && calendarDay <= duration) return calendarDay
+  return nextUnread
+}
+
+// Cuándo termina el plan leyendo un día por vez desde hoy (o desde mañana, si hoy ya se
+// leyó). Al día coincide con el calendario; adelantado, es antes; con huecos, después.
+export function paceEndISO(completedSet, duration, readToday, todayISO = todayLocalISO()) {
+  const left = unreadBefore(completedSet, duration + 1)
+  return left ? addDaysISO(todayISO, left - (readToday ? 0 : 1)) : null
+}
+
+// Lo que hace falta para ponerse al día sin correr el final: lecturas de más por día y en
+// cuántos días. null si ya no entra con un ritmo razonable (hasta tres de más).
+export function catchUpPace(behind, calendarDay, duration) {
+  const daysLeft = duration - calendarDay + 1
+  if (behind < 1 || daysLeft < 1) return null
+  const extra = Math.ceil(behind / daysLeft)
+  return extra > 3 ? null : { extra, days: Math.ceil(behind / extra) }
+}

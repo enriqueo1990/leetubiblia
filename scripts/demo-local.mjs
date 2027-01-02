@@ -104,6 +104,12 @@ const CASES = {
     follow: true,
     full: true,
   },
+  anual: {
+    title: 'Lee la Biblia en un año y le faltó marcar',
+    text: 'Va por el día 47 y tiene tres días sueltos sin marcar: 12, 31 y 40.',
+    profile: () => ({ active_plan_id: planId('cronologico'), plan_start_date: day(46) }),
+    progress: () => readDays('cronologico', 46, 46).filter((r) => ![12, 31, 40].includes(r.day_number)),
+  },
   grupos: {
     title: 'Está en cinco grupos',
     text: 'Uno que lidera, uno de 15 personas, uno sin plan, uno recién creado y el de siempre.',

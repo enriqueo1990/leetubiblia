@@ -292,7 +292,6 @@
     "other": "Quedaron {count} días sin marcar"
   },
   "hoy.reprogramando": "Acomodando…",
-  "hoy.reprogramar": "Seguir desde donde quedé",
   "hoy.dismissBehind": "Descartar aviso",
   "hoy.reprogramarError": "No se pudo reprogramar. Revisá tu conexión e intentá de nuevo.",
   "hoy.reprogramado": "Listo, seguimos desde hoy.",
@@ -356,7 +355,6 @@
   "progreso.planDays": "{read} de {total} días del plan",
   "progreso.last5weeks": "Últimas 5 semanas",
   "progreso.heatmapSummary": "{read} de los últimos {total} días con lectura",
-  "progreso.behindReprogramando": "Acomodando…",
   "progreso.reprogramado": "Listo, seguimos desde hoy.",
   "diario.loadError": "No se pudieron cargar tus notas.",
   "diario.empty.text": "Al terminar tu lectura en Hoy, anotá en una línea lo que te quedó. La vas a encontrar acá, día tras día.",
@@ -1040,7 +1038,7 @@
   "planes.allDays": "Ver todos los días",
   "planes.changeSomething": "Cambiar algo",
   "planes.otherDay": "Voy en otro día",
-  "planes.otherDayHelp": "Si leíste y te faltó marcar, o querés volver atrás.",
+  "planes.otherDayHelp": "Si en tu Biblia vas más adelante, o querés volver atrás.",
   "planes.nowAt": "Ahora la app te muestra el día {day} de {total}.",
   "planes.goOnFrom": "Seguir en el día {day}",
   "planes.changeHelp": "Lo que leíste se conserva.",
@@ -1063,7 +1061,6 @@
     "one": "Quedó {count} día sin marcar. Sin apuro.",
     "other": "Quedaron {count} días sin marcar. Sin apuro."
   },
-  "progreso.goOnFromHere": "Seguir desde donde quedé",
   "progreso.kept": "Lo que fuiste guardando",
   "progreso.notes": "Tus notas",
   "progreso.notesEmpty": "Lo que te va quedando de cada lectura.",
@@ -1169,5 +1166,30 @@
   "whatsNew.close.text": "Cuando marcás, ves cómo viene tu semana y podés escribir una nota. Lo demás queda a mano, sin apuro.",
   "whatsNew.close.sample": "Esta semana",
   "whatsNew.more.title": "Sumá otra lectura",
-  "whatsNew.more.text": "Otro plan, un devocional o un catecismo, junto al tuyo. Y podés empezar tu plan de nuevo sin perder lo que ya leíste."
+  "whatsNew.more.text": "Otro plan, un devocional o un catecismo, junto al tuyo. Y podés empezar tu plan de nuevo sin perder lo que ya leíste.",
+  "catchUp.title": "¿Cómo querés seguir?",
+  "catchUp.open": "Elegir cómo seguir",
+  "catchUp.catch": "Ponerme al día",
+  "catchUp.pace": "Con {extra} por día, estás al día en {days}.",
+  "catchUp.extra": {
+    "one": "una lectura más",
+    "other": "{count} lecturas más"
+  },
+  "catchUp.days": {
+    "one": "un día",
+    "other": "{count} días"
+  },
+  "catchUp.pick": "Ver los días que faltan y marcarlos a tu ritmo.",
+  "catchUp.move": "Correr la fecha",
+  "catchUp.moveHelp": "Seguís en el día {day}, a un día por vez.",
+  "planes.ends": "Terminás el {date}.",
+  "planes.endsPace": "A un día por vez, terminás el {date}.",
+  "planes.tapDay": "Tocá un día para marcarlo o sacarle la marca.",
+  "planes.unmarked": "Sin marcar",
+  "planes.missingDays": "Los que quedaron sin marcar",
+  "planes.backToAll": "Volver a los días de ahora",
+  "planes.unmark": "Sacar la marca",
+  "planes.readToday": "Lo leí hoy",
+  "planes.readBefore": "Lo había leído antes",
+  "hoy.back.ends": "Así terminás el {date}."
 }

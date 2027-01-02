@@ -273,7 +273,6 @@
     "other": "Ficaram {count} dias sem marcar"
   },
   "hoy.reprogramando": "Ajustando…",
-  "hoy.reprogramar": "Continuar de onde parei",
   "hoy.dismissBehind": "Dispensar aviso",
   "hoy.reprogramarError": "Não foi possível reprogramar. Verifique sua conexão e tente de novo.",
   "hoy.reprogramado": "Pronto, vamos continuar a partir de hoje.",
@@ -1014,7 +1013,6 @@
   "planes.allDays": "Ver todos os dias",
   "planes.changeSomething": "Mudar algo",
   "planes.otherDay": "Estou em outro dia",
-  "planes.otherDayHelp": "Se você leu e faltou marcar, ou quer voltar atrás.",
   "planes.nowAt": "Agora o app mostra o dia {day} de {total}.",
   "planes.goOnFrom": "Continuar no dia {day}",
   "planes.changeHelp": "O que você leu fica guardado.",

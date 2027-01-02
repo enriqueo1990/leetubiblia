@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useReading } from '../hooks/useReading.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
@@ -8,7 +8,8 @@ import { weekdayMonFirst } from '../lib/dateMath.js'
 import { todayLocalISO, addDaysISO, getCompletedPlans, getReflectionJournal, getYearStats } from '../lib/db.js'
 import Diario from './Diario.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import InlineError from '../components/InlineError.jsx'
+import CatchUpSheet from '../components/CatchUpSheet.jsx'
+import { fmtPlanEnd } from '../lib/planEnd.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 import { planName } from '../lib/planLabels.js'
 import { SkeletonCards } from '../components/Skeleton.jsx'
@@ -57,6 +58,8 @@ function Journey() {
       on = false
     }
   }, [user])
+  const navigate = useNavigate()
+  const [catchingUp, setCatchingUp] = useState(false)
   const [monthOpen, setMonthOpen] = useState(false)
   // Lo acumulado en todos los planes. null = cargando · false = no se pudo traer
   // (se muestra lo que ya se sabe del teléfono).
@@ -205,7 +208,7 @@ function Journey() {
         <SectionLabel className="mb-0">{t('planes.yourPlan')}</SectionLabel>
         {r.plan && !listedAsFinished ? (
           <div className={ROWS}>
-            {/* En días y no en %: al empezar (o al volver) un "0%" desanima. «Del plan»,
+            {/* El % recién desde el 1: al empezar (o al volver) un "0%" desanima. «Del plan»,
                 porque arriba se cuentan fechas y en una se pueden leer varios días. */}
             <RoomRow
               to={`/planes/${r.plan.id}`}
@@ -214,10 +217,11 @@ function Journey() {
               title={planName(t, r.plan)}
               sub={
                 <>
-                  <span className="block tabular-nums">{t('progreso.planDays', { read: r.completedCount, total: duration })}</span>
+                  <span className="block tabular-nums">{t('progreso.planDays', { read: r.completedCount, total: duration })}{r.percent > 0 && ` · ${r.percent} %`}</span>
                   <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden="true">
                     <span className="block h-full rounded-full bg-accent-action" style={{ width: `${Math.max(r.percent, r.completedCount > 0 ? 2 : 0)}%` }} />
                   </span>
+                  {r.endsOn && <span className="mt-2 block">{t(showBehindNote ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })}</span>}
                 </>
               }
             />
@@ -233,14 +237,19 @@ function Journey() {
             <p className="text-callout leading-snug text-ink-soft">{t('progreso.behindNote', { count: r.behind })}</p>
             <button
               type="button"
-              onClick={r.reprogramar}
-              disabled={r.reprogramando}
-              className="min-h-11 text-left text-callout font-semibold text-accent-ink disabled:opacity-50"
+              onClick={() => setCatchingUp(true)}
+              className="min-h-11 text-left text-callout font-semibold text-accent-ink"
             >
-              {r.reprogramando ? t('progreso.behindReprogramando') : t('progreso.goOnFromHere')}
+              {t('catchUp.open')}
             </button>
-            {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} className="mt-1" />}
           </div>
+        )}
+        {catchingUp && (
+          <CatchUpSheet
+            r={r}
+            onCatchUp={() => navigate(`/planes/${r.plan.id}`, { state: { ...from, missing: true } })}
+            onClose={() => setCatchingUp(false)}
+          />
         )}
         {reprogramadoNotice && (
           <p className={`mt-3 text-callout text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`} role="status">

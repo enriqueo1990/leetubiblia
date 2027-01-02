@@ -35,6 +35,7 @@ import PassageList from '../components/PassageList.jsx'
 import { BookIcon, CameraIcon, CheckIcon, GearIcon, HeartIcon, InstallIcon, ListIcon, RefreshIcon, RowChevron, ShareIcon, XIcon } from '../components/icons.jsx'
 import TodayCard from '../components/TodayCard.jsx'
 import { ClosedCover, KeepGoing, NoteQuestion, NoteSpot, WeekSoFar } from '../components/DayClosed.jsx'
+import CatchUpSheet from '../components/CatchUpSheet.jsx'
 import WelcomeBack from '../components/WelcomeBack.jsx'
 import { savedDayRefs, usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
 import { PRAYED_EVENT, readPrayedToday } from '../lib/prayedToday.js'
@@ -137,6 +138,7 @@ export default function Hoy() {
 
   // Lectura adelantada ("seguir leyendo"): sin mover el calendario, mostramos el
   // contenido de un día futuro y dejamos marcarlo. aheadDay = null → viendo hoy.
+  const [catchingUp, setCatchingUp] = useState(false)
   const [aheadDay, setAheadDay] = useState(null)
   const [aheadRefs, setAheadRefs] = useState(null)
   const [aheadLoading, setAheadLoading] = useState(false)
@@ -763,12 +765,10 @@ export default function Hoy() {
             </p>
             <button
               type="button"
-              onClick={r.reprogramar}
-              disabled={r.reprogramando}
+              onClick={() => setCatchingUp(true)}
               className="min-h-11 py-2 text-left text-meta font-semibold text-accent-ink"
-              style={{ opacity: r.reprogramando ? 0.5 : 1 }}
             >
-              {r.reprogramando ? t('hoy.reprogramando') : t('hoy.reprogramar')}
+              {t('catchUp.open')}
             </button>
             </div>
             <button
@@ -780,8 +780,14 @@ export default function Hoy() {
               <XIcon size={18} />
             </button>
           </div>
-          {r.reprogramarError && <InlineError message={t('hoy.reprogramarError')} />}
         </>
+      )}
+      {catchingUp && (
+        <CatchUpSheet
+          r={r}
+          onCatchUp={() => navigate(`/planes/${planId}`, { state: { from: { to: '/', label: t('nav.hoy') }, missing: true } })}
+          onClose={() => setCatchingUp(false)}
+        />
       )}
       {reprogramadoNotice && (
         <p
@@ -1078,6 +1084,7 @@ export default function Hoy() {
             <WelcomeBack
               lastDay={Math.max(0, ...r.completed) === r.firstUnread - 1 ? r.firstUnread - 1 : 0}
               resume={{ day: r.firstUnread, passage: resumeRefs ? passageSummary(resumeRefs, locale) : null }}
+              endsOn={duration >= 90 ? r.endsOn : null}
               today={passageSummary(refsShown, locale) || null}
               busy={r.reprogramando}
               error={r.reprogramarError}

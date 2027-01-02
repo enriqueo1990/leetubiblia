@@ -26,46 +26,8 @@ import {
 } from '../lib/offline.js'
 import { isPersonalDataClosed } from '../lib/personalData.js'
 import { applyPendingOps } from '../lib/readingQueue.js'
-import { unreadBefore } from '../lib/dateMath.js'
+import { catchUpPace, computeAnchorDay, paceEndISO, unreadBefore } from '../lib/dateMath.js'
 import { readCache, writeCache, wasDropped, cacheEpoch, droppedSince } from '../lib/memCache.js'
-
-// Día al que se ancla la pantalla Hoy — el modelo es el SEÑALADOR, no el
-// calendario (decidido con Enrique, 2026-07-08):
-//  - Si vas ATRASADO → el día del calendario (regla canónica: mostrás la lectura
-//    de la fecha, con su banner de reprogramar y la posibilidad de dejar huecos).
-//  - Si marcaste lecturas HOY → el día MÁS ALTO marcado hoy. Ahí dejaste el
-//    señalador: leer adelantado mueve tu "hoy", y volver a la pantalla te espera
-//    en ese día cerrado (chip ✓, nota, "leer el siguiente") hasta mañana.
-//  - Si no marcaste nada hoy (al día o adelantado de días previos) → el PRÓXIMO
-//    día sin leer: cada mañana te espera tu próxima lectura.
-//  - null → plan terminado (todo leído).
-function computeAnchorDay(completedMap, calendarDay, duration) {
-  const nextUnread = firstUnreadDay(completedMap, duration)
-  if (nextUnread > duration) return null
-
-  // El señalador manda, ANTES que el atraso: si marcaste algún día HOY, Hoy se
-  // queda en el más avanzado que leíste —aunque te hayas adelantado al calendario
-  // o dejado un hueco atrás—. Leer adelantado mueve tu "hoy"; volver a la pantalla
-  // te espera ahí, no te devuelve al día del calendario ni te empuja al siguiente.
-  if (typeof completedMap.get === 'function') {
-    const today = todayLocalISO()
-    let lastToday = null
-    for (const [day, date] of completedMap) {
-      if (date === today && day <= duration && (lastToday == null || day > lastToday)) {
-        lastToday = day
-      }
-    }
-    if (lastToday != null) return lastToday
-  }
-
-  // No leíste hoy: si venís atrasado respecto del calendario, mostrás la lectura
-  // de la fecha (con banner de reprogramar y la opción de dejar huecos). Si no,
-  // tu próxima lectura sin leer.
-  const cap = Math.min(calendarDay, duration)
-  const behind = unreadBefore(completedMap, cap)
-  if (behind > 0 && calendarDay <= duration) return calendarDay
-  return nextUnread
-}
 
 // Reconstruye el Map day→fecha desde el snapshot offline. Tolera el formato viejo
 // (array de day_numbers sin fecha): esos días no aportan a la racha hasta recargar.
@@ -423,10 +385,9 @@ export function useReading({ slowCopy = false } = {}) {
 
   // Marca/desmarca un día. Optimista; si la red falla, encola para después.
   const toggleDay = useCallback(
-    async (dayNumber, value) => {
+    async (dayNumber, value, completedOn = todayLocalISO()) => {
       if (!user || !planId) return
       const shouldComplete = value ?? !completedMap.has(dayNumber)
-      const completedOn = todayLocalISO()
       setReadWriteError(false)
       const myGen = ++writeGen.current
       pendingWrites.current++
@@ -442,7 +403,7 @@ export function useReading({ slowCopy = false } = {}) {
       setSaving(true)
       const date = contentDate.current ?? undefined
 
-      // Optimista: la fecha de marcado es hoy (local) → cuenta para la racha real.
+      // Optimista. La fecha es hoy salvo que se marque algo leído antes (lista del plan).
       const next = new Map(completedMap)
       if (shouldComplete) next.set(dayNumber, completedOn)
       else next.delete(dayNumber)
@@ -502,6 +463,7 @@ export function useReading({ slowCopy = false } = {}) {
     setReprogramando(false)
     if (error) setReprogramarError(true)
     else setReprogramado(true)
+    return !error
     // En éxito, el cambio de plan_start_date dispara load() y el atraso baja a 0.
   }, [planStart, todayDay, completed, updateProfile])
 
@@ -524,6 +486,13 @@ export function useReading({ slowCopy = false } = {}) {
   // Próximo día sin leer en todo el plan (duration+1 si está todo leído).
   const nextUnread = duration != null ? firstUnreadDay(completed, duration) : null
   const planFinished = duration != null && nextUnread != null && nextUnread > duration
+
+  // Cuándo termina: a un día por vez, y según el calendario (si se pone al día).
+  // Un día viejo marcado hoy no cuenta como la lectura de hoy, que sigue pendiente.
+  const readToday = [...completedMap.values()].includes(todayLocalISO()) && (todayDay > duration || completed.has(todayDay))
+  const endsOn = duration != null ? paceEndISO(completed, duration, readToday) : null
+  const calendarEnd = planStart && duration != null ? addDaysISO(planStart, duration - 1) : null
+  const catchUp = duration != null && todayDay != null ? catchUpPace(behind, todayDay, duration) : null
 
   // Día que muestra Hoy (ancla fijada al cargar). Hoy.jsx calcula si está marcado.
   const displayDay = anchorDay
@@ -599,6 +568,9 @@ export function useReading({ slowCopy = false } = {}) {
     showBehind,
     dismissBehind,
     firstUnread,
+    endsOn,
+    calendarEnd,
+    catchUp,
     planFinished,
     toggleDay,
     reprogramar,
