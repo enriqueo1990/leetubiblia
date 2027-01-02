@@ -91,15 +91,16 @@ export const GOSPEL_ART = {
     star(84, 196, 13, CREAM) + star(324, 168, 15, CREAM) + dot(334, 232, 4, SUN) + dot(62, 240, 4, SUN) +
     ground(284, 290, 280),
 
-  // La puerta abierta: la pregunta queda de este lado.
+  // La puerta abierta, al final del camino de la primera pantalla: la pregunta queda de este
+  // lado. La hoja es la misma del marco, más angosta porque está abierta hacia acá.
   door: () =>
-    star(72, 138, 11, CREAM) + dot(108, 190, 3, CREAM) + dot(322, 132, 3.500, CREAM) + dot(346, 192, 3, CREAM) +
-    shape('M-1400 274H1800V330H-1400z', '#3F86CF') +
-    shape('M136 286V170a59 59 0 0 1 118 0V286z', CREAM) +
-    shape('M150 286V172a45 45 0 0 1 90 0V286z', SUN) +
-    shape('M150 286V172C150 146 168 128 192 127L192 127 116 142C100 148 98 160 98 176V306z', CORAL) +
-    dot(112, 228, 5, CREAM) +
-    shape('M-1400 290H98V306L150 286H240L286 330H-1400z', 'var(--cover)') +
-    shape('M240 286L1800 286V330H286z', 'var(--cover)') +
-    shape('M150 286H240L264 307H140z', CREAM, 'opacity=".42"'),
+    star(64, 140, 12, CREAM) + dot(302, 128, 3.5, CREAM) + dot(338, 176, 3, CREAM) + dot(36, 196, 3, CREAM) +
+    hill(268, 244, 262, '#3F86CF') +
+    shape('M152 258H238C236 272 262 276 284 288 302 298 306 312 300 330H128C134 306 150 288 152 258z', CREAM) +
+    shape('M138 260V168a57 57 0 0 1 114 0V260z', CREAM) +
+    shape('M152 260V168a43 43 0 0 1 86 0V260z', SUN) +
+    shape('M152 260V168C152 140 138 117 120 117S88 140 88 170V282z', CORAL) +
+    shape('M88 282V170C88 140 102 117 120 117 108 120 97 142 97 171V279z', '#C9492C') +
+    dot(110, 212, 5, CREAM) +
+    ground(304, 300, 308),
 }

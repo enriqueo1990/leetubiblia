@@ -432,7 +432,7 @@ ${Object.entries(CASES).map(([k, c]) => `<a href="/__demo/${k}">${c.title}<p>${c
 
 // Entrar como Ana: limpia lo que dejó la demo anterior y guarda la sesión.
 const enter = `<!doctype html><meta charset="utf-8"><script>localStorage.clear();sessionStorage.clear();
-localStorage.setItem('ltb.whatsNewSeen.${UID}','2027.2');
+localStorage.setItem('ltb.whatsNewSeen.${UID}','2027.3');
 localStorage.setItem('sb-localhost-auth-token',${JSON.stringify(JSON.stringify(session)).replace(/</g, '\\u003c')});location.replace('/')</script>`
 
 async function handle(req, res, next) {

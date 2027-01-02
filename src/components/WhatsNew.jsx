@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import BookCover from './BookCover.jsx'
+import PlanCover from './PlanCover.jsx'
+import UserAvatar from './UserAvatar.jsx'
+import { GOSPEL_ART } from './gospelArt.js'
+import { HUES } from '../lib/coverHues.js'
+import { dayHelp } from '../lib/planHelp.js'
 import { CheckIcon } from './icons.jsx'
 import useDialogFocus from '../hooks/useDialogFocus.js'
 import useBackClose from '../hooks/useBackClose.js'
@@ -34,8 +39,10 @@ export default function WhatsNew({ onClose: onDone }) {
 
   const pages = [
     { key: 'design', art: <ArtDesign t={t} />, title: t('whatsNew.design.title'), text: t('whatsNew.design.text') },
-    { key: 'close', art: <ArtClose t={t} />, title: t('whatsNew.close.title'), text: t('whatsNew.close.text') },
-    { key: 'more', art: <ArtLibrary />, title: t('whatsNew.more.title'), text: t('whatsNew.more.text') },
+    { key: 'readings', art: <ArtLibrary />, title: t('whatsNew.readings.title'), text: t('whatsNew.readings.text') },
+    { key: 'help', art: <ArtHelp t={t} />, title: t('whatsNew.help.title'), text: t('whatsNew.help.text') },
+    { key: 'group', art: <ArtGroup t={t} />, title: t('whatsNew.group.title'), text: t('whatsNew.group.text') },
+    { key: 'gospel', art: <ArtGospel />, title: t('gospel.title'), text: t('whatsNew.gospel.text') },
   ]
   const last = i === pages.length - 1
   const page = pages[i]
@@ -101,7 +108,7 @@ export default function WhatsNew({ onClose: onDone }) {
 
           <div
             key={page.key}
-            className={`min-h-[min(430px,59vh)] px-6 ${dir > 0 ? 'page-from-right' : dir < 0 ? 'page-from-left' : ''}`}
+            className={`min-h-[min(430px,59vh)] shrink-0 px-6 ${dir > 0 ? 'page-from-right' : dir < 0 ? 'page-from-left' : ''}`}
           >
             <div
               className="relative mt-2 flex h-[min(220px,32vh)] items-center justify-center overflow-hidden rounded-card bg-surface-alt"
@@ -179,19 +186,31 @@ function ArtDesign({ t }) {
   )
 }
 
-// El día cerrado: la lectura hecha y tu semana.
-function ArtClose({ t }) {
+// Una ayuda de Marcos, tal como sale en Hoy.
+function ArtHelp({ t }) {
   return (
-    <div className="card w-[82%] px-5 py-5">
-      <p className="text-meta font-semibold text-ink">{t('whatsNew.close.sample')}</p>
-      <div className="mt-4 flex justify-between">
-        {[1, 1, 0, 1, 1, 0, 0].map((done, k) => (
-          <span
-            key={k}
-            className="flex h-7 w-7 items-center justify-center rounded-full"
-            style={done ? { backgroundColor: 'var(--accent-action)' } : { boxShadow: 'inset 0 0 0 1.5px var(--faint)' }}
-          >
-            {done ? <CheckIcon size={14} stroke="var(--on-accent)" strokeWidth={3} /> : null}
+    <div className="flex w-[86%] items-center gap-4">
+      <PlanCover plan={{ slug: 'marcos' }} mark className="w-[84px]" />
+      <div className="card min-w-0 flex-1 px-4 py-4">
+        <p className="text-meta font-semibold text-accent-ink">{t('help.look')}</p>
+        <p className="mt-1 text-body leading-snug text-ink">{dayHelp('marcos', 6, 'es').look}</p>
+      </div>
+    </div>
+  )
+}
+
+// Quiénes ya leyeron hoy, como en la página del grupo.
+function ArtGroup({ t }) {
+  return (
+    <div className="tone-plum text-center">
+      <p className="text-row font-semibold text-ink">{t('groupDetail.weAlreadyRead')}</p>
+      <div className="mt-4 flex justify-center gap-5">
+        {['Ana', 'Damián', 'Tomás'].map((name) => (
+          <span key={name} className="relative">
+            <UserAvatar name={name} size={56} />
+            <span className="absolute -bottom-0.5 -right-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-accent-action text-on-accent ring-2 ring-[var(--surface-alt)]">
+              <CheckIcon size={13} strokeWidth={3.2} />
+            </span>
           </span>
         ))}
       </div>
@@ -199,12 +218,21 @@ function ArtClose({ t }) {
   )
 }
 
+// El camino de la primera pantalla de «¿Quién es Jesús?».
+function ArtGospel() {
+  return (
+    <div className="gospel absolute inset-0" style={{ '--sky': HUES.blue.c, '--ground': HUES.blue.spine, backgroundColor: 'var(--top)' }}>
+      <svg viewBox="0 92 390 236" preserveAspectRatio="xMidYMax slice" className="h-full w-full" dangerouslySetInnerHTML={{ __html: GOSPEL_ART.path() }} />
+    </div>
+  )
+}
+
 function ArtLibrary() {
   const shelf = ['heidelberg', 'bautista-1689', 'spurgeon-matutinas']
   return (
-    <div className="flex items-end gap-4">
+    <div className="flex w-[84%] max-w-[284px] items-end gap-[5%]">
       {shelf.map((slug, k) => (
-        <BookCover key={slug} slug={slug} size="sm" style={{ width: k === 1 ? 92 : 80, transform: `translateY(${k === 1 ? -6 : 0}px)` }} />
+        <BookCover key={slug} slug={slug} size="sm" style={{ width: k === 1 ? '33%' : '28.5%', transform: `translateY(${k === 1 ? -6 : 0}px)` }} />
       ))}
     </div>
   )

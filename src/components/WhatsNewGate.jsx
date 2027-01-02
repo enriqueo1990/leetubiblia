@@ -12,7 +12,6 @@ import {
 } from '../lib/whatsNew.js'
 import { readNewYearAnswer, shouldOfferNewYear } from '../lib/newYear.js'
 import { todayLocalISO } from '../lib/dateMath.js'
-import WhatsNew from './WhatsNew.jsx'
 
 // Decide cuándo abrir "Novedades": una vez, al entrar, a quien ya usaba la app. Al cerrar se marca en la cuenta (y en el
 // aparato, para no esperar la red).
@@ -20,6 +19,8 @@ export default function WhatsNewGate() {
   const { user, profile } = useAuth()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  // Se baja recién al abrirla: los dibujos no le pesan a quien ya la vio.
+  const [Sheet, setSheet] = useState(null)
   // Se decide una sola vez por sesión de la app (un ref: marcarlo no debe volver
   // a correr el efecto, que cancelaría el temporizador).
   const handled = useRef(false)
@@ -45,6 +46,10 @@ export default function WhatsNewGate() {
     return () => window.removeEventListener(OPEN_WHATS_NEW_EVENT, show)
   }, [])
 
+  useEffect(() => {
+    if (open && !Sheet) import('./WhatsNew.jsx').then((m) => setSheet(() => m.default)).catch(() => setOpen(false))
+  }, [open, Sheet])
+
   function close() {
     setOpen(false)
     if (!user) return
@@ -54,6 +59,6 @@ export default function WhatsNewGate() {
     }
   }
 
-  if (!open) return null
-  return <WhatsNew onClose={close} />
+  if (!open || !Sheet) return null
+  return <Sheet onClose={close} />
 }
