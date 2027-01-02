@@ -11,6 +11,7 @@ import { cycleOf } from '../lib/planCycle.js'
 import { planName } from '../lib/planLabels.js'
 import { ribbonPlaces } from '../lib/biblePlace.js'
 import { passageSummary } from '../lib/passageGroups.js'
+import { knownPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
 import { useClosedDays } from '../hooks/useClosedDays.js'
 import { useDayNote } from '../hooks/useDayNote.js'
 import { usePlanDayRefs } from '../hooks/usePlanDayRefs.js'
@@ -64,7 +65,7 @@ export default function GroupOnCover({ greeting, name, empty }) {
     <div className="content-in relative isolate flex min-h-[calc(100dvh-120px)] flex-col pt-2 lg:min-h-0">
       <h1 className="sr-only">{t('nav.hoy')}</h1>
       <Head greeting={greeting} className="on-cover-top" />
-      <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name} pending={rest.filter((row) => row.pending).length}>
+      <GroupCover key={`${featured.groupId}:${featured.day}`} reading={featured} name={name} pending={pendingOf(extras, rest)}>
         {(read, week, more) =>
           read ? (
             <ClosedExtras extras={{ ...extras, rows: rest }} middle={week}>
@@ -171,7 +172,8 @@ function NotFollowing({ greeting, empty, extras }) {
 }
 
 // `children(read, week, more)`: lo que va debajo de la tapa; `week` es tu semana y `more(fila)`,
-// las filas de «seguir un rato» con una más al final. `pending`: cuántas otras lecturas quedan.
+// las filas de «seguir un rato» con una más al final. `pending`: cuántas otras lecturas
+// quedan; null mientras no se sabe.
 function GroupCover({ reading, name, pending, children }) {
   const navigate = useNavigate()
   const { t, locale, bibleProvider } = usePreferences()
@@ -182,6 +184,12 @@ function GroupCover({ reading, name, pending, children }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  // Lo último que se supo, mientras cargan las otras. También al marcar: guardar una lectura
+  // borra ese dato (offlineReadings.js), y esta no cuenta entre las que quedan.
+  const [known] = useState(() => knownPending(user?.id, profile))
+  useEffect(() => {
+    if (pending !== null) rememberPending(user?.id, profile, pending)
+  }, [pending, read, user?.id, profile])
   const { refs, groupId, groupName, day, planId, planStartDate } = reading
   const dayLabel = t('planes.dayN', { n: day }).replace(/ /g, '\u00a0')
   const from = { to: '/', label: t('nav.hoy') }
@@ -261,7 +269,7 @@ function GroupCover({ reading, name, pending, children }) {
       {read ? (
         <ClosedCover
           asking={asking}
-          pending={pending}
+          pending={pending ?? known}
           label={t('hoy.close.today')}
           passage={passageSummary(refs, locale)}
           tomorrow={nextRefs ? passageSummary(nextRefs, locale) : null}

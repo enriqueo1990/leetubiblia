@@ -124,7 +124,6 @@ export function useTodayExtras() {
     loading: groupReadings === null || second === undefined || !materialsReady,
     profile,
     rows,
-    pendingCount: rows.filter((r) => r.pending).length,
     error: groupsFailed || materialsFailed || secondFailed,
     groupsFailed,
     secondFinished: Boolean(second && isPlanFinished(second.map, second.totalDays)),

@@ -1,8 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../lib/preferences.jsx'
 import { titleEm } from '../lib/titleWidth.js'
 import { addDaysISO, todayLocalISO, weekdayMonFirst } from '../lib/dateMath.js'
+import { useAuth } from '../lib/auth.jsx'
+import { lastPending } from '../lib/pendingToday.js'
 import { CheckIcon, PencilIcon, RowChevron } from './icons.jsx'
 import { inputStyle } from './formStyles.js'
 import InlineError from './InlineError.jsx'
@@ -21,6 +23,9 @@ const Tick = ({ size, draw, style }) => (
   </span>
 )
 
+// Cuánto espera el saludo a saber si queda algo por leer.
+const SLOW_MS = 2500
+
 // El ancho que manda en «Hasta mañana, Ana»: las dos últimas palabras si entran juntas
 // bien grandes; con un nombre largo, la palabra más ancha.
 function byeEm(text) {
@@ -30,10 +35,23 @@ function byeEm(text) {
 }
 
 // Lo que va sobre la tapa. `asking`: todavía falta la pregunta de la nota. `pending`:
-// cuántas lecturas quedan para hoy; con alguna, todavía no es «Hasta mañana».
+// cuántas lecturas quedan para hoy; con alguna, todavía no es «Hasta mañana». null: no se
+// sabe aún, y el saludo espera en su lugar para no decir una cosa y después otra.
 // `headingRef`: recibe el foco al cerrar. `names`: nombra las piezas mientras viajan.
 export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, label, onUndo, headingRef, names = false, draw = false }) {
   const { t } = usePreferences()
+  const { user } = useAuth()
+  // Si tarda demasiado, «¡Listo!», que es cierto siempre; y ya no cambia en esta visita.
+  const waiting = pending === null && !asking
+  const [waited] = useState(pending === null)
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!waiting) return
+    const id = setTimeout(() => setLate(true), SLOW_MS)
+    return () => clearTimeout(id)
+  }, [waiting])
+  const hold = waiting && !late
+  const more = late || (pending ?? lastPending(user?.id)) > 0
   const vt = (n) => (names ? { viewTransitionName: n } : undefined)
   const undo = (
     <button type="button" onClick={onUndo} className="inline-flex min-h-11 shrink-0 items-center text-body font-semibold text-ink underline decoration-1 underline-offset-4">
@@ -60,7 +78,7 @@ export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, labe
       </div>
     )
   }
-  const key = pending > 0 ? 'hoy.close.done' : 'hoy.close.bye'
+  const key = more ? 'hoy.close.done' : 'hoy.close.bye'
   const bye = name ? t(`${key}Name`, { name }) : t(key)
   return (
     <>
@@ -72,14 +90,19 @@ export function ClosedCover({ asking, pending = 0, passage, tomorrow, name, labe
         {undo}
       </div>
       <h2
+        key={hold ? 'espera' : 'saludo'}
         ref={headingRef}
         tabIndex={-1}
-        className="text-bye mt-3 text-ink outline-none"
+        className={`text-bye mt-3 text-ink outline-none ${hold ? 'invisible' : waited ? 'content-in' : ''}`}
         style={{ '--hero-em': byeEm(bye) }}
       >
         {bye}
       </h2>
-      {tomorrow && <p className="mt-3.5 text-[1.1875rem] leading-snug text-ink">{t(pending > 0 ? 'hoy.close.tomorrow' : 'hoy.close.awaits', { passage: tomorrow })}</p>}
+      {tomorrow && (
+        <p className={`mt-3.5 text-[1.1875rem] leading-snug text-ink ${hold ? 'invisible' : waited ? 'content-in' : ''}`}>
+          {t(more ? 'hoy.close.tomorrow' : 'hoy.close.awaits', { passage: tomorrow })}
+        </p>
+      )}
     </>
   )
 }

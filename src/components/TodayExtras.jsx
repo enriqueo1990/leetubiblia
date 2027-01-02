@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useTodayExtras } from '../lib/todayExtras.js'
-import { knownPending, rememberPending } from '../lib/pendingToday.js'
+import { lastPending, pendingOf, rememberPending } from '../lib/pendingToday.js'
 import TodayExtraRows from './TodayExtraRows.jsx'
 import RetryError from './RetryError.jsx'
 import BookCover from './BookCover.jsx'
@@ -29,13 +29,15 @@ function readCount(userId) {
   }
 }
 
-function useReportPending({ loading, pendingCount }, onPending) {
+function useReportPending(extras, onPending) {
   const userId = useAuth().user?.id
+  const { profile } = extras
+  const pendingCount = pendingOf(extras, extras.rows)
   useEffect(() => {
-    if (loading) return
-    rememberPending(userId, pendingCount)
+    if (pendingCount === null) return
+    rememberPending(userId, profile, pendingCount)
     onPending?.(pendingCount)
-  }, [loading, pendingCount, userId, onPending])
+  }, [pendingCount, userId, profile, onPending])
 }
 
 export default function TodayExtras({ offerAdd = true, onPending }) {
@@ -152,7 +154,7 @@ export function ClosedExtras({ extras, middle, offer = null, children }) {
   return (
     <>
       {loading ? (
-        <Waiting heading={t('hoy.alsoToday')} rows={knownPending(user?.id)} className="mb-8" />
+        <Waiting heading={t('hoy.alsoToday')} rows={lastPending(user?.id)} className="mb-8" />
       ) : (
         (pending.length > 0 || error) && (
           <div className="mb-8">

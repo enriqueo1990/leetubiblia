@@ -134,7 +134,8 @@ export default function Hoy() {
   const [goalOfferClosed, setGoalOfferClosed] = useState(false)
   const [addingReading, setAddingReading] = useState(false)
   // Cuántas de las otras lecturas quedan hoy: decide si la tapa ya dice «Hasta mañana».
-  const [extrasPending, setExtrasPending] = useState(() => knownPending(user?.id))
+  // null: todavía no se sabe.
+  const [extrasPending, setExtrasPending] = useState(() => knownPending(user?.id, profile))
   const [newYearAnswer, setNewYearAnswer] = useState(() => readNewYearAnswer(user?.id))
   const [libraryMomentClosed, setLibraryMomentClosed] = useState(false)
   const [libraryMomentSticky, setLibraryMomentSticky] = useState(false) // agregado: queda el "Listo"

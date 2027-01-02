@@ -5,6 +5,7 @@ import { fetchGroupReadings, fetchSecondReading, todayLocalISO } from './db.js'
 import { discardPending, enqueue, flushQueue, isOnline, pendingOps, sendReading, trackWrite } from './offline.js'
 import { groupReadingsFrom, secondReadingFrom, withMark } from './keptReadings.js'
 import { readKept, writeKept } from './keptStore.js'
+import { forgetPending } from './pendingToday.js'
 
 // Con señal, lo del servidor (y queda guardado); sin señal, o si tarda demasiado, la
 // última copia. Sin copia, falla como siempre.
@@ -63,6 +64,7 @@ export async function loadSecondReading(userId, planId, atDay = null) {
 export async function saveDayRead(userId, planId, dayNumber, read, since, completedOn = todayLocalISO()) {
   const op = { type: read ? 'mark' : 'unmark', planId, dayNumber, completedOn, since }
   const endWrite = trackWrite(userId, planId, dayNumber)
+  forgetPending(userId)
   try {
     await sendReading(userId, op)
     discardPending(userId, op)
