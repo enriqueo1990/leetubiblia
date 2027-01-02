@@ -10,7 +10,7 @@ import PlanCover from './PlanCover.jsx'
 // un grupo vea lo mismo que cuando elige el suyo.
 //
 //   mode="link"    (por defecto) fila que abre el detalle: `to` + `state` (Planes)
-//   mode="select"  botón con aria-pressed; `active` marca el elegido
+//   mode="select"  fila de una lista en tarjeta, botón con aria-pressed; `active` marca el elegido
 //   mode="go"      botón que elige y avanza (bienvenida); `active`: el que se está guardando o se eligió antes
 //   meta           reemplaza a «un año · 10 min por día» (tu plan: «Día 47 de 365»)
 //   motive         va primero y grande («Recién empiezo»), con el plan debajo (bienvenida)
@@ -50,7 +50,7 @@ export default function PlanCard({ plan, mode = 'link', to, state, active = fals
         onClick={onSelect}
         disabled={disabled}
         aria-pressed={mode === 'select' ? active : undefined}
-        className={`card flex w-full items-center gap-4 p-4 text-left transition-colors duration-base ease-standard ${active ? 'card-active' : ''}`}
+        className={`flex w-full items-center gap-4 p-4 text-left transition-colors duration-base ease-standard ${mode === 'select' ? (active ? 'bg-accent-tint' : '') : `card ${active ? 'card-active' : ''}`}`}
       >
         {body}
       </button>

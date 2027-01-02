@@ -8,6 +8,7 @@ import BackLink from '../components/BackLink.jsx'
 import { getMyGroups, getPlans, todayLocalISO } from '../lib/db.js'
 import { pausedPlans, secondPlanOf } from '../lib/secondPlan.js'
 import { plansByDoor } from '../lib/planCatalog.js'
+import { useSecondPlan } from '../hooks/useSecondPlan.js'
 import PlanCard from '../components/PlanCard.jsx'
 import FilterChips from '../components/FilterChips.jsx'
 import RetryError from '../components/RetryError.jsx'
@@ -42,6 +43,7 @@ export default function Planes() {
   const activeId = profile?.active_plan_id ?? null
   const activePlan = plans?.find((p) => p.id === activeId) ?? null
   const secondId = secondPlanOf(profile)
+  const second = useSecondPlan()
   const secondPlan = plans?.find((p) => p.id === secondId) ?? null
   // Los empezados y sin terminar. El plan de un grupo no está en pausa: se lee con el grupo
   // (hasta saber cuáles son, no se muestra ninguno).
@@ -77,6 +79,11 @@ export default function Planes() {
     : reading.displayDay != null && activePlan
       ? t('lecturas.planMeta', { day: reading.displayDay, total: activePlan.duration_days })
       : null
+  const secondPlace = !second || !secondPlan
+    ? null
+    : second.finished
+      ? t('hoy.planCompleted')
+      : t('lecturas.planMeta', { day: second.day, total: secondPlan.duration_days })
   const Question = activeId ? 'h2' : 'h1'
 
   return (
@@ -93,7 +100,7 @@ export default function Planes() {
       {secondPlan && (
         <section className="mt-7">
           <SectionLabel className="mb-0">{t('planes.yourSecond')}</SectionLabel>
-          <div className={ROWS}>{planRow(secondPlan)}</div>
+          <div className={ROWS}>{planRow(secondPlan, secondPlace)}</div>
         </section>
       )}
 

@@ -7,7 +7,6 @@ import { passageLine } from '../lib/passageLine.js'
 import BackLink from '../components/BackLink.jsx'
 import { getPlan, getPlanDays, getCompletionMap, startDateForDay, todayLocalISO, markDaysRead, rewindPlanTo, followGroupPlan, restartPlan, dayNumberFor } from '../lib/db.js'
 import { addDaysISO, firstUnreadDay } from '../lib/dateMath.js'
-import { fmtPlanEnd } from '../lib/planEnd.js'
 import { saveDayRead } from '../lib/offlineReadings.js'
 import { planName, planDescription, durationLabel } from '../lib/planLabels.js'
 import { useReading } from '../hooks/useReading.js'
@@ -18,7 +17,7 @@ import { inputStyle } from '../components/formStyles.js'
 import RetryError from '../components/RetryError.jsx'
 import InlineError from '../components/InlineError.jsx'
 import { nextCyclePatch } from '../lib/planCycle.js'
-import { hasSecondPlanSupport, secondPlanOf } from '../lib/secondPlan.js'
+import { hasSecondPlanSupport, planProgress, secondPlanOf } from '../lib/secondPlan.js'
 import { saveNewYearAnswer } from '../lib/newYear.js'
 import { flushQueue } from '../lib/offline.js'
 import planMinutes from '../data/planMinutes.json'
@@ -28,6 +27,7 @@ import { ROWS } from '../components/rowStyles.js'
 import PlanCover from '../components/PlanCover.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
 import PlanDayMarkSheet from '../components/PlanDayMarkSheet.jsx'
+import PlanProgress from '../components/PlanProgress.jsx'
 import PlanDaySheet from '../components/PlanDaySheet.jsx'
 import SectionLabel from '../components/SectionLabel.jsx'
 
@@ -141,10 +141,14 @@ export default function PlanDetail() {
   const secondId = secondPlanOf(profile)
   const isSecond = secondId === planId
   // Día en el que el usuario va leyendo: el mismo ancla que "Hoy" (primer día sin
-  // leer, o el de calendario si va atrasado). Solo para su plan activo.
-  const currentDay = isActive ? r.displayDay : null
+  // leer, o el de calendario si va atrasado), o el que le toca del segundo.
   const savedMap = !isActive && saved?.planId === planId ? saved.map : null
   const duration = days?.length ?? 0
+  // Su avance, si es uno de los planes que está leyendo: los dos se ven igual.
+  const mine = isActive
+    ? r.loading ? null : { read: r.completedCount, percent: r.percent, endsOn: r.endsOn, day: r.displayDay, finished: r.planFinished }
+    : isSecond && savedMap && duration ? planProgress(savedMap, duration, todayLocalISO()) : null
+  const currentDay = isActive ? r.displayDay : mine?.day ?? null
   const { readCount, finished, nextDay, pickedDay } = placeFrom(savedMap)
   // El vistazo: dos días antes de donde va, o los tres primeros si todavía no empezó.
   const place = currentDay ?? nextDay
@@ -432,35 +436,24 @@ export default function PlanDetail() {
     <div className="pt-2">
       <BackLink to="/planes" label={t('nav.planes')} />
 
-      {isActive ? (
+      {isActive || isSecond ? (
         <>
           <h1 className="mt-3 break-words text-display leading-[1.1] text-ink">{name}</h1>
-          {plan && r.displayDay != null && (
+          {plan && mine && (mine.finished || mine.day != null) && (
             <p className="mt-2 text-row tabular-nums text-ink-soft">
-              {r.planFinished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: r.displayDay, total: plan.duration_days })}
+              {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: plan.duration_days })}
             </p>
           )}
-          {plan && !r.loading && (
-            <div role="img" aria-label={t('planes.daysRead', { count: r.completedCount })} className="mt-4 h-2.5 overflow-hidden rounded-full bg-hairline">
-              <div className="h-full rounded-full bg-accent-action" style={{ width: `${r.completedCount ? Math.max(2, r.percent) : 0}%` }} />
-            </div>
+          {plan && mine && !mine.finished && (
+            <PlanProgress big read={mine.read} total={plan.duration_days} percent={mine.percent} endsOn={mine.endsOn} behind={behind > 0} />
           )}
-          {plan && !r.loading && !r.planFinished && (
-            <div className="mt-3 text-callout leading-snug text-ink-soft">
-              <p className="tabular-nums">
-                {t('progreso.planDays', { read: r.completedCount, total: plan.duration_days })}
-                {r.percent > 0 && ` · ${r.percent} %`}
-              </p>
-              {r.endsOn && <p>{t(behind ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })}</p>}
-              {behind > 0 && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-3">
-                  {t('hoy.behind', { count: behind })}
-                  <button type="button" onClick={() => setCatchingUp(true)} className="min-h-11 font-semibold text-accent-ink">
-                    {t('catchUp.open')}
-                  </button>
-                </p>
-              )}
-            </div>
+          {behind > 0 && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-callout text-ink-soft">
+              {t('hoy.behind', { count: behind })}
+              <button type="button" onClick={() => setCatchingUp(true)} className="min-h-11 font-semibold text-accent-ink">
+                {t('catchUp.open')}
+              </button>
+            </p>
           )}
         </>
       ) : (

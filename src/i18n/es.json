@@ -644,8 +644,8 @@
   "groupReading.samePlanNote": "Este grupo lee tu mismo plan. Marcar acá también marca ese día en tu plan.",
   "groupDetail.unfollowPlan": "Dejar de leerlo en Hoy",
   "groupDetail.followError": "No se pudo guardar. Probá de nuevo.",
-  "groupDetail.planPickerHelp": "El plan arranca hoy como día 1. Cada persona decide sumarse — los que se suman leen lo mismo, el mismo día.",
-  "groupDetail.planPickerChangeNote": "Al cambiarlo, quienes leen con el grupo pasan al plan nuevo desde hoy.",
+  "groupDetail.planPickerHelp": "El plan que elijas empieza hoy, en el día 1. Cada persona decide si se suma.",
+  "groupDetail.planPickerChangeNote": "Quienes ya leen con el grupo pasan al día 1 desde hoy.",
   "groupDetail.changePlanTitle": "¿Cambiar el plan del grupo?",
   "groupDetail.changePlanConfirm": "Quienes leen con el grupo van a ver el plan nuevo en Hoy. Quienes adoptaron el anterior como plan propio siguen con ese.",
   "groupDetail.planPickerSet": "Elegir este plan",
@@ -1191,5 +1191,11 @@
   "planes.unmark": "Sacar la marca",
   "planes.readToday": "Lo leí hoy",
   "planes.readBefore": "Lo había leído antes",
-  "hoy.back.ends": "Así terminás el {date}."
+  "hoy.back.ends": "Así terminás el {date}.",
+  "progreso.yourPlans": "Tus planes",
+  "groupDetail.planNow": "El plan de ahora · Día {day} de {total}",
+  "groupDetail.againPlanTitle": "¿Empezar este plan de nuevo?",
+  "groupDetail.againPlanMsg": "El grupo vuelve al día 1 desde hoy. Lo que cada persona ya leyó no se borra.",
+  "groupDetail.againPlanConfirm": "Empezar de nuevo",
+  "groupDetail.planStartedToday": "El grupo empezó este plan hoy."
 }

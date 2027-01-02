@@ -622,7 +622,6 @@
   "groupReading.samePlanNote": "This group is reading your same plan. Marking here also marks that day in your plan.",
   "groupDetail.unfollowPlan": "Stop showing it in Today",
   "groupDetail.followError": "Couldn't save. Try again.",
-  "groupDetail.planPickerHelp": "The plan starts today as day 1. Each person chooses to join — those who do read the same thing, the same day.",
   "groupDetail.changePlanTitle": "Change the group plan?",
   "groupDetail.planPickerSet": "Choose this plan",
   "groupDetail.planError": "Couldn't save the group plan. Try again.",

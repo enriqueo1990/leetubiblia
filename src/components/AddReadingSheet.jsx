@@ -12,6 +12,7 @@ import { durationLabel, planName } from '../lib/planLabels.js'
 import planMinutes from '../data/planMinutes.json'
 import Sheet, { useSheetCloseRef } from './Sheet.jsx'
 import BookCover from './BookCover.jsx'
+import PlanCover from './PlanCover.jsx'
 import InlineError from './InlineError.jsx'
 import RetryError from './RetryError.jsx'
 import SectionLabel from './SectionLabel.jsx'
@@ -80,9 +81,9 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
   const row = ({ key, name, meta, cover, save }) => (
     <li key={key} className="px-4 py-3">
       <div className="flex items-center gap-3">
-        {cover && <div className="w-11 shrink-0 max-[359px]:hidden" aria-hidden="true">{cover}</div>}
+        <div className="w-[52px] shrink-0 max-[359px]:w-10" aria-hidden="true">{cover}</div>
         <div className="min-w-0 flex-1">
-          <p className="text-row font-medium leading-snug text-ink">{name}</p>
+          <p className="text-row font-semibold leading-snug text-ink">{name}</p>
           <p className="mt-0.5 line-clamp-2 text-meta leading-snug text-ink-soft">{meta}</p>
         </div>
         <button
@@ -103,7 +104,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
 
   return (
     <Sheet title={t('addReading.title')} onCancel={onClose} closeRef={closeRef} locked={saving != null}>
-      <p className="text-balance text-center text-body text-ink-soft">{t(withPlans ? 'addReading.text' : 'addReading.textLibrary')}</p>
+      <p className="text-body leading-snug text-ink-soft">{t(withPlans ? 'addReading.text' : 'addReading.textLibrary')}</p>
       {withPlans && (
         <section className="mt-5">
           <SectionLabel>{t('addReading.bible')}</SectionLabel>
@@ -123,6 +124,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
                   ]
                     .filter(Boolean)
                     .join(' · '),
+                  cover: <PlanCover plan={plan} mark />,
                   save: () => savePlan(plan),
                 })
               )}
@@ -140,7 +142,7 @@ export default function AddReadingSheet({ onClose, onAdded, secondFinished = fal
                 key: m.slug,
                 name: m.shortName ?? m.name,
                 meta: `${t(`library.count.${m.unit ?? 'question'}`, { count: m.total })}${locale !== 'es' ? ` · ${t('materiales.inSpanish')}` : ''}`,
-                cover: <BookCover slug={m.slug} size="sm" />,
+                cover: <BookCover slug={m.slug} size="mark" />,
                 save: () => saveMaterial(m.slug),
               })
             )}

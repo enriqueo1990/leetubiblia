@@ -1,6 +1,6 @@
 // El segundo plan (profiles.second_plan_id, migración 0049), puro. No tiene
 // calendario: va al ritmo de la persona, así que nunca está «atrasado».
-import { firstUnreadDay } from './dateMath.js'
+import { firstUnreadDay, paceEndISO } from './dateMath.js'
 
 // ¿La cuenta puede tener un segundo plan y volver a empezar uno? (la columna llega
 // con la migración, junto con restart_plan).
@@ -22,6 +22,18 @@ export function secondPlanDay(map, duration, todayISO) {
   if (today != null) return { day: today, read: true }
   const next = firstUnreadDay(map, duration)
   return { day: next > duration ? null : next, read: false }
+}
+
+// Su avance, con las mismas cuentas que el principal. `day` null: terminado.
+export function planProgress(map, duration, todayISO) {
+  const read = [...map.keys()].filter((d) => d <= duration).length
+  return {
+    read,
+    percent: Math.floor((read / duration) * 100),
+    endsOn: paceEndISO(map, duration, [...map.values()].includes(todayISO), todayISO),
+    day: secondPlanDay(map, duration, todayISO).day,
+    finished: isPlanFinished(map, duration),
+  }
 }
 
 // Hay lugar para sumar uno: con plan principal y sin segundo.

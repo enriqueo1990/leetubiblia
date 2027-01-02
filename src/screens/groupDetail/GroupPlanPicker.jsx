@@ -13,7 +13,7 @@ export default function GroupPlanPicker({ group, onSaved, onClose }) {
   const [closeRef, close, isClosing] = useSheetCloseRef()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
-  // Cambiar o quitar le cambia la lectura de hoy a quienes lo siguen: se confirma antes.
+  // Cambiar, quitar o empezar de nuevo le cambia la lectura de hoy a quienes lo siguen: se confirma antes.
   const [confirm, setConfirm] = useState(null) // { planId } | null (planId null = quitar)
   const [confirmError, setConfirmError] = useState(null)
 
@@ -36,22 +36,24 @@ export default function GroupPlanPicker({ group, onSaved, onClose }) {
   }
 
   const clearing = confirm?.planId == null
+  const again = !clearing && confirm.planId === group.plan_id
   return (
     <>
       <GroupPlanSheet
         currentPlanId={group.plan_id ?? null}
+        startDate={group.plan_start_date ?? null}
         saving={saving}
         error={error}
-        onSet={(planId) => (group.plan_id != null && planId !== group.plan_id ? setConfirm({ planId }) : save(planId))}
+        onSet={(planId) => (group.plan_id != null ? setConfirm({ planId }) : save(planId))}
         onClear={group.plan_id ? () => setConfirm({ planId: null }) : null}
         closeRef={closeRef}
         onCancel={onClose}
       />
       {confirm && (
         <ConfirmDialog
-          title={t(clearing ? 'groupDetail.clearPlanTitle' : 'groupDetail.changePlanTitle')}
-          message={t(clearing ? 'groupDetail.clearPlanMsg' : 'groupDetail.changePlanConfirm')}
-          confirmLabel={t(clearing ? 'groupDetail.clearPlanConfirm' : 'groupDetail.changePlan')}
+          title={t(clearing ? 'groupDetail.clearPlanTitle' : again ? 'groupDetail.againPlanTitle' : 'groupDetail.changePlanTitle')}
+          message={t(clearing ? 'groupDetail.clearPlanMsg' : again ? 'groupDetail.againPlanMsg' : 'groupDetail.changePlanConfirm')}
+          confirmLabel={t(clearing ? 'groupDetail.clearPlanConfirm' : again ? 'groupDetail.againPlanConfirm' : 'groupDetail.changePlan')}
           danger={clearing}
           busy={saving}
           error={confirmError}

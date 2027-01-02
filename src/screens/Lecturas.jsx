@@ -1,12 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
 import { useReading } from '../hooks/useReading.js'
 import { activeMaterials } from '../lib/materials.js'
 import { secondPlanOf } from '../lib/secondPlan.js'
-import { getPlan } from '../lib/db.js'
-import { loadSecondReading } from '../lib/offlineReadings.js'
+import { useSecondPlan } from '../hooks/useSecondPlan.js'
 import { planName } from '../lib/planLabels.js'
 import BackLink from '../components/BackLink.jsx'
 import BookCover from '../components/BookCover.jsx'
@@ -25,33 +24,17 @@ const AddReadingSheet = lazy(() => import('../components/AddReadingSheet.jsx'))
 // Hoy sigue siendo la cara de la app; se llega acá tocando el plan en Hoy.
 export default function Lecturas() {
   const { t } = usePreferences()
-  const { user, profile } = useAuth()
+  const { profile } = useAuth()
   const r = useReading()
   const state = { from: { to: '/lecturas', label: t('nav.lecturas') } }
   const shelf = activeMaterials(profile)
   const duration = r.plan?.duration_days ?? null
   const secondId = secondPlanOf(profile)
-  const [second, setSecond] = useState(null)
+  const second = useSecondPlan()
   // Con el segundo plan terminado, su lugar está libre: la hoja vuelve a ofrecer planes.
-  const [finishedId, setFinishedId] = useState(null)
-  const secondFinished = secondId != null && finishedId === secondId
+  const secondFinished = Boolean(second?.finished)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState('')
-  useEffect(() => {
-    if (!secondId) return
-    let on = true
-    getPlan(secondId)
-      .then((p) => on && setSecond(p))
-      .catch(() => {}) // la fila igual lleva al plan
-    if (user) {
-      loadSecondReading(user.id, secondId)
-        .then(({ day }) => on && day == null && setFinishedId(secondId))
-        .catch(() => {})
-    }
-    return () => {
-      on = false
-    }
-  }, [secondId, user])
 
   return (
     <div className="pt-2">
@@ -59,7 +42,7 @@ export default function Lecturas() {
       <h1 className="mt-3 text-screen font-bold text-ink">{t('nav.lecturas')}</h1>
 
       <section className="mt-7">
-        <SectionLabel className="mb-0">{t('lecturas.section.plan')}</SectionLabel>
+        <SectionLabel className="mb-0">{t(secondId ? 'progreso.yourPlans' : 'lecturas.section.plan')}</SectionLabel>
         {r.loading ? (
           <SkeletonRows count={2} twoLine />
         ) : r.hasPlan && r.plan ? (
@@ -81,9 +64,9 @@ export default function Lecturas() {
               <RoomRow
                 to={`/planes/${secondId}`}
                 state={state}
-                lead={second?.id === secondId ? <PlanCover plan={second} mark className="w-[60px]" /> : null}
-                title={second?.id === secondId ? planName(t, second) : t('planes.yourSecond')}
-                sub={secondFinished ? t('hoy.planCompleted') : t('lecturas.secondPlan')}
+                lead={second ? <PlanCover plan={second.plan} mark className="w-[60px]" /> : null}
+                title={second ? planName(t, second.plan) : t('planes.yourSecond')}
+                sub={secondFinished ? t('hoy.planCompleted') : second ? t('lecturas.planMeta', { day: second.day, total: second.plan.duration_days }) : t('lecturas.secondPlan')}
               />
             )}
             <RoomRow onClick={() => setAdding(true)} title={t('addReading.title')} tone="text-accent-ink" />

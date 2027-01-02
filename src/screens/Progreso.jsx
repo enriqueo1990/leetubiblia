@@ -9,7 +9,8 @@ import { todayLocalISO, addDaysISO, getCompletedPlans, getReflectionJournal, get
 import Diario from './Diario.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import CatchUpSheet from '../components/CatchUpSheet.jsx'
-import { fmtPlanEnd } from '../lib/planEnd.js'
+import PlanProgress from '../components/PlanProgress.jsx'
+import { useSecondPlan } from '../hooks/useSecondPlan.js'
 import { cacheEpoch, readCache, writeCache } from '../lib/memCache.js'
 import { planName } from '../lib/planLabels.js'
 import { SkeletonCards } from '../components/Skeleton.jsx'
@@ -59,6 +60,7 @@ function Journey() {
     }
   }, [user])
   const navigate = useNavigate()
+  const second = useSecondPlan()
   const [catchingUp, setCatchingUp] = useState(false)
   const [monthOpen, setMonthOpen] = useState(false)
   // Lo acumulado en todos los planes. null = cargando · false = no se pudo traer
@@ -123,6 +125,17 @@ function Journey() {
       </div>
     )
   }
+
+  // El segundo plan, con el mismo avance que el principal. Terminado, está más abajo.
+  const secondRow = second && !second.finished && (
+    <RoomRow
+      to={`/planes/${second.plan.id}`}
+      state={from}
+      lead={<PlanCover plan={second.plan} mark className="w-[60px]" />}
+      title={planName(t, second.plan)}
+      sub={<PlanProgress read={second.read} total={second.plan.duration_days} percent={second.percent} endsOn={second.endsOn} />}
+    />
+  )
 
   // Un día: lleno si se leyó. El de hoy lleva un aro, que dice «estás acá».
   function dayMark(iso, shape) {
@@ -205,24 +218,17 @@ function Journey() {
       )}
 
       <section className="mt-8">
-        <SectionLabel className="mb-0">{t('planes.yourPlan')}</SectionLabel>
+        <SectionLabel className="mb-0">{t(secondRow ? 'progreso.yourPlans' : 'planes.yourPlan')}</SectionLabel>
         {r.plan && !listedAsFinished ? (
           <div className={ROWS}>
-            {/* El % recién desde el 1: al empezar (o al volver) un "0%" desanima. «Del plan»,
-                porque arriba se cuentan fechas y en una se pueden leer varios días. */}
+            {/* «Del plan», porque arriba se cuentan fechas y en una se pueden leer varios días. */}
             <RoomRow
               to={`/planes/${r.plan.id}`}
               state={from}
               lead={<PlanCover plan={r.plan} mark className="w-[60px]" />}
               title={planName(t, r.plan)}
               sub={
-                <>
-                  <span className="block tabular-nums">{t('progreso.planDays', { read: r.completedCount, total: duration })}{r.percent > 0 && ` · ${r.percent} %`}</span>
-                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-accent-action" style={{ width: `${Math.max(r.percent, r.completedCount > 0 ? 2 : 0)}%` }} />
-                  </span>
-                  {r.endsOn && <span className="mt-2 block">{t(showBehindNote ? 'planes.endsPace' : 'planes.ends', { date: fmtPlanEnd(r.endsOn, locale) })}</span>}
-                </>
+                <PlanProgress read={r.completedCount} total={duration} percent={r.percent} endsOn={r.endsOn} behind={showBehindNote} />
               }
             />
           </div>
@@ -250,6 +256,9 @@ function Journey() {
             onCatchUp={() => navigate(`/planes/${r.plan.id}`, { state: { ...from, missing: true } })}
             onClose={() => setCatchingUp(false)}
           />
+        )}
+        {secondRow && (
+          <div className={`${ROWS} ${showBehindNote ? 'mt-3' : ''}`}>{secondRow}</div>
         )}
         {reprogramadoNotice && (
           <p className={`mt-3 text-callout text-accent-ink ${reprogramadoNotice === 'out' ? 'fade-out' : 'moment-in-now'}`} role="status">

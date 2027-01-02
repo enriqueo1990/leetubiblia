@@ -41,6 +41,12 @@ export async function loadGroupReadings(userId) {
   return groupReadingsFrom(await kept(userId, 'groups', () => fetchGroupReadings(userId)), ops, todayLocalISO())
 }
 
+// La última copia guardada en el teléfono, al instante; null si no hay.
+export function savedSecondReading(userId, planId) {
+  const raw = readKept(userId, 'second')
+  return raw?.plan?.id === planId ? secondReadingFrom(raw, pendingOps(userId), todayLocalISO()) : null
+}
+
 // `atDay`: ver un día puntual (leer el siguiente).
 export async function loadSecondReading(userId, planId, atDay = null) {
   if (isOnline()) await flushQueue(userId)

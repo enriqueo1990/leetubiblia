@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import Sheet from '../../components/Sheet.jsx'
 import { usePreferences } from '../../lib/preferences.jsx'
-import { getPlans } from '../../lib/db.js'
+import { dayNumberFor, getPlans } from '../../lib/db.js'
 import PlanCard from '../../components/PlanCard.jsx'
 import RetryError from '../../components/RetryError.jsx'
 import InlineError from '../../components/InlineError.jsx'
 
 // Hoja para elegir el plan común del grupo (solo el administrador la abre).
 // El plan elegido arranca ese día como día 1 del grupo; cada miembro decide
-// sumarse desde la tarjeta "Plan del grupo".
+// sumarse desde la tarjeta "Plan del grupo". El de ahora va primero y se puede volver a
+// elegir: el grupo lo empieza de nuevo (salvo que haya arrancado hoy mismo).
 // Guardar vive en el dueño (puede pedir confirmación antes): `closeRef` (de
 // useSheetCloseRef, en el dueño) le deja cerrar la hoja con su salida.
-export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, onClear, onCancel, closeRef }) {
+export default function GroupPlanSheet({ currentPlanId, startDate = null, saving, error, onSet, onClear, onCancel, closeRef }) {
   const { t } = usePreferences()
   const [plans, setPlans] = useState(null) // null = cargando
   const [loadError, setLoadError] = useState(false)
@@ -21,15 +22,19 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
     setLoadError(false)
     setPlans(null)
     getPlans()
-      .then(setPlans)
+      .then((all) => setPlans([...all.filter((p) => p.id === currentPlanId), ...all.filter((p) => p.id !== currentPlanId)]))
       .catch(() => setLoadError(true))
-  }, [])
+  }, [currentPlanId])
 
   useEffect(() => {
     loadPlans()
   }, [loadPlans])
 
-  const canSet = sel != null && sel !== currentPlanId && !saving
+  const day = currentPlanId != null && startDate ? dayNumberFor(startDate) : null
+  const again = sel != null && sel === currentPlanId
+  const canSet = sel != null && !(again && day === 1) && !saving
+  const currentMeta = (p) =>
+    day == null ? null : day > p.duration_days ? t('groupDetail.planFinished') : t('groupDetail.planNow', { day: Math.max(1, day), total: p.duration_days })
 
   return (
     <Sheet
@@ -37,19 +42,17 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
       onCancel={onCancel}
       closeRef={closeRef}
       footer={
-        <button
-          type="button"
-          onClick={() => onSet(sel)}
-          disabled={!canSet}
-          className="btn btn-primary"
-        >
-          {saving ? t('common.saving') : t('groupDetail.planPickerSet')}
-        </button>
+        <>
+          {again && day === 1 && <p role="status" className="pb-2 text-center text-label text-ink-soft">{t('groupDetail.planStartedToday')}</p>}
+          <button type="button" onClick={() => onSet(sel)} disabled={!canSet} className="btn btn-primary">
+            {saving ? t('common.saving') : t(again && day !== 1 ? 'groupDetail.againPlanConfirm' : 'groupDetail.planPickerSet')}
+          </button>
+        </>
       }
     >
-      <p className="text-label leading-snug text-ink-soft">{t('groupDetail.planPickerHelp')}</p>
+      <p className="text-body leading-snug text-ink-soft">{t('groupDetail.planPickerHelp')}</p>
       {currentPlanId != null && (
-        <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupDetail.planPickerChangeNote')}</p>
+        <p className="mt-2 text-body leading-snug text-ink-soft">{t('groupDetail.planPickerChangeNote')}</p>
       )}
 
       {loadError ? (
@@ -61,9 +64,9 @@ export default function GroupPlanSheet({ currentPlanId, saving, error, onSet, on
           ))}
         </div>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className="card mt-4 divide-y divide-hairline overflow-hidden">
           {plans.map((p) => (
-            <PlanCard key={p.id} plan={p} mode="select" active={p.id === sel} onSelect={() => setSel(p.id)} />
+            <PlanCard key={p.id} plan={p} mode="select" active={p.id === sel} meta={p.id === currentPlanId ? currentMeta(p) : null} onSelect={() => setSel(p.id)} />
           ))}
         </div>
       )}
