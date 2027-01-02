@@ -11,7 +11,8 @@ import { passageSummary } from '../lib/passageGroups.js'
 import { groupTone } from '../lib/groupTone.js'
 import { useAuth } from '../lib/auth.jsx'
 import { usePreferences } from '../lib/preferences.jsx'
-import { getMyGroups, getGroupReadingDay, getGroupsNews } from '../lib/db.js'
+import { getMyGroups, getGroupReadingDay, getGroupReadTodayNames, getGroupsNews } from '../lib/db.js'
+import { nameList } from '../lib/nameList.js'
 import { readCache, writeCache, cacheEpoch } from '../lib/memCache.js'
 import { loadGroupReadings } from '../lib/offlineReadings.js'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
@@ -22,12 +23,18 @@ import GroupRoom from './groupDetail/GroupRoom.jsx'
 // Grupos: tu gente, para leer lo mismo cada día y orar unos por otros. Con un solo grupo
 // (casi todos) la pestaña ES su sala; con varios, se elige; sin ninguno, se explica qué es.
 
-// Un grupo, en su color: quiénes son, qué leen hoy y si pidieron oración.
+// Un grupo, en su color: quiénes son, qué leen hoy, quiénes ya leyeron y si pidieron oración.
 function GroupBlock({ group, news }) {
   const { t, locale } = usePreferences()
   const day = news?.day
+  const readers = news?.readers ?? []
   const lines = [
     day?.refs?.length > 0 && t(day.read ? 'grupos.youRead' : 'grupos.readingToday', { passage: passageSummary(day.refs, locale) }),
+    readers.length > 0 &&
+      t(day?.read ? 'grupos.alsoRead' : 'grupos.alreadyRead', {
+        names: nameList(readers.map((n) => n.trim().split(/\s+/)[0]), locale, (n) => t('grupos.moreNames', { count: n })),
+        count: readers.length,
+      }),
     news?.prayers > 0 && t('grupos.newPrayers', { count: news.prayers }),
   ].filter(Boolean)
   // Sin lectura ni pedidos nuevos, al menos quiénes son: la tarjeta vacía parecía rota.
@@ -94,9 +101,10 @@ export default function Grupos() {
         const pending = Promise.all([
           getGroupsNews(user.id, gs.map((g) => g.id)),
           Promise.all(gs.map((g) => getGroupReadingDay(g.id, user.id, g).catch(() => null))),
+          getGroupReadTodayNames(gs.map((g) => g.id)).catch(() => ({})),
         ])
-          .then(([n, days]) => {
-            gs.forEach((g, i) => (n[g.id].day = days[i]))
+          .then(([n, days, readers]) => {
+            gs.forEach((g, i) => Object.assign(n[g.id], { day: days[i], readers: readers[g.id] }))
             setNews(n)
             writeCache(`grupos:news:${user.id}`, n, since)
           })

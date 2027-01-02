@@ -4,7 +4,7 @@ import Sheet, { useSheetClose, useSheetCloseRef } from '../../components/Sheet.j
 import InlineError from '../../components/InlineError.jsx'
 import { BookIcon } from '../../components/icons.jsx'
 
-// "¿Compartís tu lectura con el grupo?" — el momento justo para el opt-in de
+// «¿Compartís cuando leés?» — el momento justo para el opt-in de
 // share_reading: al entrar al grupo, con un toque, sin ir a Ajustes. La lectura
 // es recíproca (si no compartís, no ves la del grupo) y vale para TODOS tus
 // grupos; el líder la necesita además para ver la semana de cada uno.
@@ -31,7 +31,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }
 
   return (
     <Sheet
-      title={t('groupDetail.shareAsk.title')}
+      title={t('groupDetail.shareAsk.when')}
       onCancel={onLater}
       closeRef={closeRef}
       footer={
@@ -57,7 +57,7 @@ export default function ShareReadingSheet({ isOwner, onShare, onLater, onClose }
           <BookIcon size={30} />
         </span>
         <p className="mt-4 max-w-[34ch] text-callout leading-snug text-ink">
-          {isOwner ? t('groupDetail.shareAsk.whatOwner') : t('groupDetail.shareAsk.what')}
+          {t(isOwner ? 'groupDetail.shareAsk.seenOwner' : 'groupDetail.shareAsk.seen')}
         </p>
         <p className="mt-2 text-label leading-snug text-ink-soft">{t('groupDetail.shareAsk.note')}</p>
       </div>

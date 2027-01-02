@@ -8,15 +8,16 @@ import { usePreferences } from '../../lib/preferences.jsx'
 import {
   getGroupActivePrayers,
   getGroupReadingDay,
-  getGroupReadingCounts,
+  getGroupReadToday,
   getGroupTestimonies,
+  hasReadToday,
   todayLocalISO,
   withPrayedNow,
 } from '../../lib/db.js'
 import { cacheEpoch, readCache, writeCache } from '../../lib/memCache.js'
 import { groupTone } from '../../lib/groupTone.js'
 import { loadGroupReadings, saveDayRead, withPendingRead } from '../../lib/offlineReadings.js'
-import { isOnline } from '../../lib/offline.js'
+import { isOnline, pendingOps } from '../../lib/offline.js'
 import { useContentIn } from '../../lib/motion.js'
 import { useGroupDetail } from '../../hooks/useGroupDetail.js'
 import { useResumePlace, useResumeScroll } from '../../hooks/useResumePlace.js'
@@ -34,13 +35,17 @@ import { useShareReading } from './useShareReading.jsx'
 // Sin señal: la lectura del grupo que quedó guardada en el teléfono.
 const savedReading = async (userId, groupId) => (await loadGroupReadings(userId)).find((r) => r.groupId === Number(groupId)) ?? null
 
+// Sin plan en curso: si ya leí algo hoy, contando lo que marqué sin señal.
+const readSomethingToday = (userId) =>
+  pendingOps(userId).some((o) => o.type === 'mark' && o.completedOn === todayLocalISO()) || hasReadToday(userId)
+
 // La sala responde lo que alguien viene a hacer hoy con su grupo: leer juntos y orar juntos.
 // Hay una sola acción fuerte por vez: primero marcar la lectura; ya leída, orar. Lo que se
 // toca una vez (personas, invitar, mostrarla en Hoy, plan, salir) vive en /ajustes.
 //
 // `only`: es el único grupo y se ve en la misma pestaña Grupos: sin nada a lo que volver.
 export default function GroupRoom({ id, only = false }) {
-  const { state } = useLocation()
+  const { state, pathname } = useLocation()
   const { user, profile } = useAuth()
   const { t } = usePreferences()
   const navigate = useNavigate()
@@ -55,7 +60,8 @@ export default function GroupRoom({ id, only = false }) {
   // La clave lleva la fecha: la lectura de ayer no se pinta hoy.
   const roomKey = `grupos:room:${user?.id}:${id}:${todayLocalISO()}`
   const [cached] = useState(() => readCache(roomKey))
-  const [others, setOthers] = useState(cached?.others ?? 0) // cuántas otras personas leyeron lo de hoy
+  const [readerIds, setReaderIds] = useState(cached?.readerIds ?? null) // quiénes más ya leyeron hoy; null: no se sabe
+  const [ownRead, setOwnRead] = useState(cached?.ownRead ?? false) // sin plan en curso: si ya leí algo hoy
   const [day, setDay] = useState(cached?.day ?? null) // la lectura de hoy del grupo
   const [prayers, setPrayers] = useState(() => (cached?.prayers ? withPrayedNow(cached.prayers) : null)) // null = cargando
   const [testimonies, setTestimonies] = useState(cached?.testimonies ?? [])
@@ -92,18 +98,20 @@ export default function GroupRoom({ id, only = false }) {
   const loadRoom = useCallback(async () => {
     if (!groupId) return
     const since = cacheEpoch()
-    const [dayRes, readRes, prayRes, testRes] = await Promise.allSettled([
+    const [dayRes, readRes, prayRes, testRes, ownRes] = await Promise.allSettled([
       isOnline()
         ? getGroupReadingDay(groupId, userId, { id: groupId, plan_id: planId, plan_start_date: planStart }).then((d) => withPendingRead(userId, d))
         : savedReading(userId, groupId),
-      getGroupReadingCounts([groupId]).then((counts) => counts[groupId] ?? 0),
+      getGroupReadToday([groupId]).then((byGroup) => byGroup?.[groupId] ?? null),
       fetchPrayers(groupId),
       getGroupTestimonies(groupId, userId, { limit: 30 }),
+      readSomethingToday(userId),
     ])
     if (dayRes.status === 'fulfilled') setDay(dayRes.value)
-    if (readRes.status === 'fulfilled') setOthers(readRes.value)
+    if (readRes.status === 'fulfilled') setReaderIds(readRes.value)
+    if (ownRes.status === 'fulfilled') setOwnRead(ownRes.value)
     if (testRes.status === 'fulfilled') setTestimonies(testRes.value)
-    const all = [dayRes, readRes, prayRes, testRes]
+    const all = [dayRes, readRes, prayRes, testRes, ownRes]
     setFailed({
       day: dayRes.status === 'rejected',
       other: all.slice(1).some((r) => r.status === 'rejected'),
@@ -113,7 +121,8 @@ export default function GroupRoom({ id, only = false }) {
         roomKey,
         {
           day: dayRes.value,
-          others: readRes.value,
+          readerIds: readRes.value,
+          ownRead: ownRes.value,
           prayers: prayRes.value,
           testimonies: testRes.value,
         },
@@ -130,32 +139,43 @@ export default function GroupRoom({ id, only = false }) {
 
   // Sin el grupo a mano (app recién abierta sin señal): al menos su lectura, para leer y marcar.
   const [savedName, setSavedName] = useState(null)
+  const [nothingSaved, setNothingSaved] = useState(false) // p. ej. un grupo sin plan: no hay lectura guardada
   const needsSaved = !data && (error || !online)
   useEffect(() => {
     if (!needsSaved || !userId) return
     let on = true
     savedReading(userId, id)
       .then((reading) => {
-        if (!on || !reading) return
+        if (!on) return
+        if (!reading) return setNothingSaved(true)
         setDay((d) => d ?? reading)
         setSavedName(reading.groupName)
       })
-      .catch(() => {})
+      .catch(() => on && setNothingSaved(true))
     return () => {
       on = false
     }
   }, [needsSaved, userId, id])
 
+  // Recién creado para leer un mismo plan: se elige ahora. La marca sale del historial para
+  // que volver no abra la hoja otra vez.
+  const askPlan = state?.pickPlan === Number(id) && !!data && !data.group.plan_id
+  useEffect(() => {
+    if (!askPlan) return
+    setPlanOpen(true)
+    navigate(pathname, { replace: true, state: { ...state, pickPlan: undefined } })
+  }, [askPlan, navigate, pathname, state])
+
   // Volvió la señal: el resto de la sala.
   useEffect(() => {
-    if (online && savedName && !data) reload()
-  }, [online, savedName, data, reload])
+    if (online && (savedName || nothingSaved) && !data) reload()
+  }, [online, savedName, nothingSaved, data, reload])
 
   // Lo que cambia acá también queda en la caché, para no verlo volver atrás un instante
   // al regresar de un pedido.
   useEffect(() => {
-    if (loadedKey.current === roomKey) writeCache(roomKey, { day, others, prayers, testimonies })
-  }, [roomKey, day, others, prayers, testimonies])
+    if (loadedKey.current === roomKey) writeCache(roomKey, { day, readerIds, ownRead, prayers, testimonies })
+  }, [roomKey, day, readerIds, ownRead, prayers, testimonies])
 
   async function loadPrayers() {
     try {
@@ -166,16 +186,23 @@ export default function GroupRoom({ id, only = false }) {
     }
   }
 
-  async function loadReading() {
+  // Quiénes ya leyeron, de nuevo: al marcar, al empezar a compartir y al volver a la app.
+  // Si falla, queda lo que había.
+  const loadReaders = useCallback(async () => {
     try {
-      setOthers((await getGroupReadingCounts([Number(id)]))[Number(id)] ?? 0)
+      setReaderIds((await getGroupReadToday([Number(id)]))?.[Number(id)] ?? null)
     } catch {
-      setFailed((f) => ({ ...f, other: true }))
+      /* se intenta de nuevo la próxima vez */
     }
-  }
+  }, [id])
+  useEffect(() => {
+    const onChange = () => document.visibilityState === 'visible' && isOnline() && loadReaders()
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [loadReaders])
 
-  // «¿Compartís que leíste?» se abre al tocarlo, después de marcar; nunca sola.
-  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadReading })
+  // «¿Compartís cuando leés?» se abre al tocar «Ver quiénes ya leyeron»; nunca sola.
+  const { ask: askShare, sheet: shareSheet } = useShareReading({ isOwner, onShared: loadReaders })
 
   // Optimista PERO honesto (canon): si el guardado falla, se revierte y se avisa.
   // Idempotente en el servidor, igual que en Hoy.
@@ -188,6 +215,7 @@ export default function GroupRoom({ id, only = false }) {
     setReadingError(null)
     try {
       await saveDayRead(userId, day.planId, day.day, next, day.planStartDate)
+      if (next && isOnline()) loadReaders()
     } catch {
       setDay((d) => ({ ...d, read: !next }))
       setReadingError(t('materialReader.saveError'))
@@ -215,7 +243,7 @@ export default function GroupRoom({ id, only = false }) {
       </div>
     )
   }
-  if (error) {
+  if (error || (!data && !online && nothingSaved)) {
     return (
       <div className="pt-2">
         {!only && <BackLink to="/grupos" label={t('nav.grupos')} />}
@@ -238,8 +266,10 @@ export default function GroupRoom({ id, only = false }) {
   const backHere = { to: only ? '/grupos' : `/grupos/${id}`, label: group.name, back: state?.from }
 
   const reading = day && !day.finished
-  // Lo que pide la página ahora mismo: leer, elegir un plan (quien lidera) u orar.
-  const readingFirst = failed.day || (reading ? !day.read : isOwner && (!group.plan_id || !!day?.finished))
+  // Lo que pide la página ahora mismo: leer (o que quien lidera elija el próximo plan) u orar.
+  const readingFirst = failed.day || (reading ? !day.read : day ? isOwner || !ownRead : !group.plan_id && !ownRead)
+  // En el orden en que llegó cada quien al grupo, como en el resto de la app.
+  const readers = readerIds && members.filter((m) => readerIds.includes(m.user_id) && m.user_id !== userId)
 
   const pray = () =>
     navigate('/orar', { state: { from: backHere.to, back: state?.from, scope: { kind: 'group', id: group.id } } })
@@ -271,9 +301,11 @@ export default function GroupRoom({ id, only = false }) {
             failed={failed.day}
             onRetry={loadRoom}
             isOwner={isOwner}
-            ownerName={members.find((m) => m.role === 'owner')?.display_name}
             sharesDay={samePlan && !amOnGroupPlan}
-            others={others}
+            readers={readers}
+            profile={profile}
+            total={members.length}
+            ownRead={ownRead}
             justRead={justRead}
             iShare={iShare}
             alone={alone}

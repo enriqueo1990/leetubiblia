@@ -183,8 +183,9 @@ export default function Privacidad() {
                 <p>
                   En un grupo, <b className="font-semibold text-accent-ink">cada persona elige qué comparte</b>:
                   su lectura, sus pedidos, o nada. El grupo es cerrado —se entra
-                  por un código— y ante los demás solo se señala lo positivo:
-                  nunca aparece un “no leyó”.
+                  por un código—. Si compartís tu lectura, el grupo ve tu nombre
+                  los días que leés, pero no tus notas, y vos ves el de quienes
+                  también comparten. Nunca aparece un “no leyó”.
                 </p>
                 <p>
                   Quien lidera ve cuándo fue la última lectura de la semana,{' '}

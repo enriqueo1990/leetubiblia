@@ -118,11 +118,11 @@ export const DEMO_CSS = FRAME_CSS + `
 .in-sc-read{display:flex; align-items:flex-start; gap:calc(10*var(--u)); margin-top:calc(6*var(--u)); padding-inline:calc(4*var(--u))}
 .in-sc-read b{display:block; font-size:calc(20*var(--u)); font-weight:700; letter-spacing:-.02em; line-height:1.2; color:var(--p-ink)}
 .in-sc-read small{display:block; margin-top:calc(3*var(--u)); font-size:calc(15*var(--u)); line-height:1.35; color:var(--p-soft)}
-.in-sc-marks{display:flex; flex:none}
-.in-sc-marks i{position:relative; z-index:3; display:grid; place-items:center; width:calc(30*var(--u)); height:calc(30*var(--u)); border-radius:50%; background:#2B6CB0; color:#fff; box-shadow:0 0 0 calc(2*var(--u)) var(--p-bg)}
-.in-sc-marks i + i{z-index:2; margin-left:calc(-10*var(--u)); background:color-mix(in srgb, var(--p-accent) 22%, var(--p-bg)); color:var(--p-ink-accent)}
-.in-sc-marks i + i + i{z-index:1}
-.in-sc-marks svg{width:calc(17*var(--u)); height:calc(17*var(--u)); fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round}
+.in-sc-who{display:flex; margin-top:calc(8*var(--u)); font:500 calc(12.5*var(--u))/1.2 var(--in-sans); color:var(--p-ink)}
+.in-sc-who > span{display:flex; flex-direction:column; align-items:center; gap:calc(5*var(--u)); width:calc(60*var(--u))}
+.in-sc-who .in-sc-av{position:relative; width:calc(44*var(--u)); height:calc(44*var(--u)); font-size:calc(16*var(--u))}
+.in-sc-who em{position:absolute; right:calc(-4*var(--u)); bottom:calc(-2*var(--u)); display:grid; place-items:center; width:calc(19*var(--u)); height:calc(19*var(--u)); border-radius:50%; background:#2B6CB0; color:#fff; box-shadow:0 0 0 calc(2*var(--u)) var(--p-bg)}
+.in-sc-who svg{width:calc(11*var(--u)); height:calc(11*var(--u)); fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round}
 .in-sc-pray{height:calc(50*var(--u)); margin-top:calc(8*var(--u)); background:#2B6CB0; color:#fff}
 .in-sc-list{margin-top:calc(8*var(--u))}
 .in-sc-list .in-sc-pr{padding-inline:calc(4*var(--u)); border-bottom:1px solid var(--p-hair)}

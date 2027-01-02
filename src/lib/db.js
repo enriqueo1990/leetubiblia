@@ -1287,13 +1287,31 @@ export async function getReflectionJournal(userId, { limit = 30, before = null }
 // Fase 3 — Presencia de lectura en el grupo ("de panel a sala"). Requiere 0017.
 // ============================================================================
 
-// Cuántas otras personas leyeron la lectura de hoy de cada grupo: { [groupId]: n }.
-// Un número, sin nombres (migración 0050). Recíproco: sin compartir la tuya no llega
-// nada, y tampoco en grupos donde comparten menos de cuatro.
-export async function getGroupReadingCounts(groupIds) {
-  const { data, error } = await supabase.rpc('group_reading_counts', { p_group_ids: groupIds })
+// Quiénes ya leyeron hoy en cada grupo, sin contarme: { [groupId]: [userId] }. Con plan, la
+// lectura del grupo; sin plan, cualquiera. Solo personas que comparten su lectura, y solo si
+// yo comparto la mía; de quien no viene no se sabe por qué. null: el servidor todavía no
+// tiene la función (0053), así que no se dice nada.
+export async function getGroupReadToday(groupIds) {
+  const { data, error } = await supabase.rpc('group_read_today', { p_group_ids: groupIds })
+  if (missingRpc(error)) return null
   if (error) throw dbError(error)
-  return Object.fromEntries((data ?? []).map((r) => [r.group_id, r.others]))
+  const out = Object.fromEntries(groupIds.map((id) => [id, []]))
+  for (const r of data ?? []) out[r.group_id]?.push(r.user_id)
+  return out
+}
+
+// Lo mismo, con el nombre de cada persona: para la lista de grupos.
+export async function getGroupReadTodayNames(groupIds) {
+  const byGroup = await getGroupReadToday(groupIds)
+  const names = await namesFor(Object.values(byGroup ?? {}).flat())
+  return Object.fromEntries(groupIds.map((id) => [id, (byGroup?.[id] ?? []).map((uid) => names[uid]).filter(Boolean)]))
+}
+
+// ¿Ya marqué hoy alguna lectura de la Biblia, del plan que sea?
+export async function hasReadToday(userId) {
+  const { data, error } = await supabase.from('reading_progress').select('day_number').eq('user_id', userId).eq('completed_on', todayLocalISO()).limit(1)
+  if (error) throw dbError(error)
+  return data.length > 0
 }
 
 // Para quien lidera: hace cuántos días leyó cada persona que comparte su lectura,

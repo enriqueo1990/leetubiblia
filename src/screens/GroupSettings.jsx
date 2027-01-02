@@ -176,8 +176,8 @@ export default function GroupSettings() {
             <div className={ROWS}>
               <RoomRow title={t('groupDetail.rowName')} sub={group.name} onClick={() => setOpen('name')} />
               <RoomRow
-                title={t('common.plan')}
-                sub={plan ? planName(t, plan) : planId ? '…' : t('groupDetail.toChoose')}
+                title={t('groupDetail.howWeRead')}
+                sub={plan ? t('groupDetail.samePlanNamed', { plan: planName(t, plan) }) : planId ? '…' : t('groupDetail.wayOwn')}
                 onClick={() => setOpen('plan')}
               />
               <RoomRow title={t('groupDetail.rowMeeting')} sub={meeting || t('groupDetail.toChoose')} onClick={() => setOpen('meeting')} />
@@ -247,7 +247,7 @@ export default function GroupSettings() {
           }}
         />
       )}
-      {open === 'plan' && <GroupPlanPicker group={group} onSaved={reload} onClose={() => setOpen(null)} />}
+      {open === 'plan' && <GroupPlanPicker ways group={group} onSaved={reload} onClose={() => setOpen(null)} />}
       {person && (
         <PersonSheet
           group={group}

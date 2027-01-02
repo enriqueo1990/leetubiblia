@@ -67,7 +67,7 @@ const NOS = [
   ['No hay anuncios.', 'Nadie paga por mirarte: la app no vive de tu atención.'],
   ['No te cobramos.', 'Es gratis: sin pruebas, sin suscripción, sin letra chica.'],
   ['No castigamos.', 'Si un día no leés, no se enciende nada rojo. Mañana seguimos.'],
-  ['No te comparamos.', 'Sin rankings. Entre miembros de un grupo nadie ve quién no leyó, y cada uno decide qué comparte.'],
+  ['No te comparamos.', 'Sin rankings. En un grupo nunca se señala a quien no leyó, y cada uno decide qué comparte.'],
   ['No vendemos lo tuyo.', 'Tus notas son solo tuyas, tus oraciones son privadas hasta que las compartís, y podés borrar todo desde la app.'],
 ]
 
@@ -346,10 +346,10 @@ export default function Info() {
                       <Ico name="people" />
                       Grupos
                     </div>
-                    <h3>Un grupo, una misma lectura</h3>
+                    <h3>Un grupo que lee con vos</h3>
                     <p>
-                      Todos leen el mismo plan. Entre miembros solo se ve lo bueno: nunca dice quién no leyó. Cada uno
-                      decide qué comparte.
+                      Leen un mismo plan o cada uno el suyo, y ven quiénes ya leyeron hoy. Solo se ve lo bueno: nunca
+                      señala a quien no leyó, y cada uno decide qué comparte.
                     </p>
                   </div>
                   <div className="in-pulse">
@@ -456,7 +456,7 @@ export default function Info() {
                 Si guiás un grupo, <em>no lo dejes solo entre reuniones</em>.
               </h2>
               <p className="in-lede">
-                Todos leen el mismo plan en su Biblia. Vos ves a quién animar esta semana y los pedidos de oración dejan
+                Leen un mismo plan, o cada uno el suyo, en su Biblia. Vos ves a quién animar esta semana y los pedidos de oración dejan
                 de perderse en el chat.
               </p>
               <div className="in-lead-cta">

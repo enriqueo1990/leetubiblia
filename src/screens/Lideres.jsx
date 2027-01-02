@@ -78,7 +78,7 @@ const FAQ = [
   ],
   [
     '¿Se ve quién no leyó?',
-    'No. El grupo ve cuántas personas leyeron hoy, sin nombres. Vos, como líder, ves además la última lectura de quienes eligen compartirla, para preguntarles cómo van. Ellos lo saben: la app se lo dice al activarlo.',
+    'No. El grupo ve quiénes ya leyeron hoy, solo entre quienes eligen compartirlo, y nunca señala a quien falta. Vos, como líder, ves además la última lectura de quienes eligen compartirla, para preguntarles cómo van. Ellos lo saben: la app se lo dice al activarlo.',
   ],
   [
     '¿Y si alguien ya tiene su propio plan?',
@@ -155,8 +155,8 @@ export default function Lideres() {
           [
             'Elegí qué van a leer',
             <>
-              En el grupo, tocá <b>«Elegir un plan»</b>. Empieza hoy,
-              día 1 para todos.
+              Al crearlo decidís: <b>un mismo plan</b>, que empieza hoy en el día 1 para todo el grupo, o{' '}
+              <b>cada persona con su lectura</b>. Lo cambiás cuando quieras en el engranaje.
             </>,
           ],
           [
@@ -169,8 +169,8 @@ export default function Lideres() {
         ]}
       >
         <p className="mt-7 max-w-[560px] text-body leading-relaxed text-ink-soft">
-          Cuando marques tu primera lectura en el grupo, tocá «Compartir que leí»: sin eso no ves
-          cuántas personas leyeron ni la última lectura de cada una.
+          Tocá «Ver quiénes ya leyeron hoy» y compartí tu lectura: sin eso no ves quiénes leyeron
+          ni la última lectura de cada persona.
         </p>
       </Steps>
 
@@ -185,7 +185,7 @@ export default function Lideres() {
           ],
           [
             'Ya está leyendo con el grupo',
-            'La lectura del grupo aparece sola en su pantalla Hoy. Si ya tenía su propio plan, sigue igual.',
+            'Si el grupo tiene un plan, su lectura aparece sola en la pantalla Hoy. Si ya tenía su propio plan, sigue igual.',
           ],
           [
             'Cada día, lee y marca',
@@ -196,8 +196,8 @@ export default function Lideres() {
           [
             'Si quiere, comparte que leyó',
             <>
-              Con <b>«Compartir que leí»</b> se suma a la cuenta del grupo y ve cuántas personas leyeron. Quien
-              lidera ve además su última lectura, y la app se lo avisa antes de activarlo.
+              Con <b>«Compartir mi lectura»</b> el grupo ve su nombre los días que lee, y ve el de quienes también
+              comparten. Quien lidera ve además su última lectura, y la app se lo avisa antes de activarlo.
             </>,
           ],
         ]}
@@ -224,9 +224,9 @@ export default function Lideres() {
             buscarla en otro lado.
           </Week>
 
-          <Week title="Cuántos leyeron hoy" demo={<SalaGrupoDemo width={380} />}>
-            Al entrar al grupo ves, por ejemplo, «Vos y 4 personas más del grupo». Sin nombres, y
-            nunca quién no leyó: es para alegrarse juntos, no para controlar.
+          <Week title="Quiénes ya leyeron hoy" demo={<SalaGrupoDemo width={380} />}>
+            Al entrar al grupo ves las caras de quienes ya leyeron, entre quienes eligen compartirlo. Nunca
+            señala a quien falta: es para alegrarse juntos, no para controlar.
           </Week>
 
           <Week title="Orar unos por otros" demo={

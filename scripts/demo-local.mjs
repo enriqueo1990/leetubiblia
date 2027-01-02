@@ -144,7 +144,8 @@ function reset(name) {
     duration_type: 'forever', expires_at: null, created_at: stamp(ago), updated_at: stamp(ago), ...extra,
   })
   db = {
-    week: {},
+    // Lo último de cada persona del grupo; el último número es hoy.
+    week: { [people[0].id]: [1, 1, 0, 1, 1, 1, 1], [people[1].id]: [1, 0, 1, 1, 0, 1, c.full ? 1 : 0] },
     profiles: [
       {
         id: UID, display_name: 'Ana', avatar_url: null, theme_pref: 'auto', accent_color: 'pastel_sky', locale: 'es', created_at: stamp(300),
@@ -227,7 +228,8 @@ function reset(name) {
     ask(2, more[0], 31, 'Volví a hablar con mi hermano', 20, { status: 'answered', answered_at: stamp(3), testimony_shared: true, testimony: 'Nos encontramos el martes.' }),
     ...['El tratamiento de mi suegra', 'Trabajo para Pablo', 'Paciencia con los chicos en vacaciones', 'La mudanza del mes que viene', 'Por el embarazo de Rocío', 'Reconciliación con mi papá', 'Descanso', 'Mi examen del jueves', 'La salud de Noemí'].map((t, i) => ask(3, more[3 + i], 40 + i, t, i + 1)),
   )
-  db.week = { [people[1].id]: [1, 0, 1, 1, 0, 0, 0], [more[0].id]: [1, 1, 1, 0, 1, 1, 1], [more[1].id]: [0, 1, 1, 1, 0, 0, 0] }
+  db.week = { [people[0].id]: [1, 1, 1, 1, 1, 1, 1], [people[1].id]: [1, 0, 1, 1, 0, 0, 0], [more[1].id]: [0, 1, 1, 1, 0, 0, 0] }
+  for (const p of [more[0], ...more.slice(2)]) db.week[p.id] = [1, 1, 1, 0, 1, 1, 1]
 }
 reset('enero')
 
@@ -358,12 +360,13 @@ const RPC = {
   },
   group_last_read: () =>
     Object.entries(db.week).filter(([, w]) => w.includes(1)).map(([user_id, w]) => ({ user_id, days_ago: w.length - 1 - w.lastIndexOf(1) })),
-  group_reading_counts: ({ p_group_ids }) =>
-    p_group_ids.flatMap((id) => {
-      const g = db.groups.find((x) => x.id === id)
-      const others = db.group_members.filter((m) => m.group_id === id && m.user_id !== UID)
-      return g?.plan_id && others.length >= 3 ? [{ group_id: id, others: others.filter((m) => db.week[m.user_id]?.[6]).length }] : []
-    }),
+  // Lo mismo que hace la migración 0053.
+  group_read_today: ({ p_group_ids }) =>
+    !db.profiles[0].share_reading
+      ? []
+      : db.group_members
+          .filter((m) => p_group_ids.includes(m.group_id) && m.user_id !== UID && db.week[m.user_id]?.at(-1))
+          .map(({ group_id, user_id }) => ({ group_id, user_id })),
   set_group_plan({ p_group_id, p_plan_id, p_start_date }) {
     Object.assign(db.groups.find((g) => g.id === p_group_id), { plan_id: p_plan_id, plan_start_date: p_start_date })
     return null

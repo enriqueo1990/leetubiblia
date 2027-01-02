@@ -105,7 +105,7 @@ const ORACION = [
 
 const GRUPOS = [
   { icon: <LockIcon size={22} />, name: 'Uníte con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
-  { icon: <BookIcon size={22} />, name: 'Un plan en común', desc: 'El líder elige un plan para todo el grupo y la lectura aparece también en tu Hoy, sin soltar tu propio plan. Si preferís verla solo en el grupo, la apagás ahí. Así leen lo mismo, el mismo día.' },
+  { icon: <BookIcon size={22} />, name: 'Leer juntos', desc: 'Quien lidera elige: un mismo plan para todo el grupo, que aparece también en tu Hoy sin soltar el tuyo, o cada persona con su lectura. De las dos maneras ven quiénes ya leyeron hoy, entre quienes lo comparten.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
   { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, abrí el engranaje del grupo y tocá un nombre: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
 ]
@@ -117,7 +117,7 @@ const AJUSTES = [
   { icon: <BookIcon size={22} />, name: 'Tu Biblia', desc: 'Elegí si el botón de la lectura abre YouVersion o BibleGateway. La versión depende del idioma.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Voy en otro día', desc: 'Si ya venías leyendo un plan, entrá a tu plan y decile en qué día vas: la app acomoda tus marcas de lectura.' },
   { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },
-  { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Tus grupos ven cuántas personas leyeron hoy, sin nombres. Quien lidera ve además tu última lectura, para acompañarte. Nadie ve qué leés, y lo apagás cuando quieras.' },
+  { icon: <PeopleIcon size={22} />, name: 'Compartir tu lectura', desc: 'Tus grupos ven tu nombre los días que leés, y vos ves el de quienes también lo comparten. Nunca se señala a quien no leyó. Quien lidera ve además tu última lectura, para acompañarte. Lo apagás cuando quieras.' },
   { icon: <PencilIcon size={22} />, name: 'Descargar tus notas', desc: 'En Progreso › Tus notas, tocá «Descargar» y llevátelas en un archivo de texto.' },
   { icon: <WifiOffIcon size={22} />, name: 'Funciona sin conexión', desc: 'Se instala como app y muestra tu lectura de hoy aún sin internet.' },
 ]
@@ -346,7 +346,7 @@ export default function Ayuda() {
               eyebrow="Pestaña · Grupos"
               tone="grupos"
               title="Nadie camina solo"
-              intro="Grupos cerrados de discipulado. Se entra por código y nada es público: leen un mismo plan, oran juntos y se acompañan en el camino."
+              intro="Grupos cerrados de discipulado. Se entra por código y nada es público: leen juntos, oran juntos y se acompañan en el camino."
             />
             <div className="mt-10">
               <FeatureGrid items={GRUPOS} tone="grupos" />

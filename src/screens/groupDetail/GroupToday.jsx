@@ -6,31 +6,25 @@ import { passageSummary } from '../../lib/passageGroups.js'
 import InlineError from '../../components/InlineError.jsx'
 import PassageList from '../../components/PassageList.jsx'
 import RetryError from '../../components/RetryError.jsx'
+import GroupReaders from './GroupReaders.jsx'
 
-const MAX_MARKS = 3
-
-// Las marcas de hoy: la propia, llena, y las de otras personas del grupo, sin nombre. Nunca
-// se dice quiénes: en un grupo chico, nombrar a quien leyó señala a quien falta.
-function Marks({ others, mine = false, draw = false }) {
-  const count = Math.min(others + (mine ? 1 : 0), MAX_MARKS)
+// «Hoy leíste…», con su ✓ cuando no está mi cara abajo para mostrarlo.
+function Done({ children, mark, draw }) {
   return (
-    <span className="flex shrink-0" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <span
-          key={i}
-          style={{ zIndex: count - i }}
-          className={`relative flex h-8 w-8 items-center justify-center rounded-full ${i ? '-ml-2.5' : ''} ${
-            i < count - 1 || i ? 'ring-2 ring-[var(--bg-app)]' : ''
-          } ${mine && i === 0 ? 'bg-accent-action text-on-accent' : 'bg-accent-tint text-accent-ink'}`}
-        >
-          <CheckIcon size={mine && i === 0 ? 19 : 16} strokeWidth={2.6} draw={draw && i === 0} />
+    <div className="mt-1 flex items-center gap-3">
+      {mark && (
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-action text-on-accent" aria-hidden="true">
+          <CheckIcon size={19} strokeWidth={2.6} draw={draw} />
         </span>
-      ))}
-    </span>
+      )}
+      <p role="status" className="min-w-0 text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">{children}</p>
+    </div>
   )
 }
 
-// LEEMOS JUNTOS — el pasaje de hoy del grupo, cuántas personas ya leyeron y marcarlo.
+// LEEMOS JUNTOS — qué leen hoy, quiénes ya leyeron y marcarlo. El grupo define cómo lee:
+//   · con un plan: la misma lectura para todos, y se marca acá;
+//   · sin plan: cada persona con la suya (se marca en Hoy), y acá se ve quiénes ya leyeron.
 //
 // `day`: lo que devuelve getGroupReadingDay; null si el grupo no tiene lectura.
 export default function GroupToday({
@@ -39,9 +33,11 @@ export default function GroupToday({
   failed,
   onRetry,
   isOwner,
-  ownerName, // quién puede elegir el plan, para decirlo cuando no hay
   sharesDay, // marcar acá también marca un día de mi plan, en otra fecha
-  others, // cuántas OTRAS personas leyeron hoy
+  readers, // las otras personas que ya leyeron hoy (ver GroupReaders)
+  profile,
+  total,
+  ownRead, // sin plan en curso: si ya leí algo hoy
   justRead,
   iShare,
   alone,
@@ -62,50 +58,55 @@ export default function GroupToday({
       </section>
     )
   }
+  if (!day && hasPlan) return null // empieza otro día
 
-  if (!day) {
-    if (hasPlan) return null // empieza otro día
+  const read = day && !day.finished ? day.read : ownRead
+  const who = !alone && (
+    <div className="mt-4">
+      <GroupReaders readers={readers} me={read ? profile : null} total={total} iShare={iShare} onAskShare={onAskShare} justRead={justRead} />
+    </div>
+  )
+  // Mi cara con su ✓ ya dice que leí.
+  const showsMe = !alone && iShare && !!readers
+
+  if (!day || day.finished) {
+    const pick = isOwner && (day?.finished || alone)
     return (
       <section>
         {heading}
-        <p className="text-row leading-snug text-ink-soft">
-          {isOwner
-            ? t('groupDetail.whatTogetherText')
-            : ownerName
-              ? t('groupDetail.noPlanMemberName', { name: ownerName })
-              : t('groupDetail.noPlanMember')}
-        </p>
-        {isOwner && (
+        {day?.finished ? (
+          <>
+            <p className="text-row font-semibold text-ink">{planName(t, { name: day.planName, slug: day.planSlug })}</p>
+            <p className="mt-0.5 text-callout leading-snug text-ink-soft">
+              {t('groupDetail.planFinished')}
+              {!isOwner && `. ${t('groupDetail.nextPlanSoon')}`}
+            </p>
+          </>
+        ) : (
+          <p className="text-row leading-snug text-ink-soft">{t(alone ? 'groupDetail.howAlone' : 'groupDetail.eachOwn')}</p>
+        )}
+        {ownRead && !alone && !showsMe && <Done mark>{t('groupDetail.ownReadToday')}</Done>}
+        {who}
+        {pick ? (
           // A solas, lo primero es invitar: ese botón es el fuerte.
           <button type="button" onClick={onPickPlan} className={`btn btn-start mt-4 ${alone ? 'btn-tint' : 'btn-primary'}`}>
-            {t('groupDetail.pickPlan')}
+            {t(day ? 'groupDetail.pickNextPlan' : 'groupDetail.pickPlan')}
+          </button>
+        ) : (
+          !ownRead && (
+            <Link to="/" className="btn btn-primary btn-start mt-5 flex items-center justify-center">
+              {t('groupDetail.goToMine')}
+            </Link>
+          )
+        )}
+        {isOwner && !pick && (
+          <button type="button" onClick={onPickPlan} className="mt-2 flex min-h-11 items-center text-left text-body font-semibold text-accent-ink">
+            {t('groupDetail.readSame')}
           </button>
         )}
       </section>
     )
   }
-
-  const name = planName(t, { name: day.planName, slug: day.planSlug })
-
-  if (day.finished) {
-    return (
-      <section>
-        {heading}
-        <p className="text-row font-semibold text-ink">{name}</p>
-        <p className="mt-0.5 text-callout leading-snug text-ink-soft">
-          {t('groupDetail.planFinished')}
-          {!isOwner && ` ${t('groupDetail.nextPlanSoon')}`}
-        </p>
-        {isOwner && (
-          <button type="button" onClick={onPickPlan} className="btn btn-primary btn-start mt-4">
-            {t('groupDetail.pickNextPlan')}
-          </button>
-        )}
-      </section>
-    )
-  }
-
-  const together = iShare && others > 0
 
   if (day.read) {
     return (
@@ -116,20 +117,10 @@ export default function GroupToday({
             {t('common.undo')}
           </button>
         </div>
-        <div className="mt-1 flex items-start gap-3" role="status">
-          <Marks mine others={together ? others : 0} draw={justRead} />
-          <div className="min-w-0 pt-0.5">
-            <p className="text-[1.375rem] font-bold leading-tight tracking-[-0.02em] text-ink">
-              {t('hoy.close.today')} {passageSummary(day.refs, locale)}
-            </p>
-            {together && <p className="mt-1 text-row leading-snug text-ink-soft">{t('groupDetail.withOthers', { count: others })}</p>}
-          </div>
-        </div>
-        {!iShare && !alone && (
-          <button type="button" onClick={onAskShare} className="mt-1 flex min-h-11 items-center text-left text-body font-semibold text-accent-ink">
-            {t('groupDetail.shareIRead')}
-          </button>
-        )}
+        <Done mark={!showsMe} draw={justRead}>
+          {t('hoy.close.today')} {passageSummary(day.refs, locale)}
+        </Done>
+        {who}
         <InlineError message={saveError} className="mt-2" />
       </section>
     )
@@ -144,23 +135,19 @@ export default function GroupToday({
         state={planLinkState}
         className="inline-flex min-h-11 items-center gap-1 text-callout leading-snug text-ink-soft"
       >
-        <span>{t('groupDetail.planDay', { plan: name, day: day.day, total: day.totalDays })}</span>
+        <span>
+          {t('groupDetail.planDay', { plan: planName(t, { name: day.planName, slug: day.planSlug }), day: day.day, total: day.totalDays })}
+        </span>
         <RowChevron />
       </Link>
-      {/* Solo lo positivo: si nadie más leyó, no se dice nada. */}
-      {together && (
-        <div className="mt-1 flex items-center gap-3">
-          <Marks others={others} />
-          <p className="min-w-0 text-row leading-snug text-ink">{t('groupDetail.othersRead', { count: others })}</p>
-        </div>
-      )}
+      {who}
       <button
         type="button"
         onClick={() => {
           navigator.vibrate?.(12)
           onToggleRead()
         }}
-        className="btn btn-primary btn-start mt-4"
+        className="btn btn-primary btn-start mt-5"
       >
         {t('hoy.markRead')}
       </button>

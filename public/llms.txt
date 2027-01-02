@@ -11,7 +11,7 @@ Lee Tu Biblia es una PWA (aplicación web instalable) que funciona con o sin con
 - **Diario "Mi camino"**: notas de reflexión sobre lo que Dios te habla en la lectura.
 - **Tu recorrido**: resumen de logros y números; al terminar un plan, festejo y un logro para compartir.
 - **Oración**: pedidos privados o compartidos con tu grupo, con duración configurable (un día, una semana, un mes o siempre).
-- **Grupos de discipulado**: grupos cerrados y privados; leen al mismo ritmo, comparten pedidos y testimonios, y el líder ve el pulso de lectura de los últimos siete días de cada miembro.
+- **Grupos de discipulado**: grupos cerrados y privados. Leen un mismo plan o cada persona el suyo, ven quiénes ya leyeron hoy (solo entre quienes eligen compartirlo, sin señalar a quien falta), comparten pedidos y testimonios, y quien lidera ve la última lectura de quienes la comparten.
 - **Personalización**: modo claro/oscuro automático, ocho colores de acento (de fábrica, azul cielo) y tamaño de letra ajustable.
 
 ## Planes de lectura (trece, uno activo a la vez)

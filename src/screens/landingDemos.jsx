@@ -193,7 +193,7 @@ export function SalaGrupoDemo({ width }) {
       tab={2}
       time="20:30"
       caption="La sala del grupo: leemos juntos y oramos juntos."
-      alt="Sala del grupo de los martes, de cinco personas: la lectura de hoy, Proverbios 3, «Hoy leíste Proverbios 3», vos y cuatro personas más, y dos pedidos de oración compartidos."
+      alt="Sala del grupo de los martes, de cinco personas: «Hoy leíste Proverbios 3», las caras de quienes ya leyeron, vos, Mateo y Sofía, y dos pedidos de oración compartidos."
     >
       <div className="in-sc-body in-fade">
         <div className="in-sc-back">
@@ -216,21 +216,23 @@ export function SalaGrupoDemo({ width }) {
           <p className="in-sc-dayt">Leemos juntos</p>
         </div>
         <div className="in-sc-read">
-          <span className="in-sc-marks" aria-hidden="true">
-            <i>
-              <IconCheck />
-            </i>
-            <i>
-              <IconCheck />
-            </i>
-            <i>
-              <IconCheck />
-            </i>
-          </span>
           <div>
             <b>Hoy leíste Proverbios 3</b>
-            <small>Vos y 4 personas más del grupo.</small>
+            <small>Hoy ya leímos</small>
           </div>
+        </div>
+        <div className="in-sc-who">
+          {['Vos', 'Mateo', 'Sofía'].map((name) => (
+            <span key={name}>
+              <i className="in-sc-av" aria-hidden="true">
+                {name === 'Vos' ? 'A' : name[0]}
+                <em>
+                  <IconCheck />
+                </em>
+              </i>
+              {name}
+            </span>
+          ))}
         </div>
 
         <div className="in-sc-sec">

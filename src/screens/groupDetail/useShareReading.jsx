@@ -3,7 +3,7 @@ import { useAuth } from '../../lib/auth.jsx'
 import { getTimezone } from '../../lib/push.js'
 import ShareReadingSheet from './ShareReadingSheet.jsx'
 
-// «¿Compartís tu lectura?» desde cualquier pantalla del grupo. Mismo guardado que
+// «¿Compartís cuando leés?» desde cualquier pantalla del grupo. Mismo guardado que
 // Ajustes: con la timezone, para que "leyó hoy" se calcule en la hora local.
 // `onShared` recarga la lectura: es recíproca y recién ahora el servidor la da.
 export function useShareReading({ isOwner, onShared }) {

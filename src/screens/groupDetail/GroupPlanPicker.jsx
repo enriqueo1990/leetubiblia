@@ -5,10 +5,9 @@ import { usePreferences } from '../../lib/preferences.jsx'
 import { followGroupPlan, setGroupPlan, todayLocalISO } from '../../lib/db.js'
 import GroupPlanSheet from './GroupPlanSheet.jsx'
 
-// Elegir, cambiar o quitar el plan del grupo (solo quien lidera): la hoja y sus
-// confirmaciones. Se abre desde la sala (sin plan o plan terminado) y desde
-// Administrar. Arranca hoy como día 1. `onSaved` recarga; `onClose` desmonta.
-export default function GroupPlanPicker({ group, onSaved, onClose }) {
+// Cómo lee el grupo (solo quien lidera): elegir, cambiar o quitar el plan común, con sus
+// confirmaciones. Se abre desde la sala (sin plan o plan terminado) y desde sus ajustes. Arranca hoy como día 1. `onSaved` recarga; `onClose` desmonta.
+export default function GroupPlanPicker({ group, ways = false, onSaved, onClose }) {
   const { t } = usePreferences()
   const [closeRef, close, isClosing] = useSheetCloseRef()
   const [saving, setSaving] = useState(false)
@@ -42,21 +41,20 @@ export default function GroupPlanPicker({ group, onSaved, onClose }) {
   return (
     <>
       <GroupPlanSheet
+        ways={ways}
         currentPlanId={group.plan_id ?? null}
         startDate={group.plan_start_date ?? null}
         saving={saving}
         error={error}
         onSet={(planId) => (group.plan_id != null ? setConfirm({ planId }) : save(planId))}
-        onClear={group.plan_id ? () => setConfirm({ planId: null }) : null}
         closeRef={closeRef}
         onCancel={onClose}
       />
       {confirm && (
         <ConfirmDialog
-          title={t(clearing ? 'groupDetail.clearPlanTitle' : again ? 'groupDetail.againPlanTitle' : 'groupDetail.changePlanTitle')}
-          message={t(clearing ? 'groupDetail.clearPlanMsg' : again ? 'groupDetail.againPlanMsg' : 'groupDetail.changePlanConfirm')}
-          confirmLabel={t(clearing ? 'groupDetail.clearPlanConfirm' : again ? 'groupDetail.againPlanConfirm' : 'groupDetail.changePlan')}
-          danger={clearing}
+          title={t(clearing ? 'groupDetail.ownTitle' : again ? 'groupDetail.againPlanTitle' : 'groupDetail.changePlanTitle')}
+          message={t(clearing ? 'groupDetail.ownMsg' : again ? 'groupDetail.againPlanMsg' : 'groupDetail.changePlanConfirm')}
+          confirmLabel={t(clearing ? 'groupDetail.changePlan' : again ? 'groupDetail.againPlanConfirm' : 'groupDetail.changePlan')}
           busy={saving}
           error={confirmError}
           onConfirm={() => save(confirm.planId)}

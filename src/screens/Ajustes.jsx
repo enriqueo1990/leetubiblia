@@ -569,7 +569,7 @@ export default function Ajustes() {
             <div className={ROWS}>
               <Row
                 title={t('ajustes.compartirLectura')}
-                subtitle={t('ajustes.shareReadingHelp')}
+                subtitle={t('ajustes.shareReadingSeen')}
                 error={errorFor('share')}
                 control={<Switch on={shareReadingOn} onChange={toggleShareReading} label={t('ajustes.compartirLecturaLabel')} busy={savingKey === 'share'} />}
               />
