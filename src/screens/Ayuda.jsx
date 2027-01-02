@@ -104,7 +104,7 @@ const ORACION = [
 ]
 
 const GRUPOS = [
-  { icon: <LockIcon size={22} />, name: 'Entrá con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo los miembros ven lo de adentro.' },
+  { icon: <LockIcon size={22} />, name: 'Entrá con un código', desc: 'Los grupos son privados. Se entra con un código corto; solo quienes están adentro ven lo de adentro.' },
   { icon: <BookIcon size={22} />, name: 'Leer juntos', desc: 'Quien lidera elige: un mismo plan para todo el grupo, que aparece también en tu Hoy sin soltar el tuyo, o cada persona con su lectura. De las dos maneras ven quiénes ya leyeron hoy, entre quienes lo comparten.' },
   { icon: <HeartIcon size={22} />, name: 'Pedidos del grupo', desc: 'Vean y oren juntos por los pedidos que cada uno decide compartir, con testimonios cuando llega la respuesta.' },
   { icon: <PeopleIcon size={22} />, name: 'Acompañar a cada persona', desc: 'Si liderás, abrí el engranaje del grupo y tocá un nombre: ves su última lectura, si la comparte, y podés sumar a esa persona a tus pedidos. Para acercarte, no para controlar.' },
@@ -113,7 +113,7 @@ const GRUPOS = [
 const AJUSTES = [
   { icon: <PaletteIcon size={22} />, name: 'Tu color de acento', desc: 'De fábrica es Cielo, la luz de la mañana. Si preferís otro, elegí entre 8 tonos.' },
   { icon: <SunIcon size={22} />, name: 'Claro y oscuro', desc: 'Sigue el modo de tu teléfono. De noche, un gris profundo que descansa la vista.' },
-  { icon: <BookIcon size={22} />, name: 'Idioma', desc: 'Español, inglés o portugués. La app y sus avisos siguen el idioma que elijas; los materiales de lectura están en español.' },
+  { icon: <BookIcon size={22} />, name: 'Idioma', desc: 'Español, inglés o portugués. La app y sus avisos siguen el idioma que elijas; los libros de la Biblioteca están en español.' },
   { icon: <BookIcon size={22} />, name: 'Tu Biblia', desc: 'Elegí si el botón de la lectura abre YouVersion o BibleGateway. La versión depende del idioma.' },
   { icon: <CheckIcon size={22} strokeWidth={2} />, name: 'Voy en otro día', desc: 'Si ya venías leyendo un plan, entrá a tu plan y decile en qué día vas: la app acomoda tus marcas de lectura.' },
   { icon: <BellIcon size={22} />, name: 'Avisos', desc: 'Un recordatorio diario a tu hora y avisos de los pedidos de tu grupo. Cada uno se enciende o se apaga por separado.' },

@@ -27,13 +27,13 @@ export const INFO_FAQ = [
     q: '¿La app muestra el texto de la Biblia?',
     open: true,
     a: [
-      'No es un lector de la Biblia: la lectura es en tu Biblia de papel. La app te muestra las referencias del día y, si preferís el teléfono, tocás la referencia y se abre en YouVersion o BibleGateway. Los materiales de la Biblioteca (catecismos y confesiones) traen sus propios textos y citas de apoyo.',
+      'No es un lector de la Biblia: la lectura es en tu Biblia de papel. La app te muestra las referencias del día y, si preferís el teléfono, tocás la referencia y se abre en YouVersion o BibleGateway. Los libros de la Biblioteca (catecismos y confesiones) traen sus propios textos y citas de apoyo.',
     ],
   },
   {
     q: '¿Sirve para mi iglesia?',
     a: [
-      'Los planes recorren la Biblia y los puede usar cualquier iglesia cristiana. Algunos materiales opcionales (catecismos y confesiones) son de tradición reformada: si no son lo tuyo, los ignorás. Los ves en la ',
+      'Los planes recorren la Biblia y los puede usar cualquier iglesia cristiana. Algunos libros opcionales (catecismos y confesiones) son de tradición reformada: si no son lo tuyo, los ignorás. Los ves en la ',
       { to: '/biblioteca', text: 'Biblioteca' },
       '.',
     ],

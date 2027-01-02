@@ -128,7 +128,7 @@ export default function PlanReading() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-120px)] flex-col pt-2">
+    <div className="pt-2">
       {back}
       <ReadingHead
         to={`/planes/${planId}`}
@@ -142,7 +142,7 @@ export default function PlanReading() {
           <PassageList refs={refs} locale={locale} provider={bibleProvider} externalHint={t('hoy.externalBibleHint')} />
         </div>
       )}
-      {help && (read ? <ThinkAbout question={help.think} className="mt-9" /> : <ReadingHelp key={day} slug={plan.slug} day={day} className="mb-6 mt-9" />)}
+      {help && read && <ThinkAbout question={help.think} className="mt-9" />}
       {finished && (
         <div className="mt-8">
           <PlanEnd slug={plan.slug} from={{ to: '/', label: t('nav.hoy') }} className="mb-6" />
@@ -158,43 +158,40 @@ export default function PlanReading() {
       )}
       {choosing && <AddReadingSheet secondFinished onClose={() => setChoosing(false)} onAdded={() => setAdded(true)} />}
 
-      <div className="flex-1 lg:hidden" />
-
       {day != null && (
-        <div className="action-bar">
-          <div className="lg:mx-auto lg:max-w-[440px]">
-            {saveError && <InlineError message={t('materialReader.saveError')} className="pb-1" />}
-            {read ? (
-              <>
-                <p role="status" className="min-h-11 py-2 text-center text-body font-semibold text-accent-ink">
-                  ✓ {t('hoy.read')}
-                </p>
-                {!isOnline() && <p className="pb-2 text-center text-label text-ink-soft">{t('common.savedHere')}</p>}
-                {!finished && (
-                  <button type="button" onClick={() => load(next)} disabled={saving} className="btn btn-secondary">
-                    {t('planes.readDay', { day: next })}
-                  </button>
-                )}
-                <button type="button" onClick={toggle} disabled={saving} className="text-action text-ink-soft">
-                  {t('hoy.unmark')}
+        <div className="mt-8 lg:max-w-[440px]">
+          {saveError && <InlineError message={t('materialReader.saveError')} className="pb-1" />}
+          {read ? (
+            <>
+              <p role="status" className="min-h-11 py-2 text-center text-body font-semibold text-accent-ink">
+                ✓ {t('hoy.read')}
+              </p>
+              {!isOnline() && <p className="pb-2 text-center text-label text-ink-soft">{t('common.savedHere')}</p>}
+              {!finished && (
+                <button type="button" onClick={() => load(next)} disabled={saving} className="btn btn-secondary">
+                  {t('planes.readDay', { day: next })}
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.vibrate?.(12)
-                  toggle()
-                }}
-                disabled={saving}
-                className="btn btn-primary"
-              >
-                {t('hoy.markRead')}
+              )}
+              <button type="button" onClick={toggle} disabled={saving} className="text-action text-ink-soft">
+                {t('hoy.unmark')}
               </button>
-            )}
-          </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                navigator.vibrate?.(12)
+                toggle()
+              }}
+              disabled={saving}
+              className="btn btn-primary"
+            >
+              {t('hoy.markRead')}
+            </button>
+          )}
         </div>
       )}
+      {help && !read && <ReadingHelp key={day} slug={plan.slug} day={day} className="mt-9" />}
     </div>
   )
 }

@@ -233,7 +233,7 @@ export const BIBLIOTECA_FAQ = [
   {
     q: '¿Puedo leerlos con mi grupo?',
     a: [
-      'Sí. Si guiás un grupo, proponé un material y que cada uno lo agregue a su estante; cada quien avanza a su ritmo. El plan de lectura del grupo es aparte, y el avance de tus materiales lo ves solo vos. Hay más en la ',
+      'Sí. Si guiás un grupo, proponé un libro y que cada uno lo sume a sus lecturas; cada quien avanza a su ritmo. El plan de lectura del grupo es aparte, y el avance de tus libros lo ves solo vos. Hay más en la ',
       { to: '/lideres', text: 'guía para líderes' },
       '.',
     ],

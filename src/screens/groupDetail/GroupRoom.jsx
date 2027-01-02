@@ -52,7 +52,7 @@ export default function GroupRoom({ id, only = false }) {
   const navigate = useNavigate()
   const online = useOnlineStatus()
   const iShare = !!profile?.share_reading
-  const { data, me, isOwner, error, stale, reload } = useGroupDetail(id)
+  const { data, me, isOwner, error, gone, stale, reload } = useGroupDetail(id)
   // El grupo aparece en lugar de su esqueleto; con caché, sin fundido.
   const contentIn = useContentIn(!!data)
 
@@ -142,7 +142,7 @@ export default function GroupRoom({ id, only = false }) {
   // Sin el grupo a mano (app recién abierta sin señal): al menos su lectura, para leer y marcar.
   const [savedName, setSavedName] = useState(null)
   const [nothingSaved, setNothingSaved] = useState(false) // p. ej. un grupo sin plan: no hay lectura guardada
-  const needsSaved = !data && (error || !online)
+  const needsSaved = !data && !gone && (error || !online)
   useEffect(() => {
     if (!needsSaved || !userId) return
     let on = true
@@ -251,7 +251,7 @@ export default function GroupRoom({ id, only = false }) {
     return (
       <div className="pt-2">
         {!only && <BackLink to="/grupos" label={t('nav.grupos')} />}
-        <RetryError message={t('groupDetail.loadError')} onRetry={reload} />
+        {gone ? <p role="alert" className="mt-6 text-row leading-snug text-ink">{t('groupDetail.gone')}</p> : <RetryError message={t('groupDetail.loadError')} onRetry={reload} />}
       </div>
     )
   }

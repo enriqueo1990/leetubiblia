@@ -42,7 +42,7 @@ export default function ThanksCard({ className = '' }) {
         <button
           type="button"
           onClick={donate}
-          className="btn btn-secondary mt-4 text-accent-ink border-accent-ink"
+          className="btn btn-secondary mt-4 font-semibold text-accent-ink border-accent-ink"
         >
           {t('thanks.cta')}
         </button>

@@ -249,7 +249,7 @@ export default function Privacidad() {
           </p>
           <a
             href={`mailto:${CONTACTO}`}
-            className="info-cta mt-6 inline-block text-row font-semibold text-accent-ink hover:underline"
+            className="info-cta mt-3 inline-flex min-h-11 items-center text-row font-semibold text-accent-ink hover:underline"
           >
             {CONTACTO}
           </a>

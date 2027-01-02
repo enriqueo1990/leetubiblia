@@ -106,9 +106,14 @@ export default function PlanDetail() {
         setPlan(p)
         setDays(d)
       })
-      .catch(() => on && setLoadError(true))
+      .catch((e) => {
+        if (!on) return
+        // PGRST116: la consulta anduvo y ese plan no existe. A elegir uno.
+        if (e?.code === 'PGRST116') navigate('/planes', { replace: true })
+        else setLoadError(true)
+      })
     return () => { on = false }
-  }, [planId])
+  }, [planId, navigate])
 
   useEffect(() => {
     const cleanup = load()
@@ -448,7 +453,7 @@ export default function PlanDetail() {
           <div className="mt-4 flex items-center gap-5" data-cover-open="">
             {head && <PlanCover plan={head} className="w-[96px]" />}
             <div className="min-w-0 flex-1">
-              <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
+              <h1 className="text-balance break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
               {head && mine && (mine.finished || mine.day != null) && (
                 <p className="mt-2 text-row tabular-nums text-ink-soft">
                   {mine.finished ? t('hoy.planCompleted') : t('lecturas.planMeta', { day: mine.day, total: head.duration_days })}
@@ -474,7 +479,7 @@ export default function PlanDetail() {
           <div className="mt-4 flex items-center gap-5" data-cover-open="">
             {head && <PlanCover plan={head} className="w-[124px]" />}
             <div className="min-w-0 flex-1">
-              <h1 className="break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
+              <h1 className="text-balance break-words text-[1.75rem] font-bold leading-[1.12] tracking-tight text-ink">{name}</h1>
               {head && (
                 <p className="mt-2 text-callout leading-snug text-ink-soft">
                   <span className="block">{durationLabel(t, head.duration_days)}</span>
@@ -574,32 +579,34 @@ export default function PlanDetail() {
       {/* Los días: un vistazo; la lista entera, a un toque. */}
       <div className="plan-days">
       <div ref={listRef} className="scroll-mt-4" />
-      <SectionLabel
-        className="mt-9"
-        action={
-          /* Planes largos (M'Cheyne, Cronológico, Oficio Diario...) no se recorren
-             a mano: un salto directo al día evita scrollear cientos de filas. */
-          allDays && !missing && duration > 30 ? (
-            <form onSubmit={jumpToDay} className="flex items-center gap-1.5">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={jumpInput}
-                onChange={(e) => setJumpInput(e.target.value.replace(/[^\d]/g, ''))}
-                placeholder={t('planes.jumpPlaceholder')}
-                aria-label={t('planes.jumpToDay')}
-                className="h-11 w-20 rounded-input px-3 text-body outline-none"
-                style={inputStyle}
-              />
-              <button type="submit" className="min-h-11 min-w-11 px-2 text-body font-semibold text-accent-ink">
-                {t('planes.jumpGo')}
-              </button>
-            </form>
-          ) : null
-        }
-      >
-        {t(missing ? 'planes.missingDays' : collapsed && !place && !(isActive && r.planFinished) ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
-      </SectionLabel>
+      {!loadError && (
+        <SectionLabel
+          className="mt-9"
+          action={
+            /* Planes largos (M'Cheyne, Cronológico, Oficio Diario...) no se recorren
+               a mano: un salto directo al día evita scrollear cientos de filas. */
+            allDays && !missing && duration > 30 ? (
+              <form onSubmit={jumpToDay} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={jumpInput}
+                  onChange={(e) => setJumpInput(e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder={t('planes.jumpPlaceholder')}
+                  aria-label={t('planes.jumpToDay')}
+                  className="h-11 w-20 rounded-input px-3 text-body outline-none"
+                  style={inputStyle}
+                />
+                <button type="submit" className="min-h-11 min-w-11 px-2 text-body font-semibold text-accent-ink">
+                  {t('planes.jumpGo')}
+                </button>
+              </form>
+            ) : null
+          }
+        >
+          {t(missing ? 'planes.missingDays' : collapsed && !place && !(isActive && r.planFinished) ? 'planes.firstDays' : collapsed ? 'planes.theseDays' : 'planes.readingsPerDay')}
+        </SectionLabel>
+      )}
       {days && (isActive || isSecond) && (
         <p className="mb-1 text-body leading-snug text-ink-soft">{t('planes.tapDay')}</p>
       )}

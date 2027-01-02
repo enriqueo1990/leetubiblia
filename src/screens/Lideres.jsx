@@ -74,7 +74,7 @@ const FAQ = [
   ['¿Cuesta algo?', 'No. Es gratis y sin publicidad, para vos y para tu grupo.'],
   [
     '¿La app muestra el texto de la Biblia?',
-    'No es un lector de la Biblia: cada uno lee en su Biblia de papel. La app dice qué leer hoy y, si alguien quiere, abre el pasaje en YouVersion o BibleGateway con un toque. Los materiales de la Biblioteca (catecismos y confesiones) traen sus propios textos y citas de apoyo.',
+    'No es un lector de la Biblia: cada uno lee en su Biblia de papel. La app dice qué leer hoy y, si alguien quiere, abre el pasaje en YouVersion o BibleGateway con un toque. Los libros de la Biblioteca (catecismos y confesiones) traen sus propios textos y citas de apoyo.',
   ],
   [
     '¿Se ve quién no leyó?',
@@ -87,16 +87,16 @@ const FAQ = [
   [
     '¿Podemos leer también un catecismo juntos?',
     <>
-      Sí. Cada uno suma el mismo material a su estante en la{' '}
+      Sí. Cada uno suma el mismo libro a sus lecturas en la{' '}
       <Link to="/biblioteca" className="lk-textlink">
         Biblioteca
       </Link>{' '}
-      y lo lee a su ritmo, en Hoy, junto al plan del grupo. El avance de cada material es personal: la app no lo comparte.
+      y lo lee a su ritmo, en Hoy, junto al plan del grupo. El avance de cada libro es personal: la app no lo comparte.
     </>,
   ],
   [
     '¿Quién ve los pedidos de oración?',
-    'Solo los miembros del grupo, y solo los pedidos que cada uno elige compartir. Lo demás es privado.',
+    'Solo las personas del grupo, y solo los pedidos que cada uno elige compartir. Lo demás es privado.',
   ],
   [
     '¿Necesitan instalar algo?',

@@ -156,7 +156,7 @@ export default function Grupos() {
   return (
     <div className="pt-2">
       {/* Acción primaria en el header, como en Oración: el contenido empieza bajo el título. */}
-      <div className="flex min-h-11 items-center justify-between">
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <h1 className="text-screen font-bold tracking-tight text-ink">{t('nav.grupos')}</h1>
         {groups?.length > 1 && <HeaderAction label={t('grupos.addGroup')} onClick={() => setAdding('menu')} disabled={!online} />}
       </div>

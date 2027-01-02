@@ -14,18 +14,25 @@ export function useGroupDetail(id) {
   const [data, setData] = useState(() => readCache(key) ?? null)
   const [error, setError] = useState(false)
   const [stale, setStale] = useState(false)
+  const [gone, setGone] = useState(false) // el grupo ya no existe, o ya no soy parte
 
   const reload = useCallback(async () => {
     setError(false)
     setStale(false)
+    setGone(false)
     const since = cacheEpoch()
     try {
       const d = await getGroupDetail(Number(id))
       writeCache(key, d, since)
       setData(d)
       return d
-    } catch {
-      if (readCache(key)) setStale(true)
+    } catch (e) {
+      // PGRST116: la consulta anduvo y el grupo no está.
+      if (e?.code === 'PGRST116') {
+        setGone(true)
+        setData(null)
+        setError(true)
+      } else if (readCache(key)) setStale(true)
       else setError(true)
       return null
     }
@@ -47,5 +54,5 @@ export function useGroupDetail(id) {
   )
 
   const me = data?.members.find((m) => m.user_id === user?.id) ?? null
-  return { data, me, isOwner: me?.role === 'owner', error, stale, reload, patchGroup }
+  return { data, me, isOwner: me?.role === 'owner', error, gone, stale, reload, patchGroup }
 }

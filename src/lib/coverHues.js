@@ -4,7 +4,7 @@
 //   paper el tono como tinta sobre papel claro · night como tinta de noche
 //   spine el lomo de la imagen que se comparte
 const NIGHT = '#15264F'
-const light = { ink: '#FFFFFF', soft: 'rgba(255,255,255,.86)', acc: '#FFE9A8' }
+const light = { ink: '#FFFFFF', soft: 'rgba(255,255,255,.97)', acc: '#FFE9A8' }
 const dark = { ink: NIGHT, soft: 'rgba(21,38,79,.84)', acc: NIGHT }
 
 export const HUES = {

@@ -36,7 +36,7 @@ export default function GroupSettings() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const { t } = usePreferences()
-  const { data, me, isOwner, error, stale, reload, patchGroup } = useGroupDetail(id)
+  const { data, me, isOwner, error, gone, stale, reload, patchGroup } = useGroupDetail(id)
   const [plan, setPlan] = useState(null)
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(null) // 'invite' | 'name' | 'meeting' | 'plan'
@@ -64,12 +64,14 @@ export default function GroupSettings() {
   }, [loadPlan])
 
   const group = data?.group
-  const back = <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
+  const back = gone ? <BackLink to="/grupos" label={t('nav.grupos')} /> : <BackLink to={`/grupos/${id}`} label={group?.name ?? t('common.grupo')} />
   if (!data) {
     return (
       <div className="pt-2">
         {back}
-        {error ? (
+        {gone ? (
+          <p role="alert" className="mt-6 text-row leading-snug text-ink">{t('groupDetail.gone')}</p>
+        ) : error ? (
           <RetryError message={t('groupDetail.loadError')} onRetry={reload} />
         ) : (
           <div className="mt-6">

@@ -87,7 +87,7 @@ export default function WhatsNew({ onClose: onDone }) {
             if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
           }}
         >
-          <div className="flex items-center justify-between px-5 pt-4">
+          <div className="flex items-center justify-between px-6 pt-4">
             <span className="eyebrow text-accent-ink">
               {t('whatsNew.kicker')}
             </span>

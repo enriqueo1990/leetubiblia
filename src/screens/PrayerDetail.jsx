@@ -408,7 +408,7 @@ export default function PrayerDetail() {
 
       <h1
         className={`mt-4 break-words font-bold tracking-[-0.025em] text-ink ${
-          data.title.length > 60 ? 'text-[1.75rem] leading-[1.15]' : 'text-[2.25rem] leading-[1.08]'
+          data.title.length > 60 ? 'text-[1.75rem] leading-[1.15]' : 'text-screen leading-[1.1]'
         }`}
       >
         {data.title}

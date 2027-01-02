@@ -138,7 +138,7 @@ export const SYSTEM_CSS = `
       }
       .lk-hdr-in { height: var(--lk-header-h); display: flex; align-items: center; gap: 20px; }
       .lk-brand {
-        display: inline-flex; align-items: center; gap: 10px; text-decoration: none; white-space: nowrap;
+        display: inline-flex; align-items: center; min-height: 44px; gap: 10px; text-decoration: none; white-space: nowrap;
         font-size: 1.0625rem; line-height: 1; font-weight: 650; letter-spacing: -.01em; color: var(--text-primary);
       }
       .lk-brand-lg { gap: 12px; font-size: 1.25rem; }

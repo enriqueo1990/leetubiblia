@@ -48,7 +48,7 @@ const WHO = [
     kicker: 'Líderes',
     tone: 'grupos',
     title: 'Si guiás un grupo',
-    text: 'Proponé un material para leer junto al plan del grupo. Cada quien lo agrega a su estante y avanza a su ritmo; en la reunión conversan lo que leyeron.',
+    text: 'Proponé un libro para leer junto al plan del grupo. Cada quien lo suma a sus lecturas y avanza a su ritmo; en la reunión conversan lo que leyeron.',
     link: { to: '/lideres', text: 'Ver la guía para líderes' },
   },
   {
@@ -130,7 +130,7 @@ export default function Biblioteca() {
               </h1>
               <p className="lk-lede in-hero-lede in-enter in-enter-2">
                 Veintiuna lecturas de la tradición cristiana para sumar a tu día: credos, catecismos, confesiones y un
-                devocional para cada mañana. Las agregás a tu estante y aparecen en Hoy, junto a tu lectura.
+                devocional para cada mañana. Las sumás a tus lecturas y aparecen en Hoy, junto a tu lectura.
               </p>
               <div className="in-hero-cta in-enter in-enter-3">
                 <AppLink page="biblioteca" where="hero" className="lk-btn lk-btn-primary">
@@ -281,7 +281,7 @@ export default function Biblioteca() {
               ))}
             </div>
             <p className="in-micro bb-note">
-              Las tradiciones no coinciden en todo, y la app no te dice cuál es «la correcta». Los materiales están en
+              Las tradiciones no coinciden en todo, y la app no te dice cuál es «la correcta». Los libros están en
               español.
             </p>
           </div>
@@ -294,7 +294,7 @@ export default function Biblioteca() {
               <div className="in-rv">
                 <Eyebrow>Cómo se usa</Eyebrow>
                 <SectionTitle>
-                  Tu estante, <em>a tu ritmo</em>.
+                  Tus lecturas, <em>a tu ritmo</em>.
                 </SectionTitle>
               </div>
               <ol className="bb-steps">
@@ -318,7 +318,7 @@ export default function Biblioteca() {
               <PhoneShot
                 shot="hoy"
                 width={310}
-                caption="Los libros de tu estante aparecen en Hoy, bajo tu lectura."
+                caption="Los libros que estás leyendo aparecen en Hoy, bajo tu lectura."
                 alt="Pantalla Hoy de la app: sobre una tapa azul, la lectura del plan Cronológico, Job 38 y 39, y debajo, en «También hoy», el Catecismo de Heidelberg y el Catecismo Menor de Westminster con la pregunta que toca en cada uno."
               />
             </div>

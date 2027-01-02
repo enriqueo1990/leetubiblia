@@ -30,7 +30,17 @@ function inMemoryLock(_name, _acquireTimeout, fn) {
   return run
 }
 
+// Sin señal, avisar ya: supabase-js reintenta tres veces (1, 2 y 4 s) y la pantalla
+// quedaba cargando unos diez segundos. Un AbortError no se reintenta.
+function fetchOrFailFast(input, init) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false && String(input?.url ?? input).includes('/rest/v1/')) {
+    return Promise.reject(Object.assign(new Error('Failed to fetch: offline'), { name: 'AbortError' }))
+  }
+  return fetch(input, init)
+}
+
 export const supabase = createClient(url, anonKey, {
+  global: { fetch: fetchOrFailFast },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
